@@ -129,6 +129,26 @@ jobs:
           path: apps/e2e/playwright-report
           retention-days: 7
 
+  infrastructure:
+    # infra/aws (M7 7c): the AWS set-up is checked for format and validity on every change. Nothing is
+    # created: no cloud credentials are used here.
+    name: Infrastructure code (Terraform)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: infra/aws
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install Terraform 1.13.5 (checksum checked)
+        working-directory: .
+        run: |
+          curl -fsSLo /tmp/terraform.zip https://releases.hashicorp.com/terraform/1.13.5/terraform_1.13.5_linux_amd64.zip
+          echo "0dbe3fcc268eb670801af6a6456799d1ae26e72e73797f6c6167e18aafd1fd9a  /tmp/terraform.zip" | sha256sum -c -
+          sudo unzip -o /tmp/terraform.zip terraform -d /usr/local/bin
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+
   contract:
     # API style guide §8: no breaking changes inside /api/v1. Compares this PR's api/openapi.json
     # with the base branch's (removed endpoints, new required inputs, changed types...).

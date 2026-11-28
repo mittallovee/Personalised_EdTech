@@ -1,0 +1,8 @@
+# HTTPS for the site: Caddy gets and renews the certificate by itself. It overwrites X-Real-IP with the
+# real client address, which the API trusts only from the web container (ADR-0014, CLIENT_IP_HEADER).
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:3000 {
+		header_up X-Real-IP {remote_host}
+	}
+}

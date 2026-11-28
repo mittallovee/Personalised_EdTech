@@ -1,5 +1,5 @@
 # ADR-0025: Host on AWS, cost first: one small server for the containers, RDS for the database, S3 for files
-- Status: **Proposed** (owner chose AWS and "cost effective, no high availability now" on 2026-11-28; the details below await approval) · Date: 2026-11-28
+- Status: **Proposed; implemented in `infra/aws`, `compose.aws.yaml` and [aws-deploy.md](../../operations/aws-deploy.md), not yet run on a real account** (owner chose AWS and "cost effective, no high availability now" on 2026-11-28; the details below await approval) · Date: 2026-11-28
 - Supersedes the cloud choice left open in [ADR-0013](./0013-cloud-neutral-deployment.md); comparison in [m7-cloud-comparison.md](../m7-cloud-comparison.md)
 
 ## Context
