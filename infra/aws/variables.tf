@@ -10,15 +10,15 @@ variable "alert_email" {
 }
 
 variable "budget_limit_usd" {
-  description = "Monthly cost limit that the budget alerts are measured against."
+  description = "Monthly cost limit that the budget alerts are measured against (alerts at 50%, 80% and 100%)."
   type        = number
-  default     = 60
+  default     = 30
 }
 
 variable "instance_type" {
-  description = "The one server that runs the containers. ARM (t4g) is the cheapest."
+  description = "The one server that runs the containers. t4g.small (2 GB) is the cheapest ARM size the Free plan allows; use t4g.medium (4 GB) on the Paid plan if it is too tight."
   type        = string
-  default     = "t4g.medium"
+  default     = "t4g.small"
 }
 
 variable "db_instance_class" {
@@ -47,4 +47,35 @@ variable "repo_branch" {
   description = "The branch the server deploys. Use main once this work is merged; deploy.sh reads it from /etc/qbank/settings on the server."
   type        = string
   default     = "claude/nice-pascal-k23lo3"
+}
+
+# --- Night stop (development and testing: nobody is using it) ---------------------------------------
+
+variable "schedule_enabled" {
+  description = "Stop the server and database at night and start them in the morning. The stopped time costs only the disks and the fixed address."
+  type        = bool
+  default     = true
+}
+
+variable "schedule_timezone" {
+  type    = string
+  default = "Asia/Kolkata"
+}
+
+variable "stop_cron" {
+  description = "When to stop both (EventBridge cron, in schedule_timezone). Default: 23:00 every day."
+  type        = string
+  default     = "cron(0 23 * * ? *)"
+}
+
+variable "db_start_cron" {
+  description = "When to start the database: a little before the server, which needs it. Default 07:45."
+  type        = string
+  default     = "cron(45 7 * * ? *)"
+}
+
+variable "server_start_cron" {
+  description = "When to start the server. Default 08:00."
+  type        = string
+  default     = "cron(0 8 * * ? *)"
 }

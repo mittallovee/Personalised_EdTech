@@ -67,11 +67,13 @@ services:
     environment:
       <<: *db
     ports: !reset []
+    restart: unless-stopped   # the server is stopped at night: every service must come back by itself
     logging: *logging
 
   worker:
     environment:
       <<: *db
+    restart: unless-stopped
     logging: *logging
 
   ingest-worker:
@@ -88,6 +90,7 @@ services:
 
   web:
     ports: !reset []
+    restart: unless-stopped
     logging: *logging
 
   proxy:

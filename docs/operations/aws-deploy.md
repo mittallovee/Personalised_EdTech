@@ -1,7 +1,7 @@
 # Deploy to AWS (M7): step by step
 
 This sets up the plan in [ADR-0025](../architecture/adr/0025-aws-single-host-with-rds.md): one small server for the containers,
-a managed PostgreSQL database (RDS) and a private file bucket (S3), about US$50 to 65 a month. **Everything is created by
+a managed PostgreSQL database (RDS) and a private file bucket (S3), about US$22 a month with the night stop (about US$34 if left on all day). **Everything is created by
 Terraform** (the cloud set-up written as reviewed text files in `infra/aws/`), which **you** run in **AWS CloudShell**: a free
 terminal inside the AWS console that is already signed in as you. Claude never gets your AWS keys.
 
@@ -14,11 +14,21 @@ Words used here: **Terraform** reads the files and makes (or changes) exactly wh
 
 ## Before you start
 
+- **Account plan.** On the **Free plan** AWS blocked creating an S3 bucket (a policy only AWS can change), and S3 is needed here.
+  Go to **Billing and Cost Management, Account, Account plan** and upgrade to the **Paid plan**. As AWS describes it, your unused
+  credits carry over and are used first; only usage beyond them is charged to your card; the Free plan's automatic "suspend instead
+  of charging" safety is gone and, as far as I know, you cannot go back to it. With the night stop the bill is about US$22 a month,
+  so US$100 of credits lasts about four months. Afterwards, in CloudShell, check the block is gone with
+  `aws s3api create-bucket --bucket qbank-test-$RANDOM-$(date +%s) --region us-east-1` followed by deleting that empty bucket with
+  `aws s3api delete-bucket --bucket NAME --region us-east-1` (if it is **still** denied, stop and tell Claude: the files then go on the
+  server's disk instead).
+
 - AWS account created, **MFA** on the root user, and a daily-use admin user (not root) that you are signed in as.
 - Pick the region **in the top-right of the console and keep it the same for every step**: `us-east-1` (N. Virginia, cheapest) is
   the default. Mumbai (`ap-south-1`) is about US$7 a month more but much faster for faculty in India: decide **now**, because
   moving later means moving the database. Below, `REGION` means your choice.
 - The email address that should get cost and health alerts.
+- Your domain's DNS, in Cloudflare (step 5). This runbook uses `app.loveemittal.online`.
 
 ## 1. Open CloudShell and install Terraform
 
@@ -68,12 +78,12 @@ You should see `Terraform has been successfully initialized!`.
 
 ```bash
 cp terraform.tfvars.example terraform.tfvars
-nano terraform.tfvars          # set alert_email (and region if not us-east-1, and budget_limit_usd if you want)
+nano terraform.tfvars          # set alert_email (domain_name is already app.loveemittal.online; region if not us-east-1)
 terraform plan -out plan.out
 ```
 
-Read the plan summary: it should say about **40 to create, 0 to change, 0 to destroy**, and list a VPC, subnets, one `aws_instance`,
-one `aws_db_instance`, one files bucket with its settings, a budget, alarms and IAM pieces. Nothing should be "destroy".
+Read the plan summary: it should say about **50 to create, 0 to change, 0 to destroy**, and list a VPC, subnets, one `aws_instance`,
+one `aws_db_instance`, one files bucket with its settings, a budget, alarms, four night-stop schedules and IAM pieces. Nothing should be "destroy".
 Then:
 
 ```bash
@@ -82,6 +92,12 @@ terraform apply plan.out       # about 10 to 15 minutes (the database is the slo
 
 When it ends it prints `site_address`, `server_public_ip`, `server_instance_id`. **Open your email now** and click the confirmation
 links from **AWS Notifications** (the health alarms) and from **AWS Budgets**: until you click, no alert is sent.
+
+## 4b. Point your domain at the server (Cloudflare)
+
+In Cloudflare, DNS, **Add record**: type **A**, name **app**, IPv4 address = the `server_public_ip` that apply printed, and the cloud
+set to **DNS only (grey)**, not proxied. (Grey lets the server get its HTTPS certificate by itself; you can try the orange proxy
+later, see below.) Check from CloudShell: `getent hosts app.loveemittal.online` shows that address. Wait for it before step 7.
 
 ## 5. Give the server read access to the code (once)
 
@@ -146,15 +162,27 @@ and restarts. Infrastructure changes: edit `infra/aws`, `terraform plan`, review
 
 ## Things to know
 
+- **Night stop.** The server and database stop at 23:00 and start at 08:00 India time (database 07:45), set in `terraform.tfvars` /
+  `variables.tf`. Stopped, they cost only the disks and the fixed address, so the site is **unreachable overnight**. To use it at
+  other hours, start the database first, then the server (console: RDS, `qbank`, Actions, Start; then EC2, `qbank`, Instance state,
+  Start; the database takes about five minutes and the containers come back by themselves). If you leave them running, the
+  schedule still stops them at 23:00; turn it off with `schedule_enabled = false` and `terraform apply`.
+- **Cloudflare's orange proxy** (hides the server address, adds protection) can be turned on later, but then set the Cloudflare SSL
+  mode to **Full (strict)** and `CLIENT_IP_HEADER` to `CF-Connecting-IP` for sign-in rate limits to see real visitor addresses
+  (ADR-0014); ask Claude to make that change with you.
+- **Memory.** The server has 2 GB (the largest ARM size the Free plan allowed). It runs with 4 GB of swap, so the first build is slow
+  (about 15 to 20 minutes) and an out-of-memory stop is possible. On the Paid plan you may set `instance_type = "t4g.medium"`
+  (about US$12 more a month always on) if it is too tight.
 - **One server.** If it fails, the site is down until it is rebuilt (Terraform plus `deploy.sh`, under an hour). Data is safe in RDS and S3.
   The CloudWatch alarm emails you when the server stops answering its health checks.
-- **The first certificate on `*.sslip.io`** is shared with everybody who uses that free service and can occasionally be refused for a
-  while. If it is, buy a domain, point its A record at `server_public_ip`, set `domain_name` in `terraform.tfvars`, `terraform apply`,
-  and run `deploy.sh` again.
+- **Certificate.** Caddy gets the HTTPS certificate for your domain the first time it is asked; if the A record was not ready then,
+  it retries by itself, or run `sudo docker restart qbank-proxy-1` after the record resolves.
 - **The database admin password** is made and kept by RDS in Secrets Manager. You never need it; `deploy.sh` reads it.
 - **Daily off-site backup** to Cloudflare R2 ([offsite-backups.md](./offsite-backups.md)) is not set up on the server yet; RDS keeps 7 days of
   its own point-in-time backups meanwhile. Setting up the R2 copy from the server is the next piece.
-- **Cost:** check Billing, Cost Explorer after a day. Budget emails at 50%, 80% and 100% of the monthly limit.
+- **Cost:** about US$22 a month with the night stop (server 6, database 6, disks 5, fixed address 4, other 1; US-East prices,
+  my estimate). Check Billing, Cost Explorer after a day. Budget emails at 50%, 80% and 100% of US$30. A budget only **warns**: it
+  does not stop spending.
 - **Tear down** (stops the bill): `terraform destroy` will stop at the database, which has deletion protection; turn it off first with
   `aws rds modify-db-instance --db-instance-identifier qbank --no-deletion-protection --apply-immediately`, and empty the files bucket.
   It takes a final snapshot named `qbank-final`.

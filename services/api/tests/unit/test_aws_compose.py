@@ -110,3 +110,9 @@ def test_the_gate_script_allows_only_exact_host_names() -> None:
     script = (ROOT / "infra/docker/gate-entrypoint.sh").read_text(encoding="utf-8")
     assert "FilterDefaultDeny Yes" in script and "ConnectPort 443" in script
     assert "^%s$" in script  # anchored, so a look-alike host cannot match
+
+
+@pytest.mark.parametrize("name", ["postgres", "api", "worker", "web", "proxy"])
+def test_every_long_running_service_restarts_by_itself(override: dict[str, Any], name: str) -> None:
+    """The server is stopped at night (ADR-0025): after it starts, nobody starts things by hand."""
+    assert override[name]["restart"] == "unless-stopped"

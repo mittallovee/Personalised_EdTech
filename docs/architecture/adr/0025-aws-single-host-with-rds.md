@@ -1,5 +1,5 @@
 # ADR-0025: Host on AWS, cost first: one small server for the containers, RDS for the database, S3 for files
-- Status: **Proposed; implemented in `infra/aws`, `compose.aws.yaml` and [aws-deploy.md](../../operations/aws-deploy.md), not yet run on a real account** (owner chose AWS and "cost effective, no high availability now" on 2026-11-28; the details below await approval) · Date: 2026-11-28
+- Status: **Proposed (cost target revised 2026-11-29: development use, about US$22 a month: `t4g.small` server and a night stop 23:00 to 08:00 India time, domain `app.loveemittal.online` via Cloudflare DNS); implemented in `infra/aws`, `compose.aws.yaml` and [aws-deploy.md](../../operations/aws-deploy.md), not yet run on a real account** (owner chose AWS and "cost effective, no high availability now" on 2026-11-28; the details below await approval) · Date: 2026-11-28
 - Supersedes the cloud choice left open in [ADR-0013](./0013-cloud-neutral-deployment.md); comparison in [m7-cloud-comparison.md](../m7-cloud-comparison.md)
 
 ## Context
@@ -70,3 +70,11 @@ confirm this on the sign-up screen.)
 - Everything on one server including PostgreSQL in a container: about US$15 a month cheaper, but not "managed PostgreSQL" (M7
   exit criterion) and a disk failure would lose the live database between daily copies.
 - Google Cloud Run + Cloud SQL: see the comparison; weaker fit for the sandbox and the always-on worker.
+
+## Revision 2026-11-29: development and testing
+The owner uses this for development and testing, not real users, and wants about US$20 to 25 a month. Changes: server `t4g.small`
+(the largest ARM size the Free plan allowed) with 4 GB of swap; EventBridge Scheduler stops the server and the database at 23:00
+and starts them at 07:45 and 08:00 (Asia/Kolkata); every service restarts by itself (tested); budget limit US$30; the owner's
+domain replaces `sslip.io`. About US$22 a month stopped half the day (server 6, database 6, disks 5, address 4, other 1), about
+US$34 always on. S3 stays (needs the Paid plan: the Free plan's policy denied bucket creation). Before real users: `t4g.medium`,
+no night stop, and the high-availability step above.

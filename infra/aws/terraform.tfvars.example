@@ -1,5 +1,6 @@
 # Copy to terraform.tfvars (never committed) and fill in.
 alert_email = "you@example.com"
-# region           = "us-east-1"   # cheapest; "ap-south-1" (Mumbai) is faster for India for about US$7 a month more
-# budget_limit_usd = 60
-# domain_name      = ""            # your own domain, or leave empty to use <address>.sslip.io
+domain_name = "app.loveemittal.online" # an A record for it must point at server_public_ip (runbook step 5)
+# region           = "us-east-1"       # cheapest; "ap-south-1" (Mumbai) is faster for India for about US$7 a month more
+# budget_limit_usd = 30
+# schedule_enabled = true              # night stop: 23:00 to 08:00 India time
