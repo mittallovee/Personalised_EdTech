@@ -37,12 +37,15 @@ resource "aws_iam_role_policy" "scheduler" {
 }
 
 locals {
-  actions = var.schedule_enabled ? {
-    stop-server  = { cron = var.stop_cron, api = "ec2:stopInstances", input = { InstanceIds = [aws_instance.server.id] } }
-    stop-db      = { cron = var.stop_cron, api = "rds:stopDBInstance", input = { DbInstanceIdentifier = aws_db_instance.main.identifier } }
-    start-db     = { cron = var.db_start_cron, api = "rds:startDBInstance", input = { DbInstanceIdentifier = aws_db_instance.main.identifier } }
-    start-server = { cron = var.server_start_cron, api = "ec2:startInstances", input = { InstanceIds = [aws_instance.server.id] } }
-  } : {}
+  # Every value has the same shape (the input is JSON text), so the map can be filtered by a plain
+  # condition: a conditional between two differently shaped objects fails when the plan is made.
+  all_actions = {
+    stop-server  = { cron = var.stop_cron, api = "ec2:stopInstances", input = jsonencode({ InstanceIds = [aws_instance.server.id] }) }
+    stop-db      = { cron = var.stop_cron, api = "rds:stopDBInstance", input = jsonencode({ DbInstanceIdentifier = aws_db_instance.main.identifier }) }
+    start-db     = { cron = var.db_start_cron, api = "rds:startDBInstance", input = jsonencode({ DbInstanceIdentifier = aws_db_instance.main.identifier }) }
+    start-server = { cron = var.server_start_cron, api = "ec2:startInstances", input = jsonencode({ InstanceIds = [aws_instance.server.id] }) }
+  }
+  actions = { for name, action in local.all_actions : name => action if var.schedule_enabled }
 }
 
 resource "aws_scheduler_schedule" "night" {
@@ -56,6 +59,6 @@ resource "aws_scheduler_schedule" "night" {
   target {
     arn      = "arn:aws:scheduler:::aws-sdk:${each.value.api}"
     role_arn = aws_iam_role.scheduler[0].arn
-    input    = jsonencode(each.value.input)
+    input    = each.value.input
   }
 }
