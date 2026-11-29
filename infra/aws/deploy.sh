@@ -33,17 +33,21 @@ made() {
   printf '%s' "$value"
 }
 
-token="$(need github_token 'Create a read-only GitHub token and store it (see infra/aws/README.md step 5).')"
+# Only a private repository needs a token; a public one is fetched without it.
+token="$(param github_token)"
 ingest_id="$(need ingest_access_key_id 'Run infra/aws/create-ingest-key.sh in CloudShell (README step 6).')"
 ingest_secret="$(need ingest_secret_access_key 'Run infra/aws/create-ingest-key.sh in CloudShell (README step 6).')"
 
-# --- Code: fetched with the token passed on the command line only (never stored in the repo's config) ---
-auth="Authorization: Basic $(printf 'x-access-token:%s' "$token" | base64 -w0)"
+# --- Code: a token, if there is one, is passed on the command line only (never stored in the repo's config) ---
+git_auth=()
+if [ -n "$token" ]; then
+  git_auth=(-c "http.extraheader=Authorization: Basic $(printf 'x-access-token:%s' "$token" | base64 -w0)")
+fi
 if [ -d "$APP/.git" ]; then
-  git -C "$APP" -c "http.extraheader=$auth" fetch --depth 1 origin "$REPO_BRANCH"
+  git -C "$APP" "${git_auth[@]}" fetch --depth 1 origin "$REPO_BRANCH"
   git -C "$APP" reset --hard FETCH_HEAD
 else
-  git -c "http.extraheader=$auth" clone --depth 1 --branch "$REPO_BRANCH" "$REPO_URL" "$APP"
+  git "${git_auth[@]}" clone --depth 1 --branch "$REPO_BRANCH" "$REPO_URL" "$APP"
 fi
 
 # --- Secrets ---

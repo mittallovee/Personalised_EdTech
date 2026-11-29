@@ -99,7 +99,9 @@ In Cloudflare, DNS, **Add record**: type **A**, name **app**, IPv4 address = the
 set to **DNS only (grey)**, not proxied. (Grey lets the server get its HTTPS certificate by itself; you can try the orange proxy
 later, see below.) Check from CloudShell: `getent hosts app.loveemittal.online` shows that address. Wait for it before step 7.
 
-## 5. Give the server read access to the code (once)
+## 5. Give the server read access to the code (only if the repository is private)
+
+The repository is public, so **skip this step**: the server fetches the code without a token. If you ever make it private, do the following.
 
 Create a **fine-grained GitHub token**: GitHub, Settings, Developer settings, Personal access tokens, Fine-grained tokens, for
 this repository only, permission **Contents: Read-only**, a 90-day expiry. Then, in CloudShell (the value is typed hidden):
