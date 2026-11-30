@@ -16,11 +16,12 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
+import psycopg
 from alembic import command
 from alembic.config import Config
+from psycopg import sql
 from sqlalchemy import Connection, create_engine, text
 from sqlalchemy.engine import URL, make_url
-from sqlalchemy.exc import DBAPIError
 
 from qbank.core.config import SERVICE_ROOT
 from qbank.core.migrations import migration_heads
@@ -84,6 +85,13 @@ def _url(owner_url: str) -> URL:
 
 def _render(url: URL) -> str:
     return url.render_as_string(hide_password=False)
+
+
+def _server(url: URL) -> psycopg.Connection:
+    """The server's maintenance database, for CREATE/DROP DATABASE. Database names cannot be bind
+    parameters, so they are quoted by psycopg's ``sql.Identifier``, never formatted into text."""
+    maintenance = url.set(drivername="postgresql", database="postgres")
+    return psycopg.connect(_render(maintenance), autocommit=True)
 
 
 def _alembic_upgrade(database_url: str) -> None:
@@ -174,22 +182,23 @@ def rehearse(owner_url: str, upgrade: Upgrade = _alembic_upgrade) -> Report:
     copy = f"{COPY_PREFIX}{stamp}_{secrets.token_hex(2)}"
     copy_url = _render(url.set(database=copy))
     heads = migration_heads(SERVICE_ROOT / "migrations")
-    server = create_engine(_render(url.set(database="postgres")), isolation_level="AUTOCOMMIT")
-    quote = server.dialect.identifier_preparer.quote
     try:
-        with server.connect() as conn:
+        with _server(url) as conn:
             started = time.monotonic()
             try:
-                conn.execute(text(f"CREATE DATABASE {quote(copy)} TEMPLATE {quote(live)}"))
-            except DBAPIError as exc:
-                still = conn.execute(
-                    text(
-                        "SELECT string_agg(DISTINCT usename, ', ') FROM pg_stat_activity"
-                        " WHERE datname = :live AND pid <> pg_backend_pid()"
-                    ),
-                    {"live": live},
-                ).scalar()
-                reason = str(exc.orig).strip().splitlines()[0]
+                conn.execute(
+                    sql.SQL("CREATE DATABASE {} TEMPLATE {}").format(
+                        sql.Identifier(copy), sql.Identifier(live)
+                    )
+                )
+            except psycopg.Error as exc:
+                row = conn.execute(
+                    "SELECT string_agg(DISTINCT usename, ', ') FROM pg_stat_activity"
+                    " WHERE datname = %s AND pid <> pg_backend_pid()",
+                    (live,),
+                ).fetchone()
+                still = row[0] if row else None
+                reason = str(exc).strip().splitlines()[0]
                 hint = f" Still connected: {still}. Stop the app first." if still else ""
                 raise RehearsalError(f"Could not copy {live}: {reason}.{hint}") from exc
             report = Report(copy=copy, from_revision="")
@@ -213,6 +222,7 @@ def rehearse(owner_url: str, upgrade: Upgrade = _alembic_upgrade) -> Report:
         report.problems += _findings(before, after, tenant_tables)
         return report
     finally:
-        with server.connect() as conn:
-            conn.execute(text(f"DROP DATABASE IF EXISTS {quote(copy)} WITH (FORCE)"))
-        server.dispose()
+        with _server(url) as conn:
+            conn.execute(
+                sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(copy))
+            )
