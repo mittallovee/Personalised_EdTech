@@ -133,12 +133,14 @@ hosting (K-06, K-16, K-19, M7), or give legal advice (K-15).
 
 ## 8. Open questions
 
-M1 to M6 are built (28 Nov 2026). Check them with the demos: [M1](../operations/m1-demo.md), [M2](../operations/m2-demo.md),
-[M3](../operations/m3-demo.md), [M4](../operations/m4-demo.md), [M5](../operations/m5-demo.md) and [M6](../operations/m6-demo.md) (which run
-every AI screen without a provider key). M6's exit criterion "extraction quality measured on your sample pages" needs **your** real
-sample papers: see [M6 demo §6](../operations/m6-demo.md#measure). **Next: M7 (hardening and cloud),** which needs your decision on the
-cloud (AWS or Google Cloud) and your accounts; Economy for whole-file extraction and a golden-set screen are deferred from M6.
+M1 to M6 are built, and **M7 is in progress** (30 Nov 2026): the app runs on AWS at https://app.loveemittal.online (one small server, managed
+PostgreSQL, a private file bucket; [ADR-0025](../architecture/adr/0025-aws-single-host-with-rds.md), [deploy runbook](../operations/aws-deploy.md)). Check
+M1 to M6 with the demos: [M1](../operations/m1-demo.md), [M2](../operations/m2-demo.md), [M3](../operations/m3-demo.md), [M4](../operations/m4-demo.md),
+[M5](../operations/m5-demo.md) and [M6](../operations/m6-demo.md). M6's exit criterion "extraction quality measured on your sample pages" needs **your**
+real sample papers ([M6 demo section 6](../operations/m6-demo.md#measure)). **Remaining M7 work:** off-site backups from the server, a real restore
+drill, monitoring and service targets (K-13), performance and security passes, staging rehearsal (K-19), your sign-off. Full status and next steps:
+[handoff note](../operations/handoff-local-pc.md).
 
 Open owner items: set up the K-16 backups (Cloudflare R2 with restic, [offsite-backups.md](../operations/offsite-backups.md), then one
 real restore); run `qbank ai-smoke` (and `--batch` for Economy) once per provider with your own key, because the real provider adapters
-are checked against the providers' documents only; review the Dependabot PRs; choose the cloud for M7.
+are checked against the providers' documents only; review the Dependabot PRs; merge the working branch when ready.

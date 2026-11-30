@@ -1,5 +1,5 @@
 # ADR-0025: Host on AWS, cost first: one small server for the containers, RDS for the database, S3 for files
-- Status: **Proposed (cost target revised 2026-11-29: development use, about US$22 a month: `t4g.small` server and a night stop 23:00 to 08:00 India time, domain `app.loveemittal.online` via Cloudflare DNS); implemented in `infra/aws`, `compose.aws.yaml` and [aws-deploy.md](../../operations/aws-deploy.md), not yet run on a real account** (owner chose AWS and "cost effective, no high availability now" on 2026-11-28; the details below await approval) · Date: 2026-11-28
+- Status: **Proposed (cost target revised 2026-11-29: development use, about US$22 a month: `t4g.small` server and a night stop 23:00 to 08:00 India time, domain `app.loveemittal.online` via Cloudflare DNS); implemented in `infra/aws`, `compose.aws.yaml` and [aws-deploy.md](../../operations/aws-deploy.md); first deploy done 2026-11-30 and the app is running** (owner chose AWS and "cost effective, no high availability now" on 2026-11-28; the details below await approval) · Date: 2026-11-28
 - Supersedes the cloud choice left open in [ADR-0013](./0013-cloud-neutral-deployment.md); comparison in [m7-cloud-comparison.md](../m7-cloud-comparison.md)
 
 ## Context

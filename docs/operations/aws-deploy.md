@@ -5,9 +5,9 @@ a managed PostgreSQL database (RDS) and a private file bucket (S3), about US$22 
 Terraform** (the cloud set-up written as reviewed text files in `infra/aws/`), which **you** run in **AWS CloudShell**: a free
 terminal inside the AWS console that is already signed in as you. Claude never gets your AWS keys.
 
-> **Status: written and checked, never run against a real account.** Terraform validates and the compose rules are tested
-> in CI, but nothing here has created a real server yet. Expect to fix small things on the first run; each step says what you
-> should see so a surprise is obvious. Stop and ask if anything differs.
+> **Status: run once against a real account (2026-11-29/30); the app came up.** The first run needed four fixes, listed under
+> "Lessons from the first real deploy" below and already in the code. Each step says what you should see so a surprise is obvious.
+> Stop and ask if anything differs.
 
 Words used here: **Terraform** reads the files and makes (or changes) exactly what they describe; **plan** is a preview of that;
 **Session Manager** is a browser terminal on the server, with no open SSH port; **Parameter Store** is AWS's place for small secrets.
