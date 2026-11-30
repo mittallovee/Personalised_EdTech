@@ -70,7 +70,9 @@ section 4 (`uv run ruff check . && uv run ruff format --check . && uv run mypy &
    This also settles the open question of whether RDS's admin can bypass row-level security for `backup-db.sh` (the migrations ran fine; the
    backup script has not been tried against RDS).
 3. **Monitoring and service targets (K-13): written** (`infra/aws/uptime.tf`, `app-alarms.tf`, `schedule.tf` silences the uptime alarm overnight; targets and the alert test in [service-targets.md](./service-targets.md)). **Needs `terraform apply` by the owner, then the alert test** (and the owner agrees the proposed targets).
-4. **Performance pass** (k6 load test on the real server, K-08 numbers) and a **security checklist**; **staging rehearsal of migrations (K-19)**.
+4. **Performance pass** (k6 load test on the real server, K-08 numbers) and a **security checklist**. The **staging rehearsal of migrations (K-19)**
+   is built on branch `feat/m7-k19-migration-rehearsal` ([migration-rehearsal.md](./migration-rehearsal.md)): `deploy.sh` rehearses new migrations on a
+   copy of the live database. Not yet proved on RDS: the first deploy that brings a migration shows it.
 5. **Owner sign-off**, which closes Phase 1. Then the owner decides about Phase 2.
 
 ## Not yet proved (be honest about these)

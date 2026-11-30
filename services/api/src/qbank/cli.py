@@ -5,6 +5,9 @@
 Commands that create privileged accounts connect as the table owner (MIGRATION_DATABASE_URL),
 because the runtime role is deliberately not allowed to do that.
 
+``qbank rehearse-migrations`` runs new migrations on a copy of the live database first (K-19);
+``deploy.sh`` calls it before each deploy.
+
 ``qbank export-openapi`` is a developer command (``make openapi``): it writes the API contract.
 """
 
@@ -20,6 +23,7 @@ from sqlalchemy import text
 
 from qbank.core.db import Database
 from qbank.core.errors import Conflict
+from qbank.core.rehearsal import RehearsalError, plan, rehearse
 from qbank.core.secretbox import build_keyring
 from qbank.core.tenancy import TenantContext
 from qbank.modules.ai.public import (
@@ -38,6 +42,7 @@ from qbank.modules.ingestion.models import GoldenCase, GoldenSet
 from qbank.modules.questions.public import reindex_bank
 
 MIN_PASSWORD_LENGTH = 12
+NOTHING_TO_REHEARSE = 10  # `rehearse-migrations --check`: the live database already has them all
 _email = TypeAdapter(EmailStr)
 
 
@@ -277,6 +282,47 @@ def _ingest_measure(args: argparse.Namespace) -> int:
     return 0
 
 
+def _rehearse_migrations(args: argparse.Namespace) -> int:
+    """Run this code's new migrations on a copy of the live database (K-19, ADR-0026). The live
+    database is only read; nobody else may be connected to it while it is copied."""
+    owner_url = os.environ.get("MIGRATION_DATABASE_URL")
+    if not owner_url:
+        print("Set MIGRATION_DATABASE_URL (table-owner connection).", file=sys.stderr)
+        return 2
+    waiting = plan(owner_url)
+    if not waiting.waiting:
+        print(
+            f"No new migrations (database at {waiting.live_revision or 'no schema yet'}):"
+            " nothing to rehearse."
+        )
+        return NOTHING_TO_REHEARSE if args.check else 0
+    print(
+        f"New migrations: the database is at {waiting.live_revision},"
+        f" this code at {', '.join(sorted(waiting.heads))}."
+    )
+    if args.check:
+        return 0
+    try:
+        report = rehearse(owner_url)
+    except RehearsalError as error:
+        print(f"RESULT: FAIL. {error}", file=sys.stderr)
+        return 1
+    print(f"Copied the database into {report.copy} in {report.copy_seconds:.1f} s.")
+    print(
+        f"Migrated the copy from {report.from_revision} to {report.to_revision}"
+        f" in {report.migrate_seconds:.1f} s ({report.tables} tables); expect about as long"
+        " on the live database."
+    )
+    print("The copy is deleted.")
+    if report.ok:
+        print("RESULT: PASS. Every tenant table still has its row-level security.")
+        return 0
+    for finding in report.problems:
+        print(f"  - {finding}", file=sys.stderr)
+    print("RESULT: FAIL. The live database was not changed.", file=sys.stderr)
+    return 3
+
+
 def _export_openapi(args: argparse.Namespace) -> int:
     # Builds the whole app, so it is imported only when this command runs.
     from qbank.contract import OPENAPI_FILE, render_openapi
@@ -348,6 +394,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     measure_cmd.add_argument("--model", required=True, help="The provider's model id")
     measure_cmd.set_defaults(handler=_ingest_measure)
+
+    rehearsal = commands.add_parser(
+        "rehearse-migrations",
+        help="Run this code's new migrations on a copy of the live database first (K-19)",
+    )
+    rehearsal.add_argument(
+        "--check",
+        action="store_true",
+        help=f"Only say whether there are new migrations (exit 0: yes, {NOTHING_TO_REHEARSE}: no)",
+    )
+    rehearsal.set_defaults(handler=_rehearse_migrations)
 
     openapi = commands.add_parser("export-openapi", help="Write the API contract (OpenAPI JSON)")
     openapi.add_argument("--output", help="Default: api/openapi.json in the repository")

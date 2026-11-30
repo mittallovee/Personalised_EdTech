@@ -4,7 +4,11 @@
 # Safe to run again: it fetches the latest code, makes any missing secret once, rewrites .env and
 # restarts only what changed. Secrets live in Parameter Store (/qbank/*) and Secrets Manager, never in
 # the repository or the Terraform state.
+# New database migrations are first rehearsed on a copy of the live database (K-19, ADR-0026);
+# `deploy.sh --skip-rehearsal` skips that, for an emergency only.
 set -euo pipefail
+skip_rehearsal=0
+if [ "${1:-}" = "--skip-rehearsal" ]; then skip_rehearsal=1; fi
 # shellcheck disable=SC1091
 . /etc/qbank/settings
 export AWS_DEFAULT_REGION="$REGION"
@@ -96,8 +100,34 @@ else
   echo "Off-site backup not set up yet (no /qbank/r2_repository): see docs/operations/aws-backups.md."
 fi
 
-docker compose -f compose.yaml -f compose.aws.yaml up -d --build --remove-orphans
-docker compose -f compose.yaml -f compose.aws.yaml ps
+compose=(docker compose -f compose.yaml -f compose.aws.yaml)
+"${compose[@]}" build
+
+# --- Migration rehearsal (K-19, ADR-0026), before anything live changes ---
+# Only when this code brings new migrations: the app is paused while PostgreSQL copies the live database
+# (it copies only with nobody connected: seconds for a small database), the new migrations run on the
+# copy, and the copy is checked and dropped. If it fails, the old version is started again and the live
+# database is unchanged. docs/operations/migration-rehearsal.md says what to do then.
+if [ "$skip_rehearsal" = 1 ]; then
+  echo "Migration rehearsal SKIPPED (--skip-rehearsal)."
+else
+  waiting=0
+  "${compose[@]}" run --rm -T migrate qbank rehearse-migrations --check || waiting=$?
+  if [ "$waiting" = 0 ]; then
+    "${compose[@]}" stop api worker ingest-worker
+    if ! "${compose[@]}" run --rm -T migrate qbank rehearse-migrations; then
+      "${compose[@]}" start api worker ingest-worker
+      echo "Deploy stopped: the migration rehearsal failed (see above). The live database is unchanged and the previous version is running again." >&2
+      exit 1
+    fi
+  elif [ "$waiting" != 10 ]; then   # 10: no new migrations
+    echo "Deploy stopped: could not check for new migrations (see above). Nothing live was changed." >&2
+    exit 1
+  fi
+fi
+
+"${compose[@]}" up -d --build --remove-orphans
+"${compose[@]}" ps
 echo "Deployed. Open https://$DOMAIN (the certificate can take a minute the first time)."
 # Keep this script itself current for the next run.
 install -m 700 "$APP/infra/aws/deploy.sh" /opt/qbank/deploy.sh
