@@ -12,6 +12,22 @@ terminal inside the AWS console that is already signed in as you. Claude never g
 Words used here: **Terraform** reads the files and makes (or changes) exactly what they describe; **plan** is a preview of that;
 **Session Manager** is a browser terminal on the server, with no open SSH port; **Parameter Store** is AWS's place for small secrets.
 
+## Lessons from the first real deploy (2026-11-29/30)
+
+- **Free plan blocks S3** on a new account: upgrade to the Paid plan first (credits carry over).
+- **CloudShell is wiped when it restarts** (`/tmp` and shell variables). Before any Terraform command run
+  `export TF_DATA_DIR=/tmp/tfdata TF_PLUGIN_CACHE_DIR=/tmp/tfcache; mkdir -p $TF_DATA_DIR $TF_PLUGIN_CACHE_DIR`, set `REGION` and
+  `STATE` again and repeat `terraform init -backend-config=...` (the provider is too big for CloudShell's 1 GB home).
+- **CloudShell may refuse to start on a brand-new account** ("account verification in progress", up to two days). Everything it
+  does has a console route: the sandbox key is made in IAM (user `qbank-ingest-sandbox`, Security credentials, Create access key)
+  and stored as two SecureString parameters in Systems Manager, Parameter Store: `/qbank/ingest_access_key_id` and
+  `/qbank/ingest_secret_access_key`.
+- **Set `alert_email` before the plan**: the example file holds a placeholder, and alerts would go nowhere.
+- **Run one deploy at a time**; start it with `sudo nohup /opt/qbank/deploy.sh > /tmp/deploy.log 2>&1 &` and watch `tail -f /tmp/deploy.log`.
+- The deploy needs no GitHub token while the repository is public.
+- A managed database admin is not a superuser: `infra/db/ensure-app-role.sh` therefore only refreshes passwords of existing roles
+  (tested in `test_ensure_app_role_managed_db.py`).
+
 ## Before you start
 
 - **Account plan.** On the **Free plan** AWS blocked creating an S3 bucket (a policy only AWS can change), and S3 is needed here.
