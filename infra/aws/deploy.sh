@@ -85,6 +85,17 @@ INGEST_AWS_SECRET_ACCESS_KEY=$ingest_secret
 ENV
 
 cd "$APP"
+# The daily off-site backup (R2): the timer is enabled only once its settings are in Parameter Store, so it
+# never fails every day before the owner has set it up (docs/operations/aws-backups.md).
+install -m 644 "$APP/infra/aws/qbank-backup.service" /etc/systemd/system/qbank-backup.service
+install -m 644 "$APP/infra/aws/qbank-backup.timer" /etc/systemd/system/qbank-backup.timer
+systemctl daemon-reload
+if [ -n "$(param r2_repository)" ]; then
+  systemctl enable --now qbank-backup.timer
+else
+  echo "Off-site backup not set up yet (no /qbank/r2_repository): see docs/operations/aws-backups.md."
+fi
+
 docker compose -f compose.yaml -f compose.aws.yaml up -d --build --remove-orphans
 docker compose -f compose.yaml -f compose.aws.yaml ps
 echo "Deployed. Open https://$DOMAIN (the certificate can take a minute the first time)."

@@ -64,9 +64,9 @@ section 4 (`uv run ruff check . && uv run ruff format --check . && uv run mypy &
    a **read-only** role (setup page: aws/agent-toolkit-for-aws). Optional. Do not add its rules to `CLAUDE.md` without the owner reading them.
 
 ## Next work, in order (M7 remainder)
-1. **Daily off-site backup from the server to Cloudflare R2** (restic; [ADR-0021](../architecture/adr/0021-offsite-backups-restic-to-cloudflare-r2.md),
+1. **Daily off-site backup from the server to Cloudflare R2: code written (`infra/aws/backup-offsite.sh`, `restore-drill.sh`, systemd timer, [aws-backups.md](./aws-backups.md)); the owner still sets up the R2 bucket and the five Parameter Store values, then runs `--check`, `--init`, the first backup and the drill. Not yet run on the real server.** (restic; [ADR-0021](../architecture/adr/0021-offsite-backups-restic-to-cloudflare-r2.md),
    [offsite-backups.md](./offsite-backups.md)), plus RDS point-in-time recovery notes (K-16).
-2. **A real restore drill** into a fresh database from both copies, timed against [ADR-0017](../architecture/adr/0017-backups-and-restore.md).
+2. **A real restore drill** (script written and tested on a local database; run it on the server after the first backup, plus the RDS point-in-time console drill) into a fresh database from both copies, timed against [ADR-0017](../architecture/adr/0017-backups-and-restore.md).
    This also settles the open question of whether RDS's admin can bypass row-level security for `backup-db.sh` (the migrations ran fine; the
    backup script has not been tried against RDS).
 3. **Monitoring and service targets (K-13):** an uptime check on `/health/ready`, a CloudWatch dashboard, application-error alarms, written targets, a tested alert.
