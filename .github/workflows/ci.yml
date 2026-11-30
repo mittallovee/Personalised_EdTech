@@ -148,8 +148,7 @@ jobs:
       - run: terraform fmt -check -recursive
       - run: terraform init -backend=false -input=false
       - run: terraform validate
-      # Applies the configuration against mock providers (fake AWS, no credentials): checks expressions
-      # that validate cannot, such as which alarms and schedules each setting builds.
+      # The alarms applied against a fake AWS (infra/aws/tests): no credentials, nothing is created.
       - run: terraform test
 
   contract:

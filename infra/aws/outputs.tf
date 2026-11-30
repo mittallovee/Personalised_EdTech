@@ -20,3 +20,7 @@ output "files_bucket" {
 output "database_address" {
   value = aws_db_instance.main.address
 }
+
+output "dashboard_url" {
+  value = "https://${var.region}.console.aws.amazon.com/cloudwatch/home?region=${var.region}#dashboards:name=qbank"
+}

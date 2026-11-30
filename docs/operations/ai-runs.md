@@ -74,7 +74,7 @@ How each provider is used (one request per batch, so one run is one batch):
 | Found again by | listing batches (the newest 1,000) and reading `metadata` | listing batches (the newest 1,000) and reading `metadata.displayName` |
 | Answer read from | the batch's output file (a failed request is in its error file) | `response` of the batch (several documented places are read) |
 | Ended before finishing | `cancelled` or `expired` with a completed request is still **read and charged**; with none it ends as cancelled or expired | the same, for `CANCELLED` and `EXPIRED` |
-| What stays at the provider | the uploaded request file (the provider's default: 30 days) and the answer file (**7 days**, asked for with `output_expires_after`). Nothing is deleted by us | the batch record, until the provider drops it |
+| What stays at the provider | the uploaded request file and the answer file, both for the provider's default (30 days). Nothing is deleted by us. (OpenAI's batch request has an optional `output_expires_after` that would shorten the answer file's life; it is not sent yet because it is untried against the live service.) | the batch record, until the provider drops it |
 
 The question text is sent to the provider in the batch as it is in a Now run. Because OpenAI keeps the uploaded
 file for its default 30 days, an Economy run leaves a copy there for that long.

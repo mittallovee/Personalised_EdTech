@@ -13,6 +13,7 @@ fresh clone, should read `CLAUDE.md`, `AGENTS.md` and `docs/product/02-phase-pla
   testing, not real users**.
 
 ## Where the code is
+- **Pull request: [#164](https://github.com/mittallovee/Personalised_EdTech/pull/164)** (branch `claude/nice-pascal-k23lo3` into `main`), CI green, mergeable, waiting for the owner's review and merge. It already contains a merge of `main` (the owner's OpenAI batch adapter, PR 156, was reconciled with this branch's fuller adapters).
 - **Everything since M5 lives on one branch: `claude/nice-pascal-k23lo3`** (22 commits ahead of `main`, 0 behind, all pushed). It holds
   the rest of M5 (AI actions on the question screen, real batch adapters, demo provider), all of **M6** and the **M7** work so far.
   Nothing from it is merged to `main` yet. When the owner is ready: open one pull request from that branch (it is large, so expect
@@ -69,16 +70,13 @@ section 4 (`uv run ruff check . && uv run ruff format --check . && uv run mypy &
 2. **A real restore drill** (script written and tested on a local database; run it on the server after the first backup, plus the RDS point-in-time console drill) into a fresh database from both copies, timed against [ADR-0017](../architecture/adr/0017-backups-and-restore.md).
    This also settles the open question of whether RDS's admin can bypass row-level security for `backup-db.sh` (the migrations ran fine; the
    backup script has not been tried against RDS).
-3. **Monitoring and service targets (K-13): built on branch `feat/m7-k13-service-targets`** (uptime check on `/health/ready`, `qbank`
-   dashboard, log-based error, speed and background-job alarms, proposed targets in [service-targets.md](./service-targets.md)). Not yet
-   applied: the owner agrees the targets, runs `terraform plan`/`apply`, and fires the test alarm (section 4 there).
-4. **Performance pass** (k6 load test on the real server, K-08 numbers) and a **security checklist**; **staging rehearsal of migrations (K-19)**.
+3. **Monitoring and service targets (K-13): written** (`infra/aws/uptime.tf`, `app-alarms.tf` with alarms for errors, failed and slow requests and failed background jobs, `schedule.tf` silences the uptime alarm overnight; `terraform test` in CI; targets and the alert test in [service-targets.md](./service-targets.md)). **Needs `terraform apply` by the owner, then the alert test** (and the owner agrees the proposed targets).
+4. **Performance pass** (k6 load test on the real server, K-08 numbers: not done). **Security checklist: written** ([security-checklist.md](./security-checklist.md); also added security headers and HSTS). **K-19 migration rehearsal: procedure written** (section 6 of that page), to be done at the next migration.
 5. **Owner sign-off**, which closes Phase 1. Then the owner decides about Phase 2.
 
 ## Not yet proved (be honest about these)
 - The sandbox's route through the gate to S3 as a whole (pieces were tested separately; the PDF upload on the real server is the proof).
-- The CI "browser tests" job with the new compose storage settings (the compose worker once lacked its storage setting; fixed and unit-tested, but the
-  full compose e2e only runs in CI).
+- ~~The CI browser job with the new compose storage settings~~ **now proven: all 14 CI checks were green on the merge commit of PR #164** (backend, browser tests, Semgrep, CodeQL, Terraform, audits).
 - Real AI providers (key and adapters), and extraction quality on real papers.
 - `terraform plan` was clean at the first apply; infrastructure files changed only in docs/scripts afterwards (`deploy.sh` is re-installed on each deploy).
 - The 2 GB server is tight: if builds or containers are killed, move to `t4g.medium` (about US$12 more a month).

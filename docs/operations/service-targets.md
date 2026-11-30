@@ -1,81 +1,59 @@
 # Service targets and alerts (K-13)
 
-> Status: **proposed by Claude on 30 Nov 2026; the owner agrees or changes the numbers** (phase plan, K-13: "Agree the targets").
-> The alarms are in [`infra/aws/service_targets.tf`](../../infra/aws/service_targets.tf) and [`monitoring.tf`](../../infra/aws/monitoring.tf).
+> Requirement **K-13**: written uptime and speed targets, with alerts that are tested. **Proposed by Claude; the owner agrees or changes them** (edit this page).
+> Built in `infra/aws/` (`uptime.tf`, `app-alarms.tf`, `monitoring.tf`, `schedule.tf`), checked offline by `terraform test` (`infra/aws/tests/`) and by
+> `tests/unit/test_aws_alarm_patterns.py` (the log filters against the lines the app really writes); the data targets come from [ADR-0017](../architecture/adr/0017-backups-and-restore.md).
 
-A **service target** (also called an SLO, "service level objective") is a promise written as a number, for example "the site
-answers 99.5% of the time". Each target below says how it is measured and which **alarm** (an automatic email) warns us when it
-is at risk. Targets are for the AWS set-up of [ADR-0025](../architecture/adr/0025-aws-single-host-with-rds.md): one small server,
-used for development and testing, stopped at night.
+## Targets
 
-## 1. The targets
+The system is used for **development and testing** now, and is stopped at night to save money, so the targets have two columns. Numbers marked *proposed* are decisions for the owner.
 
-**Service hours** are 08:00 to 23:00 India time. The night stop is planned and does not count against any target.
+| What | Now: development and testing (AWS, small, stopped 23:00 to 08:00 India time) | Later: real users (proposed) |
+|---|---|---|
+| **Availability** | Answering during the awake hours (08:00 to 23:00) on **99% of the minutes in a month** (about 4.5 hours of allowed trouble). The planned night is not an outage. | **99.5% of every month, 24 hours a day** (about 3.6 hours a month) |
+| **Speed** (from the load tests, [load-tests.md](./load-tests.md)) | p95 **under 300 ms** for lists, filters and code lookups; **under 800 ms** for search; with 5 people at once. Measured on the owner's PC; to be measured again on this server in the performance pass. | same, measured on the production size |
+| **Data we may lose** (RPO) | **5 minutes** from the database's own recovery; **24 hours** from the daily R2 copy | 5 minutes |
+| **Time to be working again** (RTO) | **4 hours** from backup files; **1 hour** from point-in-time recovery. *Unmeasured until the restore drills in [aws-backups.md](./aws-backups.md) are run.* | 1 hour |
+| **A failure is noticed** | within **5 minutes** by an email (the alarms below) | same, plus a phone notification |
+| **Cost** | about US$22 a month; a budget alarm at US$30 | set when the production plan is chosen |
 
-| # | Target | Measured by | Alarm (email) |
-|---|---|---|---|
-| 1 | **Availability:** the site is up 99.5% of service hours (at most about 2 h 15 min down in a month) | Route 53 health checkers in three regions call `https://<domain>/health/ready` every 30 s. It answers 200 only when the API reaches the database and the migrations are current, so the whole path is checked | `qbank-site-down`: failing for 3 minutes. An "OK" email follows when it recovers |
-| 2 | **Errors:** under 1% of requests a day end in a server error (5xx) | Each API request writes one `request_completed` log line with its `status`; a metric filter counts the lines | `qbank-api-server-errors`: 5 or more in 10 minutes |
-| 3 | **Speed:** 95% of requests finish within 1 second, measured inside the server | The same lines carry `duration_ms`; a filter counts requests over 2 s | `qbank-api-slow`: 20 or more over 2 s in 15 minutes |
-| 4 | **Background work:** no job fails for good without us knowing | The worker logs `job_failed` (all attempts used) and `worker_poll_failed` (cannot reach the database) | `qbank-background-failures`: any one in 15 minutes |
-| 5 | **Data loss (RPO, "recovery point"):** database at most 5 minutes; files at most 30 days of old versions kept | RDS point-in-time recovery (7 days); S3 versioning. The daily off-site copy ([aws-backups.md](./aws-backups.md)) is a second, independent copy (up to 24 h old) | None: proved by the **restore drill**, not by an alarm |
-| 6 | **Recovery time (RTO):** back in service within 4 hours after losing the server or the database | Rebuild with Terraform and `deploy.sh`; restore from RDS or the off-site copy | None: timed in the restore drill ([ADR-0017](../architecture/adr/0017-backups-and-restore.md)) |
+## What raises an alert (all go to the one alert email)
 
-Already in place before K-13 (in `monitoring.tf`): the server's own status check, CPU above 90% for 30 minutes (server and database),
-database storage below 2 GB, and the monthly budget.
+| Alarm | Means | First thing to do |
+|---|---|---|
+| `qbank-site-down` | `https://<site>/health/ready` has not answered for 3 minutes, as seen from outside AWS. *Silenced 22:55 to 08:20 so the nightly stop is not reported.* | Open the site. If it is down: EC2 console, is the server running? Then Session Manager: `sudo docker ps`, and `sudo docker logs qbank-api-1 --tail 50`. |
+| `qbank-server-status-check-failed` | AWS says the server itself is unhealthy | Reboot the instance from the console; if it recurs, tell Claude |
+| `qbank-server-cpu-high` / `qbank-database-cpu-high` | above 90% for 30 minutes | Look at the dashboard; may mean a stuck job or a real load (then a bigger size) |
+| `qbank-database-storage-low` | under 2 GB of database disk left | RDS grows by itself up to 3 times its size; check what is filling it |
+| `qbank-app-errors` | the application logged 5 or more errors in 5 minutes | CloudWatch, Log groups, `/qbank/app`, search `"level": "error"` |
+| `qbank-http-5xx` | 5 or more requests failed with a server error in 5 minutes | same |
+| `qbank-slow-requests` | 20 or more requests took over 2 seconds in 15 minutes (the speed target is at risk) | Dashboard: is the server or database CPU high at the same time? Logs Insights on `/qbank/app`: `filter duration_ms > 2000 \| stats count() by route` |
+| `qbank-jobs-failed` | a background job (an AI run, a document reading) failed after all its attempts. It is logged as a warning, so `qbank-app-errors` does not see it | Logs Insights on `/qbank/app`: `filter event = 'job_failed' \| fields job_type, error` |
+| Budget emails (50%, 80%, 100% of US$30) | spending is above the limit's share | Cost Explorer; stop what is not needed |
 
-The thresholds are a starting point for a development set-up with few users. Once real faculty use it, look at a month of the
-dashboard and tighten them (for example, alarm on the error **rate** rather than a count).
+One page to look at: the CloudWatch **dashboard `qbank`** (the link is printed by `terraform apply` as `dashboard_url`).
+The alert email must be **confirmed** once (AWS sends a "Subscription confirmation" mail).
 
-## 2. Where to look
+## Test that the alerts fire (do this once after `terraform apply`, then note the date)
 
-CloudWatch, **Dashboards**, `qbank` (in the region in `terraform.tfvars`; the uptime widget reads from us-east-1 by itself). It shows the
-site's up/down line, requests with server errors and slow requests, failed background jobs, CPU, database storage and connections,
-and a table of the latest server errors with their **request IDs** (the `X-Request-ID` a user can read from an error message), so one
-search in the `/qbank/app` log group finds the whole story.
+An alert that has never fired is only a hope. During the awake hours (08:30 to 22:30 India time):
 
-## 3. When an alarm email arrives
-
-| Alarm | First steps |
-|---|---|
-| `qbank-site-down` | Open the site. If the server is stopped (night stop, or someone stopped it): start the database, then the server ([aws-deploy.md](./aws-deploy.md), "Night stop"). Otherwise, in Session Manager: `sudo docker ps` (a container restarting?), then the `/qbank/app` logs. `/health/ready` says `database: unavailable` when RDS is stopped or unreachable |
-| `qbank-api-server-errors` | Dashboard table: which route, which request IDs. Search the log group for one request ID to see the error |
-| `qbank-api-slow` | Dashboard: is the server or database CPU high at the same time? Which routes (Logs Insights: `filter duration_ms > 2000 \| stats count() by route`) |
-| `qbank-background-failures` | Logs Insights: `filter event = 'job_failed' \| fields job_type, error`. `worker_poll_failed` repeating means the worker cannot reach the database |
-
-## 4. Testing that the emails arrive (owner, once after `terraform apply`)
-
-First click the confirmation link in the "AWS Notification - Subscription Confirmation" email; without it no alarm email is sent.
-Then, in **AWS CloudShell**, fire each alarm by hand. CloudWatch sets it back to its real state at the next check (within
-minutes), which sends the "OK" email:
-
+1. **Email path.** From any terminal with AWS access (CloudShell, or the server's Session Manager):
 ```bash
-aws cloudwatch set-alarm-state --region us-east-1 --alarm-name qbank-site-down \
-  --state-value ALARM --state-reason "K-13 alert test"
-aws cloudwatch set-alarm-state --alarm-name qbank-api-server-errors \
-  --state-value ALARM --state-reason "K-13 alert test"
+aws cloudwatch set-alarm-state --region us-east-1 --alarm-name qbank-app-errors --state-value ALARM --state-reason "alert test"
 ```
+   You should get an email "ALARM: qbank-app-errors" within a minute. It sets itself back to OK on the next check.
+2. **Real outage.** In Session Manager, stop the web container for 5 minutes, then start it:
+```bash
+sudo docker stop qbank-web-1 && sleep 300 && sudo docker start qbank-web-1
+```
+   Expect, about 3 to 4 minutes after the stop, an email "ALARM: qbank-site-down", and an "OK" email after the start.
 
-Both emails (ALARM, then OK) should arrive within a few minutes. Write the date in the K-13 row of the
-[phase plan](../product/02-phase-plan.md): that is the "alerts fire in a test" exit check. A fuller test of the uptime alarm: stop the
-server by hand during service hours and wait 3 to 4 minutes (start it again afterwards).
+| Test | Date | Result |
+|---|---|---|
+| Email path (app errors) | | |
+| Real outage (site down) | | |
 
-## 5. How the night stop is handled
-
-At 22:55 a schedule switches the uptime check **off** (a switched-off check counts as healthy), so stopping the server at 23:00 is not
-reported. At 08:15 it is switched **on** again; if the site is not up by then, the alarm fires as usual. The log-based alarms need no
-switch: no log lines means nothing went wrong. Without the night stop (`schedule_enabled = false`) the check simply runs all day.
-
-## 6. Cost
-
-About **US$3 a month** more (US-East prices, Claude's estimate; check Cost Explorer after a week): the HTTPS health check about
-US$1.50, the four log-based metrics about US$1.20, four more alarms US$0.40; the dashboard and the metric filters are free. Turn the
-uptime check off with `uptime_check_enabled = false` if needed.
-
-## 7. Limits (deliberately not covered yet)
-
-- Only the API's requests are counted; the web server's own page rendering is checked only through the uptime check.
-- Speed is measured inside the server. Faculty in India add about 0.25 s of network time to a us-east-1 server.
-- No memory alarm: AWS does not see the server's memory without its CloudWatch agent. If containers are killed for lack of memory,
-  move to `t4g.medium` ([aws-deploy.md](./aws-deploy.md), "Memory").
-- One alert channel (email to `alert_email`).
+## What this does not cover yet
+- No phone notification (email only), no error-tracking service (Sentry, planned in ADR-0019), and the speed targets are not measured on this server yet (the slow-request alarm watches for trouble, it does not measure the p95).
+- The uptime check costs about US$2 a month (Route 53) and only works in region `us-east-1`.

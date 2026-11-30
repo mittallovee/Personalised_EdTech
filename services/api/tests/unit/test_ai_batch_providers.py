@@ -161,7 +161,6 @@ class TestOpenAISubmit:
             "endpoint": "/v1/responses",
             "completion_window": "24h",
             "metadata": {"qbank_run": TAG},
-            "output_expires_after": {"anchor": "created_at", "seconds": 7 * 24 * 3600},
         }
 
     def test_the_key_is_only_ever_in_the_authorization_header(self) -> None:
@@ -324,7 +323,7 @@ class TestOpenAIAnswer:
         )
         service.text("/v1/files/file-err1/content", failed)
         found = self.answer(service, adapter)
-        assert found.result is None and found.error is ProviderErrorKind.TIMEOUT
+        assert found.result is None and found.error is ProviderErrorKind.UNAVAILABLE
 
     @pytest.mark.parametrize(
         ("code", "kind"),

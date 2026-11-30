@@ -195,8 +195,7 @@ and restarts. Infrastructure changes: edit `infra/aws`, `terraform plan`, review
   (about 15 to 20 minutes) and an out-of-memory stop is possible. On the Paid plan you may set `instance_type = "t4g.medium"`
   (about US$12 more a month always on) if it is too tight.
 - **One server.** If it fails, the site is down until it is rebuilt (Terraform plus `deploy.sh`, under an hour). Data is safe in RDS and S3.
-  The CloudWatch alarms email you when the server stops answering its health checks or the site fails from outside
-  ([service-targets.md](./service-targets.md): targets, the `qbank` dashboard, and how to test the alarm emails once).
+  The CloudWatch alarm emails you when the server stops answering its health checks.
 - **Certificate.** Caddy gets the HTTPS certificate for your domain the first time it is asked; if the A record was not ready then,
   it retries by itself, or run `sudo docker restart qbank-proxy-1` after the record resolves.
 - **The database admin password** is made and kept by RDS in Secrets Manager. You never need it; `deploy.sh` reads it.

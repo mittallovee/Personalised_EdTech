@@ -40,9 +40,6 @@ BASE_URL = "https://api.openai.com"
 _ENDPOINT = "/v1/responses"
 # The key under which a batch carries our run id (metadata: up to 16 pairs, values up to 512 chars).
 TAG_KEY = "qbank_run"
-# How long OpenAI keeps the answer file: long enough to read it again after a restart, far shorter
-# than its 30-day default. Allowed range is one hour to 30 days.
-_OUTPUT_KEPT_SECONDS = 7 * 24 * 3600
 _LIST_PAGE = 100
 _MAX_LIST_PAGES = 10  # the 1,000 newest batches: a run is looked for soon after it was sent
 # What OpenAI's ids look like (batch_abc123, file-abc123). Anything else is never put in an address.
@@ -174,7 +171,7 @@ class OpenAIProvider:
                     f"{BASE_URL}/v1/files",
                     headers=headers,
                     fields={"purpose": "batch"},
-                    file_name="run.jsonl",
+                    file_name="request.jsonl",
                     content=line.encode("utf-8"),
                     content_type="application/jsonl",
                 )
@@ -207,7 +204,6 @@ class OpenAIProvider:
                 "endpoint": _ENDPOINT,
                 "completion_window": "24h",
                 "metadata": {TAG_KEY: tag},
-                "output_expires_after": {"anchor": "created_at", "seconds": _OUTPUT_KEPT_SECONDS},
             },
         )
         batch_id = made.get("id")
@@ -264,7 +260,9 @@ class OpenAIProvider:
     @staticmethod
     def _error_kind(code: object) -> ProviderErrorKind:
         if code == "batch_expired":
-            return ProviderErrorKind.TIMEOUT
+            return (
+                ProviderErrorKind.UNAVAILABLE
+            )  # as decided with the first OpenAI batch adapter (PR 156)
         if code == "rate_limit_exceeded":
             return ProviderErrorKind.RATE_LIMITED
         if code in ("server_error", "model_not_available"):
