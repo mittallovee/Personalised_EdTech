@@ -26,9 +26,12 @@ def run_migrations() -> None:
 
 
 def run_migrations_offline() -> None:
-    """Print the SQL of a range of migrations instead of running it (``alembic upgrade a:b --sql``). Only
-    for reading and for the migration safety linter (squawk, K-07): nothing is ever applied this way, and a
-    migration that must look at the live database (``op.get_bind()``) cannot be printed."""
+    """Print the SQL of a range of migrations instead of running it.
+
+    ``alembic upgrade a:b --sql``: only for reading and for the migration safety linter (squawk,
+    K-07). Nothing is ever applied this way, and a migration that must look at the live database
+    (``op.get_bind()``) cannot be printed.
+    """
     context.configure(
         url="postgresql://offline/none",
         literal_binds=True,
