@@ -12,6 +12,9 @@ fresh clone, should read `CLAUDE.md`, `AGENTS.md` and `docs/product/02-phase-pla
 - Cost matters: the owner chose a small AWS set-up (about US$22 a month with the night stop) and uses it for **development and
   testing, not real users**.
 
+## Start here: the sign-off page
+**[phase-1-signoff.md](./phase-1-signoff.md)** lists every milestone against its exit criterion (proven, half-proven, or not yet), and the owner's ordered checklist to finish Phase 1. K-06 (error tracking), K-07 (migration linter), K-12 (feature flags) and K-15 (privacy draft) were found missing by an audit and are now built.
+
 ## Where the code is
 - **Pull request: [#164](https://github.com/mittallovee/Personalised_EdTech/pull/164)** (branch `claude/nice-pascal-k23lo3` into `main`), CI green, mergeable, waiting for the owner's review and merge. It already contains a merge of `main` (the owner's OpenAI batch adapter, PR 156, was reconciled with this branch's fuller adapters).
 - **Everything since M5 lives on one branch: `claude/nice-pascal-k23lo3`** (22 commits ahead of `main`, 0 behind, all pushed). It holds
