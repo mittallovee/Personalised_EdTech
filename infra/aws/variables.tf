@@ -49,6 +49,26 @@ variable "repo_branch" {
   default     = "claude/nice-pascal-k23lo3"
 }
 
+# --- Service targets (K-13, docs/operations/service-targets.md) ------------------------------------
+
+variable "uptime_check_enabled" {
+  description = "Check https://<domain>/health/ready from outside every 30 seconds and email when it fails for 3 minutes. Costs about US$1.50 a month (Route 53 health check with HTTPS)."
+  type        = bool
+  default     = true
+}
+
+variable "uptime_pause_cron" {
+  description = "When the uptime check is switched off for the night stop: a few minutes before stop_cron, so the stop is not reported as an outage."
+  type        = string
+  default     = "cron(55 22 * * ? *)"
+}
+
+variable "uptime_resume_cron" {
+  description = "When the uptime check is switched back on: some minutes after server_start_cron, once the containers are up."
+  type        = string
+  default     = "cron(15 8 * * ? *)"
+}
+
 # --- Night stop (development and testing: nobody is using it) ---------------------------------------
 
 variable "schedule_enabled" {

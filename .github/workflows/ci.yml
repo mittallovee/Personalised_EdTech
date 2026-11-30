@@ -148,6 +148,9 @@ jobs:
       - run: terraform fmt -check -recursive
       - run: terraform init -backend=false -input=false
       - run: terraform validate
+      # Applies the configuration against mock providers (fake AWS, no credentials): checks expressions
+      # that validate cannot, such as which alarms and schedules each setting builds.
+      - run: terraform test
 
   contract:
     # API style guide §8: no breaking changes inside /api/v1. Compares this PR's api/openapi.json

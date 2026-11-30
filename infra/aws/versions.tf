@@ -22,3 +22,13 @@ provider "aws" {
     tags = { Project = "qbank", ManagedBy = "terraform" }
   }
 }
+
+# The uptime check's metric exists only in us-east-1 (Route 53 is global), so its alarm lives there
+# whatever var.region is (service_targets.tf).
+provider "aws" {
+  alias  = "us_east_1"
+  region = "us-east-1"
+  default_tags {
+    tags = { Project = "qbank", ManagedBy = "terraform" }
+  }
+}
