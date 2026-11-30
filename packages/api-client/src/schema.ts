@@ -2541,6 +2541,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which features are switched on
+         * @description Any signed-in user.
+         */
+        get: operations["list_features_api_v1_features_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ingest/files": {
         parameters: {
             query?: never;
@@ -3826,6 +3846,14 @@ export interface components {
             /** Data */
             data: components["schemas"]["ExamOut"][];
             page: components["schemas"]["PageInfo"];
+        };
+        /** FeatureFlagsOut */
+        FeatureFlagsOut: {
+            /**
+             * Enabled
+             * @description Names of the features switched on in this deployment, sorted. Not listed: off.
+             */
+            enabled: string[];
         };
         /** FindingCounts */
         FindingCounts: {
@@ -16749,6 +16777,44 @@ export interface operations {
             };
             /** @description The run is not in `SUBMISSION_UNKNOWN` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_features_api_v1_features_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureFlagsOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -10,6 +10,7 @@ from typing import Literal
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from qbank.core.flags import parse as parse_flags
 from qbank.core.secretbox import Keyring, build_keyring
 from qbank.core.storage import LocalDiskStorage, S3Storage, Storage
 
@@ -112,6 +113,9 @@ class Settings(BaseSettings):
     # and tests, so a hosted system can never silently serve made-up answers.
     ai_demo_provider: bool = False
 
+    # Feature flags (K-12, core/flags.py): comma-separated names of features on. Empty: all off.
+    feature_flags: str = ""
+
     # Web addresses allowed to send changes (POST/PUT/PATCH/DELETE) from a browser; see
     # core/origin.py. JSON list, e.g. ALLOWED_ORIGINS='["https://app.example.com"]'.
     allowed_origins: list[str] = Field(default=["http://localhost:3000"], min_length=1)
@@ -166,11 +170,22 @@ class Settings(BaseSettings):
             previous.get_secret_value() if previous else None,
         )
 
+    @property
+    def enabled_flags(self) -> frozenset[str]:
+        return parse_flags(self.feature_flags)
+
     def storage(self) -> Storage:
         """Where uploaded files live: the folder, or the S3 bucket when so configured."""
         if self.storage_backend == "s3":
             return S3Storage(self.storage_s3_bucket or "", self.storage_s3_region)
         return LocalDiskStorage(self.storage_dir)
+
+    @model_validator(mode="after")
+    def _flags_must_be_known(self) -> Settings:
+        parse_flags(
+            self.feature_flags
+        )  # a typo stops the app at start-up instead of leaving a feature off
+        return self
 
     @model_validator(mode="after")
     def _s3_needs_a_bucket(self) -> Settings:
