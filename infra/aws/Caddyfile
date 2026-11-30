@@ -2,6 +2,9 @@
 # real client address, which the API trusts only from the web container (ADR-0014, CLIENT_IP_HEADER).
 {$DOMAIN} {
 	encode zstd gzip
+	# Always use https for this site, for a week at first (raise it once all is well). No includeSubDomains:
+	# the domain has other sites on other subdomains that this must not affect.
+	header Strict-Transport-Security "max-age=604800"
 	reverse_proxy web:3000 {
 		header_up X-Real-IP {remote_host}
 	}
