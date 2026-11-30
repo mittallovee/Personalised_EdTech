@@ -44,3 +44,9 @@ Windows PC (Docker Desktop, Git Bash); nothing may depend on someone remembering
 - **External disk kept elsewhere:** cannot run itself. Stays useful as an occasional extra copy.
 - **AWS S3 (Mumbai):** most mature, but billing and permissions are heavier than this needs; restore downloads cost money.
 - **Our own script around `pg_dump` + `aws s3 cp`:** no encryption, deduplication or retention without rebuilding what restic already does well.
+
+## Update 2026-11-30: the same copy from the AWS server (M7)
+On AWS the dump is taken from RDS and the "pictures" are the S3 files bucket (copied to the server's disk, then encrypted by restic). `infra/aws/backup-offsite.sh`
+does it daily from a systemd timer, with the settings in Parameter Store instead of `.env.offsite`; the snapshot layout is the same, so `restore-offsite.sh` restores both.
+`infra/aws/restore-drill.sh` restores beside the live data and compares rows, row-level-security policies and files. See [aws-backups.md](../../operations/aws-backups.md).
+Open: whether the RDS admin can bypass row-level security (a dump needs it).

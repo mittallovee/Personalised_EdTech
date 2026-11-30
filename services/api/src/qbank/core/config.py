@@ -5,11 +5,14 @@ from enum import StrEnum
 from functools import lru_cache
 from ipaddress import IPv4Network, IPv6Network
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from qbank.core.flags import parse as parse_flags
 from qbank.core.secretbox import Keyring, build_keyring
+from qbank.core.storage import LocalDiskStorage, S3Storage, Storage
 
 # services/api/ — the folder holding alembic.ini and migrations/.
 SERVICE_ROOT = Path(__file__).resolve().parents[3]
@@ -68,6 +71,12 @@ class Settings(BaseSettings):
     import_upload_window_seconds: int = Field(default=600, ge=1)
     import_parses_at_once: int = Field(default=2, ge=1)
 
+    # Document uploads (M6 6b, G-01): per signed-in user, and how many files of one coaching may be
+    # waiting or being read at once. Documents are only stored here, never parsed (ADR-0024).
+    ingest_uploads_per_user: int = Field(default=10, ge=1)
+    ingest_upload_window_seconds: int = Field(default=600, ge=1)
+    ingest_files_in_flight: int = Field(default=20, ge=1)
+
     # Free-text search of the bank (F-03): per signed-in user, and how long the database may spend
     # on one search before it stops it (a very common word over a very large bank).
     searches_per_user: int = Field(default=60, ge=1)
@@ -78,6 +87,11 @@ class Settings(BaseSettings):
     # uploads (D-07) are limited per signed-in user, and pictures decoded at the same time (one
     # decode costs a processor for up to about a second and up to 160 MB for a 40-megapixel one).
     storage_dir: Path = SERVICE_ROOT / ".storage"
+    # "local" (the folder above) or "s3" (a private bucket, ADR-0025; credentials come from the
+    # server's role, never from settings).
+    storage_backend: Literal["local", "s3"] = "local"
+    storage_s3_bucket: str | None = None
+    storage_s3_region: str | None = None
     asset_uploads_per_user: int = Field(default=60, ge=1)
     asset_upload_window_seconds: int = Field(default=600, ge=1)
     image_decodes_at_once: int = Field(default=2, ge=1)
@@ -93,6 +107,17 @@ class Settings(BaseSettings):
     ai_keys_master_key: SecretStr | None = None
     ai_keys_master_key_id: str = "k1"
     ai_keys_previous: SecretStr | None = None
+
+    # Answer every AI call with the built-in demo provider instead of a real one (no network, no
+    # real key): for trying the screens and for the browser tests. Refused outside local development
+    # and tests, so a hosted system can never silently serve made-up answers.
+    ai_demo_provider: bool = False
+
+    # Error tracking (K-06, core/error_tracking.py): a Sentry-compatible address; empty is off.
+    sentry_dsn: SecretStr | None = None
+
+    # Feature flags (K-12, core/flags.py): comma-separated names of features on. Empty: all off.
+    feature_flags: str = ""
 
     # Web addresses allowed to send changes (POST/PUT/PATCH/DELETE) from a browser; see
     # core/origin.py. JSON list, e.g. ALLOWED_ORIGINS='["https://app.example.com"]'.
@@ -148,6 +173,29 @@ class Settings(BaseSettings):
             previous.get_secret_value() if previous else None,
         )
 
+    @property
+    def enabled_flags(self) -> frozenset[str]:
+        return parse_flags(self.feature_flags)
+
+    def storage(self) -> Storage:
+        """Where uploaded files live: the folder, or the S3 bucket when so configured."""
+        if self.storage_backend == "s3":
+            return S3Storage(self.storage_s3_bucket or "", self.storage_s3_region)
+        return LocalDiskStorage(self.storage_dir)
+
+    @model_validator(mode="after")
+    def _flags_must_be_known(self) -> Settings:
+        parse_flags(
+            self.feature_flags
+        )  # a typo stops the app at start-up instead of leaving a feature off
+        return self
+
+    @model_validator(mode="after")
+    def _s3_needs_a_bucket(self) -> Settings:
+        if self.storage_backend == "s3" and not self.storage_s3_bucket:
+            raise ValueError("STORAGE_S3_BUCKET must be set when STORAGE_BACKEND=s3")
+        return self
+
     @model_validator(mode="after")
     def _google_needs_both_values(self) -> Settings:
         if (self.google_client_id is None) != (self.google_client_secret is None):
@@ -161,6 +209,8 @@ class Settings(BaseSettings):
             raise ValueError("SESSION_COOKIE_SECURE must be true outside local development")
         if hosted and any(not origin.startswith("https://") for origin in self.allowed_origins):
             raise ValueError("ALLOWED_ORIGINS must use https outside local development")
+        if hosted and self.ai_demo_provider:
+            raise ValueError("AI_DEMO_PROVIDER must not be set outside local development")
         return self
 
 

@@ -73,6 +73,8 @@ export function describe(notification: Notification): {
   title: string;
   detail: string | null;
   questionId: string | null;
+  /** Where the notification leads when it is not a question (an uploaded document). */
+  href: string | null;
 } {
   const data = notification.data as Record<string, unknown>;
   const code = text(data["code"]);
@@ -86,6 +88,7 @@ export function describe(notification: Notification): {
       title: `${named} was returned to you`,
       detail: parts.length > 0 ? parts.join(". ") : null,
       questionId,
+      href: null,
     };
   }
   if (notification.kind === "QUESTION_PUBLISHED") {
@@ -94,11 +97,122 @@ export function describe(notification: Notification): {
       title: `${named} was published`,
       detail: version !== null && version > 1 ? `Version ${version} is now the one in use.` : null,
       questionId,
+      href: null,
     };
   }
+  const ai = describeAi(notification.kind, data, questionId);
+  if (ai !== null) return ai;
   return {
     title: code === null ? "An update about a question" : `An update about question ${code}`,
     detail: null,
     questionId,
+    href: null,
   };
+}
+
+const AI_WORK: Record<string, string> = {
+  TAG: "tagging",
+  SOLVE: "solving",
+  VERIFY: "verification",
+  TRANSLATE: "translation",
+};
+
+const AI_ENDING: Record<string, string> = {
+  SUCCEEDED: "has finished",
+  FAILED: "did not finish",
+  CANCELLED: "was cancelled",
+  EXPIRED: "ran out of time at the provider",
+  SUBMISSION_UNKNOWN: "could not be confirmed by the provider",
+};
+
+/**
+ * The AI notifications (M5): an Economy run that ended, a budget threshold, a prompt that was
+ * changed, a run whose submission is unknown. Null for any other kind. Every fact is shown as text
+ * and a missing or odd one only makes the sentence plainer.
+ */
+function describeAi(
+  kind: string,
+  data: Record<string, unknown>,
+  questionId: string | null,
+): { title: string; detail: string | null; questionId: string | null; href: string | null } | null {
+  if (kind === "AI_RUN_FINISHED") {
+    const operation = text(data["operation"]);
+    const work = (operation && AI_WORK[operation]) || "run";
+    const status = text(data["status"]);
+    const ending = (status && AI_ENDING[status]) || "has ended";
+    const applied = text(data["apply_status"]) === "APPLIED";
+    return {
+      title: `Your Economy ${work} ${ending}`,
+      detail:
+        status === "SUCCEEDED"
+          ? applied
+            ? "It was applied to the question."
+            : "Open the question and its AI tab to see the result."
+          : null,
+      questionId,
+      href: null,
+    };
+  }
+  if (kind === "AI_BUDGET_WARNING" || kind === "AI_BUDGET_REACHED") {
+    const spent = text(data["spent_inr"]);
+    const limit = text(data["limit_inr"]);
+    return {
+      title:
+        kind === "AI_BUDGET_WARNING"
+          ? "You have used 80% of your monthly AI budget"
+          : "You have reached your monthly AI budget",
+      detail:
+        (spent && limit ? `Spent ₹${spent} of ₹${limit}. ` : "") +
+        (kind === "AI_BUDGET_REACHED"
+          ? "New AI runs are refused until next month, or until an admin raises it."
+          : "Runs continue until the budget is reached."),
+      questionId: null,
+      href: null,
+    };
+  }
+  if (kind === "AI_PROMPT_ACTIVATED") {
+    const operation = text(data["operation"]);
+    const version = typeof data["version_no"] === "number" ? data["version_no"] : null;
+    return {
+      title: "A coaching prompt was changed",
+      detail:
+        operation && AI_WORK[operation] && version !== null
+          ? `The ${AI_WORK[operation]} prompt is now version ${version}.`
+          : null,
+      questionId: null,
+      href: null,
+    };
+  }
+  if (kind === "AI_SUBMISSION_UNKNOWN") {
+    return {
+      title: "An Economy run could not be confirmed",
+      detail:
+        "The provider never confirmed it was received. Its cost stays reserved until an admin settles it.",
+      questionId,
+      href: null,
+    };
+  }
+  if (kind === "INGEST_EXTRACTED") {
+    const fileId = text(data["file_id"]);
+    const found = typeof data["candidates"] === "number" ? data["candidates"] : null;
+    const failed = typeof data["pages_failed"] === "number" ? data["pages_failed"] : 0;
+    const state = text(data["state"]);
+    return {
+      title:
+        state === "FAILED"
+          ? "Reading your document did not finish"
+          : found === null
+            ? "Your document has been read"
+            : `Your document has been read: ${found} ${found === 1 ? "question" : "questions"} found`,
+      detail:
+        state === "FAILED"
+          ? "Open it to see why and to try again."
+          : failed > 0
+            ? `${failed} ${failed === 1 ? "page" : "pages"} could not be read. Open it to review what was found.`
+            : "Open it to review them: nothing becomes a question until you accept it.",
+      questionId: null,
+      href: fileId ? `/uploads/${fileId}` : null,
+    };
+  }
+  return null;
 }

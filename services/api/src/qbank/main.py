@@ -3,24 +3,26 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+import structlog
 from fastapi import FastAPI
 
 from qbank.core.config import AppEnv, Settings, get_settings
 from qbank.core.db import Database
+from qbank.core.error_tracking import setup_error_tracking
 from qbank.core.errors import install_error_handlers
+from qbank.core.features_api import router as features_router
 from qbank.core.logging import configure_logging, install_request_logging
 from qbank.core.metrics import install_request_metrics, start_metrics_server, watch_pool
 from qbank.core.migrations import migration_heads
 from qbank.core.openapi import install_openapi
 from qbank.core.origin import install_origin_check
 from qbank.core.ratelimit import ConcurrencyGate, LoginRateLimiter, SlidingWindowLimiter
-from qbank.core.storage import LocalDiskStorage
 from qbank.core.telemetry import install_request_tracing, instrument_database, setup_tracing
 from qbank.modules.ai.api import router as ai_router
 from qbank.modules.ai.glossary_api import router as ai_glossary_router
 from qbank.modules.ai.models_api import router as ai_models_router
 from qbank.modules.ai.prompts_api import router as ai_prompts_router
-from qbank.modules.ai.providers.registry import provider_for
+from qbank.modules.ai.providers.registry import provider_for, use_demo_provider
 from qbank.modules.ai.runs_api import router as ai_runs_router
 from qbank.modules.ai.settings_api import router as ai_settings_router
 from qbank.modules.ai.usage_api import router as ai_usage_router
@@ -31,6 +33,9 @@ from qbank.modules.identity.api import router as identity_router
 from qbank.modules.identity.authenticator import SessionCookieAuthenticator
 from qbank.modules.identity.google import GoogleOidc
 from qbank.modules.identity.google_api import router as google_router
+from qbank.modules.ingestion.api import router as ingestion_router
+from qbank.modules.ingestion.extract_api import router as ingestion_extract_router
+from qbank.modules.ingestion.golden_api import router as ingestion_golden_router
 from qbank.modules.notifications.api import router as notifications_router
 from qbank.modules.organizations.api import router as organizations_router
 from qbank.modules.organizations.members_api import router as members_router
@@ -54,6 +59,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level, service="api", environment=settings.app_env.value)
     setup_tracing(settings, "api")
+    setup_error_tracking(settings, "api")
     database = Database(settings.database_url)
     watch_pool(database)
     if settings.metrics_port:
@@ -77,6 +83,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.db = database
     app.state.ai_keyring = settings.ai_keyring()
+    if settings.ai_demo_provider:
+        structlog.get_logger("qbank.ai").warning("ai_demo_provider_on")  # answers are made up
+        use_demo_provider()  # also covers the model refresh job, which asks the registry itself
     app.state.ai_providers = provider_for  # tests swap in a fake provider here
     app.state.migration_heads = migration_heads(settings.migrations_dir)
     # Ways a caller can sign in, tried in order (ADR-0006). Bearer tokens join this list in P4.
@@ -90,9 +99,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         settings.import_uploads_per_user, settings.import_upload_window_seconds
     )
     app.state.import_parse_gate = ConcurrencyGate(settings.import_parses_at_once)
-    app.state.storage = LocalDiskStorage(settings.storage_dir)
+    app.state.storage = settings.storage()
     app.state.asset_upload_limiter = SlidingWindowLimiter(
         settings.asset_uploads_per_user, settings.asset_upload_window_seconds
+    )
+    app.state.ingest_upload_limiter = SlidingWindowLimiter(
+        settings.ingest_uploads_per_user, settings.ingest_upload_window_seconds
     )
     app.state.image_decode_gate = ConcurrencyGate(settings.image_decodes_at_once)
     app.state.search_limiter = SlidingWindowLimiter(
@@ -141,5 +153,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(ai_prompts_router)
     app.include_router(ai_glossary_router)
     app.include_router(ai_runs_router)
+    app.include_router(features_router)
+    app.include_router(ingestion_router)
+    app.include_router(ingestion_extract_router)
+    app.include_router(ingestion_golden_router)
     install_openapi(app)
     return app

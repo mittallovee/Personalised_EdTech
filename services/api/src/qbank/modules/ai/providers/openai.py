@@ -1,18 +1,20 @@
 """OpenAI: the Responses API, the model list and the Batch API (ADR-0009, ADR-0023).
 
 Written from OpenAI's published API reference and checked with recorded answers; not yet tried
-against the live service (run ``qbank ai-smoke``). The key goes in the ``Authorization`` header; the
-answer is asked for as JSON that matches the schema (``text.format``, strict).
+against the live service (run ``qbank ai-smoke``, and ``--batch`` for Economy). The key goes in the
+``Authorization`` header; the answer is asked for as JSON that matches the schema (``text.format``,
+strict).
 
-Economy (batch) runs: a run is one request in its own batch. The request is uploaded as a one-line
-JSONL file, and the batch is created with the run's id in its ``metadata``. OpenAI's list of batches
-shows each batch's metadata, so a batch whose creation we never heard back about can be found again
-by that id: this is what lets Economy be offered for OpenAI (ADR-0009). The documents do not say how
-structured output is written inside a batch request body; it is written as in the Responses API
-above, which is the documented meaning of ``body``. Unverified until ``qbank ai-smoke`` has run.
+Economy (batch) runs, one request per batch: the request is written as the one line of a JSONL
+file (``custom_id`` is the run's id), uploaded with purpose ``batch``, and a batch for
+``/v1/responses`` is created from it. The run's id is also kept in the batch's ``metadata``, which
+is how a batch whose creation was never confirmed is found again. Results are read from the
+batch's output file (or, for a failed request, its error file); nothing is deleted at OpenAI: its
+files expire by themselves.
 """
 
 import json
+import re
 from typing import Any
 
 from qbank.modules.ai.names import Provider
@@ -24,13 +26,28 @@ from qbank.modules.ai.providers.base import (
     ProviderErrorKind,
     StructuredRequest,
     StructuredResult,
+    jpeg_base64,
 )
-from qbank.modules.ai.providers.http import Http, _kind_for, bad_output, count, json_object
+from qbank.modules.ai.providers.http import (
+    Http,
+    bad_output,
+    count,
+    json_object,
+    kind_for_status,
+)
 
 BASE_URL = "https://api.openai.com"
-TAG_KEY = "qbank_run"  # the batch metadata key that carries the run id
+_ENDPOINT = "/v1/responses"
+# The key under which a batch carries our run id (metadata: up to 16 pairs, values up to 512 chars).
+TAG_KEY = "qbank_run"
 _LIST_PAGE = 100
-_MAX_LIST_PAGES = 10
+_MAX_LIST_PAGES = 10  # the 1,000 newest batches: a run is looked for soon after it was sent
+# What OpenAI's ids look like (batch_abc123, file-abc123). Anything else is never put in an address.
+_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,99}")
+# Where an unfinished batch can be: it ends only in one of the others.
+_GOING = frozenset({"validating", "in_progress", "finalizing", "cancelling"})
+# A batch that did not finish may still hold the answer of a request that did.
+_MAYBE_ANSWERED = {"cancelled": BatchState.CANCELLED, "expired": BatchState.EXPIRED}
 # The list holds every kind of model; these are not ones that read and write text.
 _NOT_TEXT = (
     "embedding",
@@ -45,6 +62,18 @@ _NOT_TEXT = (
     "sora",
     "speech",
 )
+
+
+def _input(request: StructuredRequest) -> str | list[dict[str, Any]]:
+    """The user text, or, with pictures, one message holding the text and the pictures."""
+    if not request.images:
+        return request.user
+    content: list[dict[str, Any]] = [{"type": "input_text", "text": request.user}]
+    content += [
+        {"type": "input_image", "image_url": f"data:image/jpeg;base64,{jpeg_base64(data)}"}
+        for data in request.images
+    ]
+    return [{"role": "user", "content": content}]
 
 
 class OpenAIProvider:
@@ -74,7 +103,7 @@ class OpenAIProvider:
         body: dict[str, Any] = {
             "model": request.model_id,
             "instructions": request.system,
-            "input": request.user,
+            "input": _input(request),
             "max_output_tokens": request.max_output_tokens,
             "text": {
                 "format": {
@@ -90,15 +119,9 @@ class OpenAIProvider:
             body["temperature"] = request.temperature
         return body
 
-    def generate_structured(self, api_key: str, request: StructuredRequest) -> StructuredResult:
-        answer = self._http.post(
-            f"{BASE_URL}/v1/responses", headers=self._headers(api_key), body=self._body(request)
-        )
-        return self._read(answer)
-
     @staticmethod
-    def _read(answer: dict[str, Any]) -> StructuredResult:
-        """The structured answer in a Responses API object (a direct answer or a batch's)."""
+    def _result(answer: dict[str, Any]) -> StructuredResult:
+        """The structured answer inside a Responses API object (a direct call or a batch line)."""
         if answer.get("status") not in (None, "completed"):
             raise ProviderError(ProviderErrorKind.BAD_OUTPUT)  # incomplete, failed or cancelled
         texts: list[str] = []
@@ -122,69 +145,110 @@ class OpenAIProvider:
             tokens_out=count(usage.get("output_tokens")),
         )
 
-    # --- the Batch API -------------------------------------------------------------------------
+    def generate_structured(self, api_key: str, request: StructuredRequest) -> StructuredResult:
+        answer = self._http.post(
+            f"{BASE_URL}/v1/responses", headers=self._headers(api_key), body=self._body(request)
+        )
+        return self._result(answer)
+
+    # --- Economy: the Batch API ----------------------------------------------------------------
+
+    @staticmethod
+    def _checked(identifier: str) -> str:
+        if not _ID.fullmatch(identifier):
+            raise ProviderError(ProviderErrorKind.BAD_REQUEST)
+        return identifier
+
+    def _upload(self, api_key: str, line: str) -> str:
+        """The request, as a one-line JSONL file OpenAI keeps for the batch. A file sent twice is
+        harmless (no batch exists yet), so one more try is made after a passing failure."""
+        headers = {
+            "authorization": f"Bearer {api_key}"
+        }  # the multipart boundary is added by the sender
+        for attempt in (1, 2):
+            try:
+                made = self._http.post_file(
+                    f"{BASE_URL}/v1/files",
+                    headers=headers,
+                    fields={"purpose": "batch"},
+                    file_name="request.jsonl",
+                    content=line.encode("utf-8"),
+                    content_type="application/jsonl",
+                )
+            except ProviderError as problem:
+                if attempt == 1 and problem.retryable:
+                    continue
+                raise
+            identifier = made.get("id")
+            if not isinstance(identifier, str):
+                raise bad_output()
+            return self._checked(identifier)
+        raise bad_output()  # not reached: the second attempt returns or raises
 
     def submit_batch(self, api_key: str, *, tag: str, request: StructuredRequest) -> str:
         line = json.dumps(
             {
                 "custom_id": tag,
                 "method": "POST",
-                "url": "/v1/responses",
+                "url": _ENDPOINT,
                 "body": self._body(request),
             },
             ensure_ascii=False,
         )
-        uploaded = self._http.post_file(
-            f"{BASE_URL}/v1/files",
-            headers={"authorization": f"Bearer {api_key}"},
-            fields={"purpose": "batch"},
-            file_name="request.jsonl",
-            content=(line + "\n").encode("utf-8"),
-        )
-        file_id = uploaded.get("id")
-        if not isinstance(file_id, str) or not file_id:
-            raise bad_output()
-        created = self._http.post(
+        file_id = self._upload(api_key, line)
+        made = self._http.post(
             f"{BASE_URL}/v1/batches",
             headers=self._headers(api_key),
             body={
                 "input_file_id": file_id,
-                "endpoint": "/v1/responses",
+                "endpoint": _ENDPOINT,
                 "completion_window": "24h",
                 "metadata": {TAG_KEY: tag},
             },
         )
-        batch_id = created.get("id")
-        if not isinstance(batch_id, str) or not batch_id:
+        batch_id = made.get("id")
+        if not isinstance(batch_id, str):
             raise bad_output()
-        return batch_id
+        return self._checked(batch_id)
 
     def _batch(self, api_key: str, batch_id: str) -> dict[str, Any]:
-        return self._http.get(f"{BASE_URL}/v1/batches/{batch_id}", headers=self._headers(api_key))
+        return self._http.get(
+            f"{BASE_URL}/v1/batches/{self._checked(batch_id)}", headers=self._headers(api_key)
+        )
+
+    @staticmethod
+    def _answered(batch: dict[str, Any]) -> bool:
+        """Whether the batch says at least one request was completed (so an output file exists)."""
+        counts = batch.get("request_counts")
+        done = counts.get("completed") if isinstance(counts, dict) else None
+        return (
+            isinstance(batch.get("output_file_id"), str)
+            and isinstance(done, int)
+            and not isinstance(done, bool)
+            and done > 0
+        )
 
     def batch_status(self, api_key: str, batch_id: str) -> BatchState:
-        status = self._batch(api_key, batch_id).get("status")
+        batch = self._batch(api_key, batch_id)
+        status = batch.get("status")
         if status == "completed":
             return BatchState.DONE
         if status == "failed":
             return BatchState.FAILED
-        if status == "expired":
-            return BatchState.EXPIRED
-        if status == "cancelled":
-            return BatchState.CANCELLED
-        # validating, in_progress, finalizing, cancelling, and anything new: not ended yet
-        return BatchState.IN_PROGRESS
+        if status in _MAYBE_ANSWERED:
+            # Work finished before the end still counts, and is charged for: read it.
+            return BatchState.DONE if self._answered(batch) else _MAYBE_ANSWERED[status]
+        return BatchState.IN_PROGRESS  # validating, in progress, finalizing, cancelling, or new
 
     def _lines(self, api_key: str, file_id: object) -> list[dict[str, Any]]:
-        if not isinstance(file_id, str) or not file_id:
+        """The lines of a results file that can be read. One that cannot is left out."""
+        if not isinstance(file_id, str):
             return []
         text = self._http.get_text(
-            f"{BASE_URL}/v1/files/{file_id}/content", headers=self._headers(api_key)
+            f"{BASE_URL}/v1/files/{self._checked(file_id)}/content", headers=self._headers(api_key)
         )
         lines: list[dict[str, Any]] = []
         for raw in text.splitlines():
-            if not raw.strip():
-                continue
             try:
                 parsed = json.loads(raw)
             except ValueError:
@@ -193,6 +257,20 @@ class OpenAIProvider:
                 lines.append(parsed)
         return lines
 
+    @staticmethod
+    def _error_kind(code: object) -> ProviderErrorKind:
+        if code == "batch_expired":
+            return (
+                ProviderErrorKind.UNAVAILABLE
+            )  # as decided with the first OpenAI batch adapter (PR 156)
+        if code == "rate_limit_exceeded":
+            return ProviderErrorKind.RATE_LIMITED
+        if code in ("server_error", "model_not_available"):
+            return ProviderErrorKind.UNAVAILABLE
+        if isinstance(code, str) and code.startswith("invalid"):
+            return ProviderErrorKind.BAD_REQUEST
+        return ProviderErrorKind.BAD_OUTPUT
+
     def fetch_batch_answer(self, api_key: str, batch_id: str, *, tag: str) -> BatchAnswer:
         batch = self._batch(api_key, batch_id)
         for file_key in ("output_file_id", "error_file_id"):
@@ -200,22 +278,30 @@ class OpenAIProvider:
                 if line.get("custom_id") != tag:
                     continue
                 response = line.get("response")
-                if isinstance(response, dict):
-                    status = response.get("status_code")
-                    body = response.get("body")
-                    if status == 200 and isinstance(body, dict):
-                        try:
-                            return BatchAnswer(result=self._read(body))
-                        except ProviderError as problem:
-                            return BatchAnswer(error=problem.kind)
-                    if isinstance(status, int):
-                        return BatchAnswer(error=_kind_for(status))
-                return BatchAnswer(error=ProviderErrorKind.UNAVAILABLE)  # an error line
-        return BatchAnswer(error=ProviderErrorKind.BAD_OUTPUT)  # ended, but no line for the run
+                if not isinstance(response, dict):
+                    error = line.get("error")
+                    code = error.get("code") if isinstance(error, dict) else None
+                    return BatchAnswer(error=self._error_kind(code))
+                status = response.get("status_code")
+                body = response.get("body")
+                if status != 200 or not isinstance(body, dict):
+                    kind = (
+                        kind_for_status(status)
+                        if isinstance(status, int) and status != 200
+                        else ProviderErrorKind.BAD_OUTPUT
+                    )
+                    return BatchAnswer(error=kind)
+                try:
+                    return BatchAnswer(result=self._result(body))
+                except ProviderError as problem:
+                    return BatchAnswer(error=problem.kind)
+        return BatchAnswer(error=ProviderErrorKind.BAD_OUTPUT)
 
     def cancel_batch(self, api_key: str, batch_id: str) -> None:
         self._http.post(
-            f"{BASE_URL}/v1/batches/{batch_id}/cancel", headers=self._headers(api_key), body={}
+            f"{BASE_URL}/v1/batches/{self._checked(batch_id)}/cancel",
+            headers=self._headers(api_key),
+            body={},
         )
 
     def find_batches_by_tag(self, api_key: str, tag: str) -> list[str]:
@@ -228,17 +314,19 @@ class OpenAIProvider:
             page = self._http.get(
                 f"{BASE_URL}/v1/batches", headers=self._headers(api_key), params=params
             )
-            for item in page.get("data") or []:
-                if not isinstance(item, dict):
-                    continue
+            items = [item for item in page.get("data") or [] if isinstance(item, dict)]
+            for item in items:
                 meta = item.get("metadata")
-                if isinstance(meta, dict) and meta.get(TAG_KEY) == tag:
-                    batch_id = item.get("id")
-                    if isinstance(batch_id, str):
-                        found.append(batch_id)
+                identifier = item.get("id")
+                if (
+                    isinstance(meta, dict)
+                    and meta.get(TAG_KEY) == tag
+                    and isinstance(identifier, str)
+                    and _ID.fullmatch(identifier)
+                ):
+                    found.append(identifier)
             last = page.get("last_id")
-            if page.get("has_more") is True and isinstance(last, str) and last:
-                after = last
-            else:
+            if found or page.get("has_more") is not True or not isinstance(last, str) or not items:
                 break
+            after = last
         return found

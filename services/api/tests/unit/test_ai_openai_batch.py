@@ -43,10 +43,13 @@ def line(custom_id: str, status: int = 200, body: Any = None) -> str:
     )
 
 
-def test_only_openai_offers_batch_because_only_it_can_find_a_batch_by_tag() -> None:
+def test_only_providers_that_can_find_a_batch_by_tag_offer_batch() -> None:
+    """OpenAI (metadata on the batch) and Google (a display name) can; Anthropic and OpenRouter
+    cannot, so Economy is not offered for them."""
     http, _ = make(reply({}))
     assert isinstance(OpenAIProvider(http), BatchProvider)
-    for other in (GoogleProvider(http), AnthropicProvider(http), OpenRouterProvider(http)):
+    assert isinstance(GoogleProvider(http), BatchProvider)
+    for other in (AnthropicProvider(http), OpenRouterProvider(http)):
         assert not isinstance(other, BatchProvider)
 
 

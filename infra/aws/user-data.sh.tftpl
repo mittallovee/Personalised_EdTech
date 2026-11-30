@@ -1,0 +1,46 @@
+#!/bin/bash
+# First boot of the server (runs once, as root). It only prepares the machine: Docker, a little swap
+# (the 4 GB server builds the web image), and the settings file. It does NOT start the app: that needs
+# two secrets you give once (infra/aws/README: GitHub token, sandbox key), then `sudo /opt/qbank/deploy.sh`.
+set -euxo pipefail
+exec > >(tee -a /var/log/qbank-bootstrap.log) 2>&1
+
+dnf install -y docker git jq
+systemctl enable --now docker
+
+# Compose and buildx plugins (the distribution packages do not include them).
+mkdir -p /usr/local/lib/docker/cli-plugins
+arch="$(uname -m)"
+curl -fsSL "https://github.com/docker/compose/releases/download/v2.40.3/docker-compose-linux-$arch" \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+curl -fsSL "https://github.com/docker/buildx/releases/download/v0.30.1/buildx-v0.30.1.linux-arm64" \
+  -o /usr/local/lib/docker/cli-plugins/docker-buildx
+chmod +x /usr/local/lib/docker/cli-plugins/*
+
+if [ ! -f /swapfile ]; then
+  fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
+# Security updates install themselves.
+dnf install -y dnf-automatic
+sed -i 's/^apply_updates.*/apply_updates = yes/; s/^upgrade_type.*/upgrade_type = security/' /etc/dnf/automatic.conf
+systemctl enable --now dnf-automatic.timer
+
+mkdir -p /etc/qbank /opt/qbank
+cat > /etc/qbank/settings <<'SETTINGS'
+REGION="${region}"
+BUCKET="${bucket}"
+DB_HOST="${db_host}"
+DB_SECRET_ARN="${db_secret}"
+DOMAIN="${domain}"
+REPO_URL="${repo_url}"
+REPO_BRANCH="${repo_branch}"
+LOG_GROUP="${log_group}"
+SETTINGS
+
+cat > /opt/qbank/deploy.sh <<'DEPLOY'
+${deploy_script}
+DEPLOY
+chmod 700 /opt/qbank/deploy.sh
+echo "Bootstrap finished. Next: put the two secrets in Parameter Store, then run /opt/qbank/deploy.sh"

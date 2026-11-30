@@ -25,6 +25,10 @@ dependencies = [
     "opentelemetry-exporter-otlp-proto-http>=1.30,<2",
     "pillow>=13,<14",
     "cryptography>=50,<51",
+    "pypdfium2>=5.15.2,<6",
+    "pillow-heif>=1.9.0,<2",
+    "boto3>=1.40,<2",
+    "sentry-sdk>=2.20,<3",
 ]
 
 [project.scripts]
@@ -68,6 +72,11 @@ mypy_path = "src"
 packages = ["qbank"]
 plugins = ["pydantic.mypy"]
 
+# pdfium's Python binding ships no type information.
+[[tool.mypy.overrides]]
+module = ["pypdfium2", "pypdfium2.*", "boto3", "boto3.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
@@ -88,6 +97,7 @@ modules = [
     "qbank.modules.audit",
     "qbank.modules.health",
     "qbank.modules.identity",
+    "qbank.modules.ingestion",
     "qbank.modules.notifications",
     "qbank.modules.organizations",
     "qbank.modules.questions",
@@ -98,6 +108,30 @@ modules = [
 ignore_imports = [
     "qbank.modules.** -> qbank.modules.*.public",
 ]
+
+[[tool.importlinter.contracts]]
+name = "only the sandboxed worker opens documents (ADR-0024, K-17)"
+type = "forbidden"
+source_modules = [
+    "qbank.main",
+    "qbank.worker",
+    "qbank.cli",
+    "qbank.contract",
+    "qbank.core",
+    "qbank.modules.ai",
+    "qbank.modules.assets",
+    "qbank.modules.audit",
+    "qbank.modules.health",
+    "qbank.modules.identity",
+    "qbank.modules.notifications",
+    "qbank.modules.organizations",
+    "qbank.modules.questions",
+    "qbank.modules.review",
+    "qbank.modules.search",
+    "qbank.modules.taxonomy",
+    "qbank.modules.ingestion.public",
+]
+forbidden_modules = ["qbank.modules.ingestion.render"]
 
 [[tool.importlinter.contracts]]
 name = "core must not depend on feature modules"

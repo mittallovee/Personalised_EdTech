@@ -55,6 +55,8 @@ export type Page =
   | "answer-limits"
   | "ai"
   | "prompts"
+  | "uploads"
+  | "usage"
   | "profile";
 
 const ITEM = "block rounded-md px-3 py-2";
@@ -262,6 +264,26 @@ export function AppShell({
                 className={`${ITEM} ${current === "prompts" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
               >
                 Prompt library
+              </Link>
+            </li>
+            {showsSyllabus(me) && (
+              <li>
+                <Link
+                  href="/uploads"
+                  aria-current={current === "uploads" ? "page" : undefined}
+                  className={`${ITEM} ${current === "uploads" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+                >
+                  Uploads
+                </Link>
+              </li>
+            )}
+            <li>
+              <Link
+                href="/usage"
+                aria-current={current === "usage" ? "page" : undefined}
+                className={`${ITEM} ${current === "usage" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+              >
+                AI usage
               </Link>
             </li>
             <li>

@@ -71,17 +71,17 @@ protects everything built after it. The rest are placed before the milestone or 
 | K-10a | **Import endpoint limits** (found by K-10): per-user upload rate limit and a cap of 2 parses at once | **Before the import screen (M3 PR 2d-3)** | None | Tests: the 11th upload in 10 minutes and a 3rd simultaneous parse are refused with a clear message; two parallel uploads measured against a third request |
 | K-10b | **Import preview retention** (found by K-10): at most 20 unapplied previews per coaching, rows of an unapplied preview dropped after 30 days | **Before the import screen (M3 PR 2d-3)** | **Owner confirms** (it changes "previews are never deleted") | Tests for the count and age limits; applied previews keep their rows |
 | K-09 | **Accessibility checks (axe)** inside the browser tests | With the next web PR after K-01 to K-05 (M3 PR 2d-2) | None | Browser tests fail on serious accessibility violations |
-| K-06 | **Monitoring**: error tracking, metrics and tracing as decided in ADR-0010 | Before the first real coaching uses the app (M4 "first real use") | None now: no error-tracking service yet; Sentry/GlitchTip later (ADR-0019) | Errors and slow requests visible without asking a user |
-| K-07 | **Migration safety linter** (squawk) in CI | With M4 | None | An unsafe migration is rejected in CI |
+| K-06 | **Monitoring**: error tracking, metrics and tracing as decided in ADR-0010 | Before the first real coaching uses the app (M4 "first real use") | None now: no error-tracking service yet; Sentry/GlitchTip later. **Hook built 30 Nov 2026** (off until `SENTRY_DSN` is set; [error-tracking.md](../operations/error-tracking.md)); the owner picks a service (ADR-0019) | Errors and slow requests visible without asking a user |
+| K-07 | **Migration safety linter** (squawk) in CI | With M4 | None | An unsafe migration is rejected in CI. **Built 30 Nov 2026** (late: it was missed at M4): `infra/scripts/lint-migrations.sh`, tests in `test_migration_safety_linter.py` |
 | K-18 | **Property-based tests** for the answer checker and question validators | With the validators (M3 PR 3a) | None | Properties pass in CI; a deliberately broken validator is caught |
 | K-19 | **Staging rehearsal** of migrations on a copy of real-shaped data | With M7 hosting | Choose hosting (M7) | Rehearsal done and documented before each production migration |
 | K-08 | **Load tests (k6)** for search and listing on a one-lakh-question fixture | M4 (search exit criterion) | None | Scripts in repo; p95 numbers recorded |
 | K-11 | **AI threat model**: provider prompts, one-off user prompts, AI-generated text and corrections, key handling | **Before M5** | None | Threat model reviewed; its test cases feed K-14 |
 | K-17 | **Uploads threat model** and parsing of untrusted documents in a **separate low-resource worker** | Before M6 (document uploads) | None | Threat model reviewed; worker built |
-| K-12 | **Feature flags**: ship a feature switched off | Before M5 | None | Small flag mechanism with tests |
+| K-12 | **Feature flags**: ship a feature switched off | Before M5 | None | Small flag mechanism with tests. **Built 30 Nov 2026** (late: it was missed before M5): `core/flags.py`, `GET /api/v1/features` |
 | K-13 | **Service targets and alerts (SLOs)**: written uptime and speed targets with alerts | M7 | Agree the targets | Targets documented; alerts fire in a test |
 | K-14 | **AI evaluation harness**: known-good examples scored on a fake provider on every PR (checks the plumbing); **any prompt or model change must also show a real-provider score** on the same examples before merge; cost tracking; prompt-injection tests | Start of M5 | Provide sample questions with known answers; accept a small API cost per prompt/model change | Harness runs in CI; the PR template asks for the real score on prompt/model changes |
-| K-15 | **Privacy review** of data export and deletion for India's DPDP Act (already applies to faculty data) | Draft by M4; **sign-off before the first feature that deletes originals (P2) or exports a coaching's data (P3)**, and before any student data (P4) | **A lawyer must confirm** the details; Claude drafts only | Draft in `docs/`; legal sign-off recorded before those features ship |
+| K-15 | **Privacy review** of data export and deletion for India's DPDP Act (already applies to faculty data) | **Draft written 30 Nov 2026** ([privacy-review-dpdp.md](../product/privacy-review-dpdp.md), late: it was due by M4; a lawyer still confirms); original plan: draft by M4; **sign-off before the first feature that deletes originals (P2) or exports a coaching's data (P3)**, and before any student data (P4) | **A lawyer must confirm** the details; Claude drafts only | Draft in `docs/`; legal sign-off recorded before those features ship |
 
 Claude cannot do, and the table does not claim to do: change GitHub settings (K-05), create accounts or pick
 hosting (K-06, K-16, K-19, M7), or give legal advice (K-15).
@@ -133,9 +133,14 @@ hosting (K-06, K-16, K-19, M7), or give legal advice (K-15).
 
 ## 8. Open questions
 
-None blocking. M1, M2 and M3 are built. Next: the owner checks M3 with the [M3 demo](../operations/m3-demo.md)
-(and, if not yet done, M2 with the [M2 demo](../operations/m2-demo.md); Google login has its
-[setup guide](../operations/google-login.md)). M3's exit criterion (all nine formats: valid saves,
-invalid answers named) is covered by the tests listed in the M3 demo. Open owner items: set up the K-16
-backups (destination chosen: Cloudflare R2 with restic; follow [offsite-backups.md](../operations/offsite-backups.md), then do one real restore), and review the Dependabot PRs. Then
-M4 (review and bank): its [design note](../architecture/m4-design-note.md) is approved; M4 is being built in the pull requests of its section 14.
+M1 to M6 are built, and **M7 is in progress** (30 Nov 2026): the app runs on AWS at https://app.loveemittal.online (one small server, managed
+PostgreSQL, a private file bucket; [ADR-0025](../architecture/adr/0025-aws-single-host-with-rds.md), [deploy runbook](../operations/aws-deploy.md)). Check
+M1 to M6 with the demos: [M1](../operations/m1-demo.md), [M2](../operations/m2-demo.md), [M3](../operations/m3-demo.md), [M4](../operations/m4-demo.md),
+[M5](../operations/m5-demo.md) and [M6](../operations/m6-demo.md). M6's exit criterion "extraction quality measured on your sample pages" needs **your**
+real sample papers ([M6 demo section 6](../operations/m6-demo.md#measure)). **Remaining M7 work:** off-site backups from the server, a real restore
+drill, monitoring and service targets (K-13), performance and security passes, staging rehearsal (K-19), your sign-off. Full status and next steps:
+[handoff note](../operations/handoff-local-pc.md).
+
+Open owner items: set up the K-16 backups (Cloudflare R2 with restic, [offsite-backups.md](../operations/offsite-backups.md), then one
+real restore); run `qbank ai-smoke` (and `--batch` for Economy) once per provider with your own key, because the real provider adapters
+are checked against the providers' documents only; review the Dependabot PRs; merge the working branch when ready.

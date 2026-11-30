@@ -60,17 +60,24 @@ keeps working and is notified (`AI_RUN_FINISHED`) when it ends.
 
 **Offered only** for a model the admin has marked as offering batch (with its discount), whose price is known,
 and whose provider adapter can find a batch again by a tag we give it (the run's id). Without that, a lost reply
-could not be told apart from a batch that was never made. 
+could not be told apart from a batch that was never made. **OpenAI and Google** have such an adapter; **Anthropic
+and OpenRouter do not yet**, so their models never offer Economy, whatever an admin ticks. The adapters are written
+from the providers' published batch documents and checked with recorded answers only: try them for real with
+`qbank ai-smoke --batch` (see `ai-keys.md`) before relying on Economy.
 
-**Which providers.** Only **OpenAI** offers Economy today. Its batches carry metadata and its list of batches
-shows it, so a batch is found again by the run's id. Google's and Anthropic's published documents show no way
-to find a batch by a tag we give it (Anthropic's custom ids are visible only once a batch has ended; Google's
-list items document no name field), and OpenRouter has no batch service, so Economy is **not offered** for them:
-a lost reply could not be told from a batch that was never made, and a run could be paid for twice. This can be
-revisited if their documents change. Where the documents were unclear, the OpenAI adapter follows the
-Responses API for the request body inside a batch (the documents do not show structured output inside a batch
-body); it is **unverified against the live service** until the owner runs `qbank ai-smoke` and tries one
-Economy run with a small question and a small budget.
+How each provider is used (one request per batch, so one run is one batch):
+
+| | OpenAI (Batch API) | Google (Gemini Batch Mode) |
+|---|---|---|
+| Sent as | the request is one line of a JSONL file, uploaded with purpose `batch`; a batch for `/v1/responses` is made from it (`completion_window` 24h) | `models/{model}:batchGenerateContent` with the request inline |
+| Run id kept as | the batch's `metadata` (`qbank_run`) and the line's `custom_id` | the batch's `displayName` and the request's `metadata.key` |
+| Found again by | listing batches (the newest 1,000) and reading `metadata` | listing batches (the newest 1,000) and reading `metadata.displayName` |
+| Answer read from | the batch's output file (a failed request is in its error file) | `response` of the batch (several documented places are read) |
+| Ended before finishing | `cancelled` or `expired` with a completed request is still **read and charged**; with none it ends as cancelled or expired | the same, for `CANCELLED` and `EXPIRED` |
+| What stays at the provider | the uploaded request file and the answer file, both for the provider's default (30 days). Nothing is deleted by us. (OpenAI's batch request has an optional `output_expires_after` that would shorten the answer file's life; it is not sent yet because it is untried against the live service.) | the batch record, until the provider drops it |
+
+The question text is sent to the provider in the batch as it is in a Now run. Because OpenAI keeps the uploaded
+file for its default 30 days, an Economy run leaves a copy there for that long.
 
 States: `QUEUED`, `SUBMITTING`, `SUBMITTED`, then `SUCCEEDED`, `FAILED`, `CANCELLED`, `EXPIRED` or
 `SUBMISSION_UNKNOWN`. Three background jobs do the work (the worker process must be running):
@@ -96,6 +103,32 @@ is kept as `NEEDS_REVIEW`; if the question changed meanwhile it is kept as `OUT_
 applies by itself and solve, verify and translate stay suggestions applied by a click, exactly as for Now runs.
 The result is checked against a snapshot of the question taken when the run was queued.
 
+## Using AI on a question in the app
+
+Open a question and choose the **AI** tab. The four buttons (Tag, Solve, Verify, Translate) open a form:
+
+- **Prompt**: the coaching default, one of *your* saved prompts, or a one-off prompt for this run only
+  (a prompt the server cannot use is refused with the reasons listed).
+- **Extra instructions**: up to 1,000 characters, added to this run only.
+- **Model**: only models that are enabled, still listed by the provider, able to return structured answers
+  and with a key stored, with their price per million tokens ("price unknown" when none is known). The model
+  and mode set for the operation under Admin, AI are offered first. These come from `GET /api/v1/ai/options`,
+  which any member may read (the admin lists stay admin-only).
+- **How fast**: shown only for a model that allows Economy.
+- **Test run**: the same call and cost, but nothing is ever written to the question.
+- **Budget left this month**, from `GET /api/v1/ai/usage/me`. The cost of *this* run is not shown in advance:
+  the server works it out when the run starts, and refuses the run if it would pass the budget.
+
+What you press is saved first (a run reads the saved text), and the text is kept still while the run is going.
+Solve, Verify and Translate show old and new side by side and wait for **Apply**; tagging fills the labels
+directly. Translation never changes the question: it makes a new linked draft and links to it. A question under
+review, or published, can only be translated or test-run. The **AI history** list on the same tab shows the
+question's runs (yours; an admin sees everyone's) and refreshes by itself while an Economy run is waiting. If an
+Economy tagging run writes to the question while you are typing, nothing you typed is thrown away: the screen is
+marked out of date and you choose when to reload.
+
+The **AI usage** page (menu) shows your month against your budget; the Owner and admins also see everyone's.
+
 ## Reading a run
 
 `status` is `SUCCEEDED` or `FAILED`; a failed run is still returned (201) because the run is the record.
@@ -115,4 +148,4 @@ back, the next time the same person starts a run.
 ## Not verified against a real provider
 
 The orchestrator is tested with a scripted fake provider. Until the owner has run `qbank ai-smoke` for a
-provider (see `ai-keys.md`), the real adapters are unverified against the live service.
+provider (see `ai-keys.md`; add `--batch` for Economy), the real adapters are unverified against the live service.

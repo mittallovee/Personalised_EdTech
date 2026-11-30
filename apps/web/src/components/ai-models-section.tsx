@@ -34,13 +34,25 @@ const PRIMARY =
  * The models each provider offers this coaching (H-03, H-17): refresh the list from the provider,
  * turn models on for faculty, and add the facts the provider does not give (a price, whether batch
  * is offered). A price that nobody knows is shown as unknown, never guessed. `version` changes when
- * a key was saved or removed, so the list is read again.
+ * a key was saved or removed, so the list is read again; `onChanged` tells the page when this list
+ * changed, so "What each operation uses" offers the models just turned on.
  */
-export function AiModelsSection({ version }: { version: number }) {
+export function AiModelsSection({
+  version,
+  onChanged,
+}: {
+  version: number;
+  /** The list of models changed (one was turned on or off, a price changed, a refresh arrived):
+   *  the sections that offer these models are read again. */
+  onChanged: () => void;
+}) {
   const [models, setModels] = useState<Models | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const reload = () => setAttempt((n) => n + 1);
+  const reload = () => {
+    setAttempt((n) => n + 1);
+    onChanged();
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -197,6 +209,7 @@ function ModelRow({ model, reload }: { model: Model; reload: () => void }) {
   const [priceIn, setPriceIn] = useState(model.overlay.price_in ?? "");
   const [priceOut, setPriceOut] = useState(model.overlay.price_out ?? "");
   const [batch, setBatch] = useState(model.overlay.batch_supported === true);
+  const [vision, setVision] = useState(model.overlay.supports_vision === true);
   const [discount, setDiscount] = useState(model.overlay.batch_discount ?? "");
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -245,6 +258,7 @@ function ModelRow({ model, reload }: { model: Model; reload: () => void }) {
         price_in: parsedIn.value,
         price_out: parsedOut.value,
         batch_supported: batch ? true : null,
+        supports_vision: vision ? true : null,
         batch_discount: parsedDiscount.value,
       },
     });
@@ -314,6 +328,14 @@ function ModelRow({ model, reload }: { model: Model; reload: () => void }) {
             />
             This model offers Economy (batch) runs
           </label>
+          <label className="flex items-center gap-2 text-sm sm:col-span-2">
+            <input
+              type="checkbox"
+              checked={vision}
+              onChange={(event) => setVision(event.target.checked)}
+            />
+            This model reads pictures (needed to read uploaded papers)
+          </label>
           <Amount
             label="Batch discount (0.5 means half price)"
             value={discount}
@@ -322,7 +344,7 @@ function ModelRow({ model, reload }: { model: Model; reload: () => void }) {
           />
           <p className="text-xs text-zinc-600 sm:col-span-2 dark:text-zinc-400">
             Leave a box empty to use what the provider says. Economy also needs a known price and a
-            provider that can find a batch again, which today means OpenAI.
+            provider that can find a batch again, which today means OpenAI and Google.
           </p>
           <div className="flex gap-2 sm:col-span-2">
             <button type="submit" disabled={busy} className={PRIMARY}>
