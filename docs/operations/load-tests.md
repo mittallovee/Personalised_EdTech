@@ -149,3 +149,35 @@ index 15 MB); `question_revisions` 405 MB.
 - after a change to the bank queries, the index or the search (the numbers above are the baseline);
 - before M7, on the hosted machine, with more than one API process;
 - if someone reports the bank as slow: compare with the table above first.
+
+
+## On the AWS server (M7 performance pass)
+
+The numbers above are from the owner's PC, with one API process and a PostgreSQL on the same machine. The server has a different shape: **2 GB of memory, 2 processor
+threads (a burstable `t4g.small`), and a separate, small, burstable database (RDS `db.t4g.micro`, 1 GB)**. This is the run that tells whether that size is enough, and where the first limit is.
+Network time is not included: the test runs on the server itself, so a person's page also pays the trip from India to `us-east-1` (about a quarter of a second per request, before any work),
+which you can read in the browser's network tab.
+
+`infra/aws/load-test.sh` does the whole run. It uses the same synthetic bank (made-up questions only), the same k6 script and the same targets, in a database of its own, `qbank_load`, on RDS. **The real data is never touched.**
+Because the server is small, **the site is stopped while the test runs** (web, proxy, worker, sandbox) and started again at the end, even if the test fails.
+
+On the server (Session Manager), start small, in the background so a dropped browser tab does not stop it:
+
+```bash
+sudo nohup /opt/qbank/app/infra/aws/load-test.sh > /tmp/load.log 2>&1 &
+```
+```bash
+tail -f /tmp/load.log
+```
+Defaults: 20,000 questions, 5 people, 3 minutes. For the full one-lakh bank: `sudo QUESTIONS=100000 ...` (the PC took about 15 minutes to build it; expect longer here, the database is small and
+burstable). `SKIP_SEED=1` re-runs on the bank built earlier. `--dry-run` shows what it would do with every secret hidden; `--drop` deletes the test database when you are finished. The report is saved under `/var/lib/qbank-backup/load/`.
+
+**While it runs, watch the CloudWatch dashboard `qbank`** (server CPU, database CPU and connections). A burstable machine that runs out of credits slows down sharply: if the database CPU sits at 100% and the times grow, that is the finding.
+
+### Results on AWS
+
+| Date | Questions | People | list p95 | filter p95 | code p95 | search p95 | Notes (CPU, memory, anything odd) |
+|---|---|---|---|---|---|---|---|
+| | | | | | | | *(not run yet)* |
+
+Targets: lists, filters and code lookups **p95 under 300 ms**, search **under 800 ms**, with 5 people at once. If a target is missed, the report says which; the next step is usually the database size (`db.t4g.small`, about US$12 more a month) or a second API process, in that order of cheapness. Record the numbers above and in the pull request.
