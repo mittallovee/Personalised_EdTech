@@ -27,6 +27,13 @@ data "aws_iam_policy_document" "scheduler" {
     actions   = ["rds:StartDBInstance", "rds:StopDBInstance"]
     resources = [aws_db_instance.main.arn]
   }
+  dynamic "statement" {
+    for_each = local.uptime_enabled ? [1] : []
+    content {
+      actions   = ["cloudwatch:EnableAlarmActions", "cloudwatch:DisableAlarmActions", "cloudwatch:SetAlarmState"]
+      resources = aws_cloudwatch_metric_alarm.site_down[*].arn
+    }
+  }
 }
 
 resource "aws_iam_role_policy" "scheduler" {
@@ -45,7 +52,16 @@ locals {
     start-db     = { cron = var.db_start_cron, api = "rds:startDBInstance", input = jsonencode({ DbInstanceIdentifier = aws_db_instance.main.identifier }) }
     start-server = { cron = var.server_start_cron, api = "ec2:startInstances", input = jsonencode({ InstanceIds = [aws_instance.server.id] }) }
   }
-  actions = { for name, action in local.all_actions : name => action if var.schedule_enabled }
+  # The uptime alarm is silenced shortly before the stop and switched on again after the start, so the planned
+  # night is not reported as an outage. Its state is then reset to OK: an alarm already in ALARM sends nothing
+  # when its actions are re-enabled, so a site still down in the morning would otherwise stay silent.
+  all_alarm_actions = {
+    alarms-off   = { cron = var.alarms_off_cron, api = "cloudwatch:disableAlarmActions", input = jsonencode({ AlarmNames = ["qbank-site-down"] }) }
+    alarms-on    = { cron = var.alarms_on_cron, api = "cloudwatch:enableAlarmActions", input = jsonencode({ AlarmNames = ["qbank-site-down"] }) }
+    alarms-reset = { cron = var.alarms_reset_cron, api = "cloudwatch:setAlarmState", input = jsonencode({ AlarmName = "qbank-site-down", StateValue = "OK", StateReason = "Reset after the nightly stop" }) }
+  }
+  alarm_actions = { for name, action in local.all_alarm_actions : name => action if local.uptime_enabled }
+  actions       = { for name, action in merge(local.all_actions, local.alarm_actions) : name => action if var.schedule_enabled }
 }
 
 resource "aws_scheduler_schedule" "night" {

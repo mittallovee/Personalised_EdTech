@@ -69,7 +69,7 @@ section 4 (`uv run ruff check . && uv run ruff format --check . && uv run mypy &
 2. **A real restore drill** (script written and tested on a local database; run it on the server after the first backup, plus the RDS point-in-time console drill) into a fresh database from both copies, timed against [ADR-0017](../architecture/adr/0017-backups-and-restore.md).
    This also settles the open question of whether RDS's admin can bypass row-level security for `backup-db.sh` (the migrations ran fine; the
    backup script has not been tried against RDS).
-3. **Monitoring and service targets (K-13):** an uptime check on `/health/ready`, a CloudWatch dashboard, application-error alarms, written targets, a tested alert.
+3. **Monitoring and service targets (K-13): written** (`infra/aws/uptime.tf`, `app-alarms.tf`, `schedule.tf` silences the uptime alarm overnight; targets and the alert test in [service-targets.md](./service-targets.md)). **Needs `terraform apply` by the owner, then the alert test** (and the owner agrees the proposed targets).
 4. **Performance pass** (k6 load test on the real server, K-08 numbers) and a **security checklist**; **staging rehearsal of migrations (K-19)**.
 5. **Owner sign-off**, which closes Phase 1. Then the owner decides about Phase 2.
 

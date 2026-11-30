@@ -79,3 +79,35 @@ variable "server_start_cron" {
   type        = string
   default     = "cron(0 8 * * ? *)"
 }
+
+# --- Uptime check and alarms (K-13) --------------------------------------------------------------------
+
+variable "uptime_check_enabled" {
+  description = "A Route 53 health check calls https://<site>/health/ready every 30 s from outside AWS and emails you when it fails. About US$2 a month. Needs region us-east-1 (where Route 53 reports its metric)."
+  type        = bool
+  default     = true
+}
+
+variable "alarms_off_cron" {
+  description = "Silence the uptime alarm shortly before the nightly stop (the site is down on purpose then). Default 22:55."
+  type        = string
+  default     = "cron(55 22 * * ? *)"
+}
+
+variable "alarms_on_cron" {
+  description = "Switch it on again once the server has had time to start. Default 08:20."
+  type        = string
+  default     = "cron(20 8 * * ? *)"
+}
+
+variable "alarms_reset_cron" {
+  description = "A minute after the alarm is switched on, its state is reset to OK, so a site that is still down then raises the alarm (an alarm already in ALARM would otherwise stay silent). Default 08:21."
+  type        = string
+  default     = "cron(21 8 * * ? *)"
+}
+
+variable "app_error_threshold" {
+  description = "Alarm when the application logs at least this many errors in 5 minutes."
+  type        = number
+  default     = 5
+}
