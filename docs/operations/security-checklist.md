@@ -35,7 +35,7 @@
 | Secret scan on every PR | done | CI |
 | `main` protected, checks required, no force-push | owner confirmed 1 Nov | K-05 |
 | Infrastructure code checked (`terraform fmt`/`validate`, Semgrep's Terraform rules) | done | CI |
-| Container images run the app as a non-root user | api, worker, sandbox: yes | code: `api.Dockerfile` (`USER app`); web image: see the Dockerfile |
+| Container images run the app as a non-root user | yes: api, worker and sandbox (`USER app`), web (`USER node`), the gate (`nobody`); Caddy runs with its image's default | code: the Dockerfiles |
 
 ## 3. The AWS set-up (all *built*, to confirm live)
 
