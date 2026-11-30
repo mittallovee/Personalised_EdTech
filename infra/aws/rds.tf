@@ -34,10 +34,22 @@ resource "aws_db_instance" "main" {
   skip_final_snapshot       = false
   final_snapshot_identifier = "qbank-final"
 
+  # The database's own log (errors, slow statements, restarts) goes to CloudWatch, kept 14 days.
+  enabled_cloudwatch_logs_exports = ["postgresql", "upgrade"]
+  depends_on                      = [aws_cloudwatch_log_group.database]
+
   auto_minor_version_upgrade   = true
   performance_insights_enabled = false
 
   lifecycle {
     ignore_changes = [engine_version] # minor upgrades happen by themselves
   }
+}
+
+# Created before the database so the retention applies from the first log line (RDS would otherwise make the
+# groups itself, with no expiry).
+resource "aws_cloudwatch_log_group" "database" {
+  for_each          = toset(["postgresql", "upgrade"])
+  name              = "/aws/rds/instance/qbank/${each.key}"
+  retention_in_days = 14
 }
