@@ -54,6 +54,7 @@ fi
 secret="$(aws secretsmanager get-secret-value --secret-id "$DB_SECRET_ARN" --query SecretString --output text)"
 db_user="$(printf '%s' "$secret" | jq -r .username)"
 db_password="$(printf '%s' "$secret" | jq -r .password)"
+sentry_dsn="$(param sentry_dsn)"   # optional: error tracking is off without it
 app_pw="$(made app_db_password 'openssl rand -hex 24')"
 worker_pw="$(made worker_db_password 'openssl rand -hex 24')"
 ingest_pw="$(made ingest_db_password 'openssl rand -hex 24')"
@@ -70,6 +71,7 @@ APP_DB_PASSWORD=$app_pw
 WORKER_DB_PASSWORD=$worker_pw
 INGEST_DB_PASSWORD=$ingest_pw
 AI_KEYS_MASTER_KEY=$master_key
+SENTRY_DSN=$sentry_dsn
 SESSION_COOKIE_SECURE=true
 ALLOWED_ORIGINS=["https://$DOMAIN"]
 CLIENT_IP_HEADER=X-Real-IP

@@ -11,7 +11,7 @@
 |---|---|
 | **Data principal** (the person the data is about) | Faculty and admins of a coaching today. **Students from Phase 4**, including minors (parental consent) |
 | **Data fiduciary** (decides why and how data is used) | **The coaching** for its own faculty and its own content; likely **the platform operator** (you) for the platform's accounts and logs. *The split has to be decided in writing with a lawyer.* |
-| **Data processor** (handles data for the fiduciary) | AWS (hosting), Cloudflare (DNS, and R2 backups), the AI providers each coaching chooses with its own key (OpenAI, Anthropic, Google, OpenRouter), healthchecks.io if used for backup monitoring |
+| **Data processor** (handles data for the fiduciary) | AWS (hosting), Cloudflare (DNS, and R2 backups), the AI providers each coaching chooses with its own key (OpenAI, Anthropic, Google, OpenRouter), healthchecks.io if used for backup monitoring, and an error-tracking service (Sentry or GlitchTip) **only if** the owner turns it on: it receives error types and code locations, never request data or messages ([error-tracking.md](../operations/error-tracking.md)) |
 
 ## 2. What personal data exists today
 

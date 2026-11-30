@@ -28,6 +28,7 @@ dependencies = [
     "pypdfium2>=5.15.2,<6",
     "pillow-heif>=1.9.0,<2",
     "boto3>=1.40,<2",
+    "sentry-sdk>=2.20,<3",
 ]
 
 [project.scripts]

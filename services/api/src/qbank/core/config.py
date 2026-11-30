@@ -113,6 +113,9 @@ class Settings(BaseSettings):
     # and tests, so a hosted system can never silently serve made-up answers.
     ai_demo_provider: bool = False
 
+    # Error tracking (K-06, core/error_tracking.py): a Sentry-compatible address; empty is off.
+    sentry_dsn: SecretStr | None = None
+
     # Feature flags (K-12, core/flags.py): comma-separated names of features on. Empty: all off.
     feature_flags: str = ""
 
