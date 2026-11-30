@@ -132,6 +132,9 @@ sudo /opt/qbank/deploy.sh                       # first time about 10 to 15 minu
 It ends with `Deployed. Open https://...`. Check the containers: `sudo docker compose -f /opt/qbank/app/compose.yaml -f /opt/qbank/app/compose.aws.yaml ps`
 (run it from `/opt/qbank/app`); every service should be `running` or `healthy` (`migrate` and `db-init` show `exited (0)`: that is right).
 
+If the deploy stops with `container qbank-postgres-1 is unhealthy`, that container is the gate (the sandbox's door to the database),
+and `sudo docker logs qbank-postgres-1` says why. **Run only one deploy at a time**: two at once fight over container names.
+
 ## 8. Create your platform admin
 
 Still in Session Manager:

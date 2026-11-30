@@ -116,3 +116,14 @@ def test_the_gate_script_allows_only_exact_host_names() -> None:
 def test_every_long_running_service_restarts_by_itself(override: dict[str, Any], name: str) -> None:
     """The server is stopped at night (ADR-0025): after it starts, nobody starts things by hand."""
     assert override[name]["restart"] == "unless-stopped"
+
+
+def test_the_gate_has_scratch_space_for_its_config_and_a_check_that_needs_no_extra_tool(
+    override: dict[str, Any],
+) -> None:
+    """Found on the first real deploy: a read-only gate that writes to /tmp needs a tmpfs there,
+    and its health check must use a tool the image really has (socat), or the stack waits on it."""
+    gate = override["postgres"]
+    assert any(entry.startswith("/tmp:") for entry in gate["tmpfs"])  # noqa: S108
+    check = gate["healthcheck"].value["test"][1]
+    assert "socat" in check and "nc " not in check
