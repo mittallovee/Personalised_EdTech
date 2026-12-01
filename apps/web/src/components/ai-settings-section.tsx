@@ -244,12 +244,7 @@ function OperationsForm({ version }: { version: number }) {
           {OPERATIONS.map((operation) => {
             const row = rows.find((item) => item.operation === operation);
             return row ? (
-              <OperationCard
-                key={operation}
-                row={row}
-                usable={usable}
-                reload={reload}
-              />
+              <OperationCard key={operation} row={row} usable={usable} reload={reload} />
             ) : null;
           })}
         </ul>
