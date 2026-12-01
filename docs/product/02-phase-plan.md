@@ -133,7 +133,7 @@ hosting (K-06, K-16, K-19, M7), or give legal advice (K-15).
 
 ## 8. Open questions
 
-M1 to M6 are built, and **M7 is in progress** (30 Nov 2026): the app runs on AWS at https://app.loveemittal.online (one small server, managed
+**Phase 1 was signed off by the owner on 1 Dec 2026** (with open items accepted: see the [sign-off page](../operations/phase-1-signoff.md)). M1 to M7 are built (30 Nov 2026): the app runs on AWS at https://app.loveemittal.online (one small server, managed
 PostgreSQL, a private file bucket; [ADR-0025](../architecture/adr/0025-aws-single-host-with-rds.md), [deploy runbook](../operations/aws-deploy.md)). Check
 M1 to M6 with the demos: [M1](../operations/m1-demo.md), [M2](../operations/m2-demo.md), [M3](../operations/m3-demo.md), [M4](../operations/m4-demo.md),
 [M5](../operations/m5-demo.md) and [M6](../operations/m6-demo.md). M6's exit criterion "extraction quality measured on your sample pages" needs **your**
