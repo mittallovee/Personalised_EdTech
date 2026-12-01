@@ -1,4 +1,4 @@
-# Handoff: where the project stands (updated 2026-11-30) and how to continue on another PC
+# Handoff: where the project stands (updated 2026-12-01) and how to continue on another PC
 
 A "handoff" is a note that lets a new worker continue without the old worker's memory. A new Claude Code session, started in a
 fresh clone, should read `CLAUDE.md`, `AGENTS.md` and `docs/product/02-phase-plan.md` first; this note adds what they do not say.
@@ -16,16 +16,12 @@ fresh clone, should read `CLAUDE.md`, `AGENTS.md` and `docs/product/02-phase-pla
 **[phase-1-signoff.md](./phase-1-signoff.md)** lists every milestone against its exit criterion (proven, half-proven, or not yet), and the owner's ordered checklist to finish Phase 1. K-06 (error tracking), K-07 (migration linter), K-12 (feature flags) and K-15 (privacy draft) were found missing by an audit and are now built.
 
 ## Where the code is
-- **Pull request: [#164](https://github.com/mittallovee/Personalised_EdTech/pull/164)** (branch `claude/nice-pascal-k23lo3` into `main`), CI green, mergeable, waiting for the owner's review and merge. It already contains a merge of `main` (the owner's OpenAI batch adapter, PR 156, was reconciled with this branch's fuller adapters).
-- **Everything since M5 lives on one branch: `claude/nice-pascal-k23lo3`** (22 commits ahead of `main`, 0 behind, all pushed). It holds
-  the rest of M5 (AI actions on the question screen, real batch adapters, demo provider), all of **M6** and the **M7** work so far.
-  Nothing from it is merged to `main` yet. When the owner is ready: open one pull request from that branch (it is large, so expect
-  to review it in parts, or split it by milestone), and after the merge set the server's `REPO_BRANCH` to `main` (see below).
+- **Everything is on `main`.** [PR #164](https://github.com/mittallovee/Personalised_EdTech/pull/164) (the rest of M5, all of M6, the M7 work, K-06/K-07/K-12/K-15) was **merged on 2026-11-30 as `234b77b`**, with all 14 CI checks green on the PR. The working branch `claude/nice-pascal-k23lo3` has been merged and now only mirrors `main` (it still exists; the AWS server deploys it until the owner switches `REPO_BRANCH` to `main`: see "The AWS deployment").
 - Clone and continue:
 
 ```bash
 git clone https://github.com/mittallovee/Personalised_EdTech.git
-cd Personalised_EdTech && git checkout claude/nice-pascal-k23lo3
+cd Personalised_EdTech        # you are on main
 ```
 
 Tools needed on the new PC: Git, Docker Desktop, `uv` (Python), Node 22 with `pnpm`. Run it: README "Run it locally". Checks: AGENTS.md
@@ -36,9 +32,9 @@ section 4 (`uv run ruff check . && uv run ruff format --check . && uv run mypy &
 | Milestone | State |
 |---|---|
 | M1 to M4 | Built, merged, owner-demoed ([demos](./m1-demo.md) M1 to M4). |
-| M5 AI assist, prompt library, Economy runs | Built. AI actions on the question screen (5k), real batch adapters (5h-2), demo provider and browser journey (5l) are on the branch. Real provider adapters are checked against the providers' documents only: run `qbank ai-smoke` once per provider with the owner's key. |
+| M5 AI assist, prompt library, Economy runs | Built. AI actions on the question screen (5k), real batch adapters (5h-2: OpenAI and Google), demo provider and browser journey (5l) are merged. Real provider adapters are checked against the providers' documents only: run `qbank ai-smoke` once per provider with the owner's key. |
 | **M6 Document ingestion** | **Built (6a to 6k)**: sandboxed upload rendering (PDF, Word, pictures), AI extraction to candidates, review screen with keyboard shortcuts, golden sets and `qbank ingest-measure`. Demo: [m6-demo.md](./m6-demo.md). **Exit criterion not yet met:** extraction quality has not been measured on the owner's real sample papers (needs the owner's files; see m6-demo section 6). Deferred: Economy for whole-file extraction, a golden-set screen, per-file cost summary. |
-| **M7 Hardening and cloud** | **In progress.** Done: cloud choice (AWS, [comparison](../architecture/m7-cloud-comparison.md), [ADR-0025](../architecture/adr/0025-aws-single-host-with-rds.md)), S3 storage adapter, Terraform in `infra/aws/`, the compose override and "gate" for the sandbox, and a **first real deploy: the app runs at https://app.loveemittal.online**. Not done: see "Next work". |
+| **M7 Hardening and cloud** | **Built and live, sign-off pending.** Done: cloud choice (AWS, [comparison](../architecture/m7-cloud-comparison.md), [ADR-0025](../architecture/adr/0025-aws-single-host-with-rds.md)), S3 storage adapter, Terraform in `infra/aws/`, the compose override and "gate" for the sandbox, and a **first real deploy: the app runs at https://app.loveemittal.online**. Not done: the owner's own steps in [phase-1-signoff.md](./phase-1-signoff.md). |
 
 ## The AWS deployment (what exists now)
 - **Account:** the owner's own AWS account on the **Paid plan** (the Free plan blocked S3), region **us-east-1**. Credits carry over.
@@ -51,8 +47,8 @@ section 4 (`uv run ruff check . && uv run ruff format --check . && uv run mypy &
   Terraform state is in a private S3 bucket (`qbank-tfstate-<account id>-us-east-1`); the owner runs Terraform in AWS CloudShell
   (it needs `TF_DATA_DIR=/tmp/tfdata` and `TF_PLUGIN_CACHE_DIR=/tmp/tfcache` and an `init -backend-config=...` after every restart).
   Updating the app: in Session Manager on the server, `sudo nohup /opt/qbank/deploy.sh > /tmp/deploy.log 2>&1 &` (one at a time).
-- **The server deploys the branch named in `/etc/qbank/settings` (`REPO_BRANCH`)**, currently `claude/nice-pascal-k23lo3`; change it to
-  `main` after the merge (and `repo_branch` in `terraform.tfvars`).
+- **The server deploys the branch named in `/etc/qbank/settings` (`REPO_BRANCH`)**, still `claude/nice-pascal-k23lo3` (merged, so it equals `main` today).
+  **Owner step, now due:** change it to `main` there and set `repo_branch = "main"` in `terraform.tfvars`, then deploy. Do not delete the old branch before that.
 - The platform admin account was created on the server with `qbank create-platform-admin` (the owner knows the password; it is not
   recorded anywhere). Secrets are never in the repository, the Terraform state or these docs.
 
@@ -79,15 +75,17 @@ section 4 (`uv run ruff check . && uv run ruff format --check . && uv run mypy &
 
 ## Not yet proved (be honest about these)
 - The sandbox's route through the gate to S3 as a whole (pieces were tested separately; the PDF upload on the real server is the proof).
-- ~~The CI browser job with the new compose storage settings~~ **now proven: all 14 CI checks were green on the merge commit of PR #164** (backend, browser tests, Semgrep, CodeQL, Terraform, audits).
+- The CI browser job with the new compose storage settings: **proven** (all 14 checks green on PR #164's last commit).
+- **`main`'s own CI on the merge commit had one red check, the AI settings browser test**, from a real UI bug (a "Saved." confirmation that vanished after a reload, fixed in the small PR that carries this note). Check `main`'s CI is green after that PR merges.
 - Real AI providers (key and adapters), and extraction quality on real papers.
 - `terraform plan` was clean at the first apply; infrastructure files changed only in docs/scripts afterwards (`deploy.sh` is re-installed on each deploy).
 - The 2 GB server is tight: if builds or containers are killed, move to `t4g.medium` (about US$12 more a month).
 
-## Last verified checks (28 to 30 Nov 2026, in the cloud session)
-Backend unit tests 1,592 passed; ingestion, isolation, AI, role and golden-set integration tests passed; ruff, mypy, import-linter clean;
-web 216 unit tests, lint, typecheck and build clean (before the golden-set work; not re-run since); browser suite 142 tests, all passing
-(one syllabus-import test needed a longer wait on a slow machine; fixed); `terraform validate`/`fmt` clean; real AWS deploy working.
+## Last verified checks (30 Nov to 1 Dec 2026, in the cloud session)
+- PR #164, last commit `654b0d5`: **14 of 14 CI checks green** (backend lint, types and full test suite, browser tests, web, API contract, Semgrep, CodeQL, Terraform, off-site backup drill, secret scan, pip-audit, pnpm audit).
+- `main`, merge commit `234b77b`: 15 green, 1 skipped (the contract comparison only runs on PRs), **1 red: browser test `ai.spec.ts`**, root-caused and fixed (see above). The same test had passed on the PR's commit: it depended on catching a message for a split second.
+- Locally, for the fix: web lint and typecheck clean; the stricter browser test **fails on the old screen with the CI error and passes on the fixed one**.
+- Not run on the real server and so still unproven: backups to R2, the restore drills, the alert tests, the load test, the sandbox route through the gate to S3.
 
 ## Practical lessons from the cloud sessions
 - Integration tests need PostgreSQL: `docker compose up -d postgres`, then `make check`. If the database user is a superuser it ignores
@@ -100,3 +98,7 @@ web 216 unit tests, lint, typecheck and build clean (before the golden-set work;
   offline in a tiny config before shipping.
 - A managed database admin is not a superuser: `ALTER ROLE ... NOBYPASSRLS` fails even for "NO". See `ensure-app-role.sh` and its tests.
 - Codex reviews each pull request: each finding gets a fix plus a test, or a short written reason.
+- **Keying a component by `id-revision` rebuilds it after every save**, so any message it was showing is lost, and a browser test only sees it by luck (`ai-settings-section.tsx` did this; the same pattern is used in `ai-models-section.tsx`, `syllabus-item.tsx`, the exams/sources, concepts and prompts screens). Keep the component and re-read its fields from the new row instead.
+- CI **cancels the run in progress when you push again**, so a "cancelled" check is not a failure; and the "check suite completed" event only covers outside checks, **not GitHub Actions**: always read the check runs of the PR's current head commit.
+- Run the **exact** CI commands (`ruff check .` over the whole service, including `migrations/`) before pushing, not a subset.
+

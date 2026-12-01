@@ -21,7 +21,7 @@ Also done in this stretch because the plan required them earlier and they had be
 
 Each item says where the instructions are. Items marked **(blocks)** stop the sign-off.
 
-1. **Review and merge [PR #164](https://github.com/mittallovee/Personalised_EdTech/pull/164)** (it has all 14 checks green). It is large: the description suggests reading it in five parts. After the merge, on the server set `REPO_BRANCH=main` in `/etc/qbank/settings`, and `repo_branch = "main"` in your Terraform settings.
+1. **Switch the server to `main`** (PR #164 is merged): on the server set `REPO_BRANCH=main` in `/etc/qbank/settings` and run `sudo nohup /opt/qbank/deploy.sh > /tmp/deploy.log 2>&1 &`; in CloudShell set `repo_branch = "main"` in `terraform.tfvars`. Also merge the small follow-up PR that fixes the one red browser test on `main`.
 2. **AWS housekeeping, 10 minutes (blocks):** turn on **MFA** for the AWS root user; confirm the two alert emails (alarms and budget); re-enable the night-stop schedules if you disabled them ([aws-deploy.md](./aws-deploy.md), "Night stop").
 3. **Apply the new infrastructure** in CloudShell (`terraform plan`, then `apply`): database logs, the uptime check, error alarms, the dashboard. Send me the plan summary first if you like. ([aws-deploy.md](./aws-deploy.md) step 4; CloudShell needs `TF_DATA_DIR=/tmp/tfdata` after every restart.)
 4. **Backups and the restore drill (blocks):** set up the R2 bucket and the five Parameter Store values, then on the server run `--check`, `--init`, the first backup, and `restore-drill.sh`; then the RDS point-in-time drill in the console. **If `--check` says the database admin cannot bypass row-level security, tell me** (it needs a decision from you). All in [aws-backups.md](./aws-backups.md).
