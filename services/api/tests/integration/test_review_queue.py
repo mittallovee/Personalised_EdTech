@@ -202,6 +202,7 @@ def test_the_queue_lists_what_waits_with_who_sent_it_and_since_when(
         "version_number": 1,
         "submitted_by": str(team["author"].user_id),
         "waiting_since": row["waiting_since"],
+        "review_barred": False,
     }
     assert {r["state"] for r in page["data"]} == {"IN_REVIEW", "QC_PASSED", "APPROVED"}
 

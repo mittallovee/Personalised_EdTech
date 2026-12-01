@@ -68,6 +68,11 @@ class QuestionOut(BaseModel):
     allowed_steps: list[Step] = Field(
         description="The steps you may take now. The screen shows exactly these."
     )
+    review_barred: bool = Field(
+        default=False,
+        description="You sent this version in and the coaching requires someone else to review it"
+        " (E-03): that is why passing QC and approving are not among your steps.",
+    )
     review_revision_id: UUID | None = Field(
         description="The frozen revision under review, shown instead of the working copy;"
         " null while the question is a draft or returned."

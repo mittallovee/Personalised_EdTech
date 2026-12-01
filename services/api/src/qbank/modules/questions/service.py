@@ -509,6 +509,12 @@ def steps_for(session: Session, principal: Principal, view: QuestionView) -> lis
     ]
 
 
+def review_barred(session: Session, principal: Principal, view: QuestionView) -> bool:
+    """True when this person sent the version in and the coaching requires someone else to review
+    it (E-03): the screen then says why the review steps are missing."""
+    return barred_reviewer(session, view.version) == principal.user_id
+
+
 def _require_step(
     session: Session,
     principal: Principal,
