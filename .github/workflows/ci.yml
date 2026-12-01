@@ -156,6 +156,8 @@ jobs:
       - run: terraform fmt -check -recursive
       - run: terraform init -backend=false -input=false
       - run: terraform validate
+      # The alarms applied against a fake AWS (infra/aws/tests): no credentials, nothing is created.
+      - run: terraform test
 
   contract:
     # API style guide §8: no breaking changes inside /api/v1. Compares this PR's api/openapi.json
