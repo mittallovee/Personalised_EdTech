@@ -66,11 +66,10 @@
 ## 5. Before real users (the production list, not for now)
 Cloudflare proxy or a WAF in front; a strict script policy (CSP with nonces); two servers behind a load balancer and database failover; CloudTrail and GuardDuty; a second AWS account for staging; separate break-glass access; a penetration test.
 
-## 6. K-19: rehearse a migration on a copy of real-shaped data (the procedure)
+## 6. K-19: rehearse a migration on a copy of real-shaped data
 
-Before a deploy that includes a new migration, try it on a copy of the live data so nothing surprises production. On the server:
-
-1. Restore the latest backup beside the live data (the drill does this, then deletes it; to keep the copy, restore by hand with `restore-offsite.sh latest <folder>` and `restore-db.sh <folder>/stage/qbank.dump qbank_rehearsal`).
-2. Point the migration at the copy and run it, timed (the new code's `migrate` image, with `MIGRATION_DATABASE_URL` ending in `/qbank_rehearsal`): `docker compose -f compose.yaml -f compose.aws.yaml run --rm -e MIGRATION_DATABASE_URL=... migrate alembic upgrade head`.
-3. Check it ended with no error, note how long it took, and drop the copy (`DROP DATABASE qbank_rehearsal`).
-4. Only then run the real deploy. Record the date and result in the pull request.
+Automatic: `deploy.sh` runs `qbank rehearse-migrations` whenever the new code brings migrations. It copies the live database inside
+RDS, runs the new migrations on the copy, checks that tenant isolation survived, and drops the copy. The live database is migrated only
+if that passes. What it prints and what to do when it fails: [migration-rehearsal.md](./migration-rehearsal.md)
+([ADR-0026](../architecture/adr/0026-migration-rehearsal-on-a-template-copy.md)). Record the date and result of the first real one in
+the pull request that brought the migration.

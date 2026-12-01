@@ -13,12 +13,13 @@ import pytest
 from sqlalchemy import text
 
 from qbank.core.db import Database
+from qbank.core.rehearsal import ISOLATION_EXEMPT
 
-# Tables with an organization_id that are deliberately not plain tenant tables, and why. An entry
-# must stay true: ``test_each_exception_is_real_and_explained`` fails when it stops applying.
-EXEMPT = {
-    "jobs": "the queue is read by owner-run worker functions, which must see every coaching",
-}
+# Tables with an organization_id that are deliberately not plain tenant tables, and why. The list
+# lives beside the migration rehearsal (K-19), which checks the same rule on a copy of the live
+# database. An entry must stay true: ``test_each_exception_is_real_and_explained`` fails when it
+# stops applying.
+EXEMPT = ISOLATION_EXEMPT
 
 
 def _tables_with_organization_id(db: Database) -> list[str]:
