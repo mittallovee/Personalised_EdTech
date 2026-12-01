@@ -10647,6 +10647,190 @@
         }
       }
     },
+    "/api/v1/settings/review": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "The review rules of the coaching",
+        "description": "Owner and admins. Whether the reviewer must differ from the person who sent a question in (E-03), and how many active members can pass QC and approve. The ETag is for the save.",
+        "operationId": "get_review_settings_api_v1_settings_review_get",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewSettingsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the Owner and admins (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Change the review rules of the coaching",
+        "description": "Owner and admins. With `reviewer_must_differ` on, the person who sent a version for review may not pass QC on it or approve it (`REVIEWER_IS_AUTHOR`); they may still withdraw it. Send the ETag you last read in `If-Match` (`\"rev-0\"` before the first save). Turning it on is refused while fewer than two people can pass QC or fewer than two can approve, since nothing could then be published (`REVIEW_SETTING_WOULD_BLOCK`, with the counts in `details`). Turning it off is always allowed. The change is written to the audit log.",
+        "operationId": "save_review_settings_api_v1_settings_review_put",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The ETag from your last read, e.g. \"rev-3\". Required; a newer revision gives 412.",
+              "title": "If-Match"
+            },
+            "description": "The ETag from your last read, e.g. \"rev-3\". Required; a newer revision gives 412."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveReviewSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewSettingsOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the Owner and admins (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Too few reviewers to turn it on (`REVIEW_SETTING_WOULD_BLOCK`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Changed since you read it; reload (`REVISION_STALE`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`If-Match` is missing (`IF_MATCH_REQUIRED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/notifications": {
       "get": {
         "tags": [
@@ -23363,6 +23547,38 @@
         "title": "ReturnReason",
         "description": "Why a question is sent back. Stable codes, so the web can show them and later count them."
       },
+      "ReviewSettingsOut": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "Also the ETag; 0 until the coaching first saves."
+          },
+          "reviewer_must_differ": {
+            "type": "boolean",
+            "title": "Reviewer Must Differ",
+            "description": "On: the person who sent a version for review may not pass QC on it or approve it (E-03). Off until an Owner or admin turns it on."
+          },
+          "can_qc": {
+            "type": "integer",
+            "title": "Can Qc",
+            "description": "Active members who may pass QC (Owner and admins included)."
+          },
+          "can_approve": {
+            "type": "integer",
+            "title": "Can Approve",
+            "description": "Active members who may approve (the same way)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "revision",
+          "reviewer_must_differ",
+          "can_qc",
+          "can_approve"
+        ],
+        "title": "ReviewSettingsOut"
+      },
       "RevisionList": {
         "properties": {
           "data": {
@@ -23965,6 +24181,21 @@
           "content"
         ],
         "title": "SaveQuestion"
+      },
+      "SaveReviewSettings": {
+        "properties": {
+          "reviewer_must_differ": {
+            "type": "boolean",
+            "title": "Reviewer Must Differ",
+            "description": "Turn the rule on or off."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reviewer_must_differ"
+        ],
+        "title": "SaveReviewSettings"
       },
       "SaveSettings": {
         "properties": {

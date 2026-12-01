@@ -4,6 +4,7 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path, Query, Request, Response, status
+from sqlalchemy.orm import Session
 
 from qbank.core.auth import CurrentPrincipal, Principal
 from qbank.core.db import Database, get_database
@@ -64,7 +65,7 @@ _CHECKLIST: dict[int | str, dict[str, Any]] = {
 _MAX_CURSOR_LENGTH = 200
 
 
-def _out(view: service.QuestionView, principal: Principal) -> QuestionOut:
+def _out(session: Session, view: service.QuestionView, principal: Principal) -> QuestionOut:
     return QuestionOut(
         id=view.master.id,
         code=view.master.code,
@@ -72,7 +73,7 @@ def _out(view: service.QuestionView, principal: Principal) -> QuestionOut:
         revision=view.revision.revision,
         state=State(view.version.state),
         flow_etag=flow_etag(view.version.flow_revision),
-        allowed_steps=service.steps_for(principal, view),
+        allowed_steps=service.steps_for(session, principal, view),
         review_revision_id=view.version.review_revision_id,
         archived=view.master.archived_at is not None,
         created_by=view.master.created_by,
@@ -160,7 +161,7 @@ def create_question(
             idempotency_key=idempotency_key,
             request_id=request.state.request_id,
         )
-        result = _out(view, principal)
+        result = _out(session, view, principal)
     response.headers["Location"] = f"{router.prefix}/{result.id}"
     response.headers["ETag"] = etag(result.revision)
     return result
@@ -210,7 +211,7 @@ def get_question_by_code(
     database: Annotated[Database, Depends(get_database)],
 ) -> QuestionOut:
     with database.transaction(principal.tenant_context) as session:
-        result = _out(service.get_question_by_code(session, principal, code), principal)
+        result = _out(session, service.get_question_by_code(session, principal, code), principal)
     response.headers["ETag"] = etag(result.revision)
     return result
 
@@ -228,7 +229,7 @@ def get_question(
     database: Annotated[Database, Depends(get_database)],
 ) -> QuestionOut:
     with database.transaction(principal.tenant_context) as session:
-        result = _out(service.get_question(session, principal, question_id), principal)
+        result = _out(session, service.get_question(session, principal, question_id), principal)
     response.headers["ETag"] = etag(result.revision)
     return result
 
@@ -253,7 +254,7 @@ def save_working_revision(
         view = service.save_working_revision(
             session, principal, question_id, body.content, if_match=if_match
         )
-        result = _out(view, principal)
+        result = _out(session, view, principal)
     response.headers["ETag"] = etag(result.revision)
     return result
 
@@ -283,7 +284,7 @@ def save_checkpoint(
             if_match=if_match,
             request_id=request.state.request_id,
         )
-        result = _out(view, principal)
+        result = _out(session, view, principal)
     response.headers["Location"] = f"{router.prefix}/{question_id}/revisions/{frozen_number}"
     response.headers["ETag"] = etag(result.revision)
     return result
@@ -324,7 +325,7 @@ def get_revision(
         return RevisionOut(
             **_revision_summary(view.version.number, view.revision).model_dump(),
             content=view.revision.content,
-            findings=_out(view, principal).findings,
+            findings=_out(session, view, principal).findings,
         )
 
 
@@ -346,7 +347,7 @@ def archive_question(
         view = service.set_archived(
             session, principal, question_id, True, request_id=request.state.request_id
         )
-        result = _out(view, principal)
+        result = _out(session, view, principal)
     response.headers["ETag"] = etag(result.revision)
     return result
 
@@ -368,7 +369,7 @@ def restore_question(
         view = service.set_archived(
             session, principal, question_id, False, request_id=request.state.request_id
         )
-        result = _out(view, principal)
+        result = _out(session, view, principal)
     response.headers["ETag"] = etag(result.revision)
     return result
 
@@ -406,7 +407,7 @@ def submit_question(
             if_match=if_match,
             request_id=request.state.request_id,
         )
-        result = _out(view, principal)
+        result = _out(session, view, principal)
     response.headers["ETag"] = etag(result.revision)
     return result
 
@@ -434,7 +435,7 @@ def withdraw_question(
             if_match=if_match,
             request_id=request.state.request_id,
         )
-        result = _out(view, principal)
+        result = _out(session, view, principal)
     response.headers["ETag"] = etag(result.revision)
     return result
 
@@ -473,7 +474,7 @@ def return_question(
             if_match=if_match,
             request_id=request.state.request_id,
         )
-        result = _out(view, principal)
+        result = _out(session, view, principal)
     response.headers["ETag"] = etag(result.revision)
     return result
 
@@ -502,7 +503,7 @@ def pass_qc_question(
             if_match=if_match,
             request_id=request.state.request_id,
         )
-        result = _out(view, principal)
+        result = _out(session, view, principal)
     response.headers["ETag"] = etag(result.revision)
     return result
 
@@ -531,7 +532,7 @@ def approve_question(
             if_match=if_match,
             request_id=request.state.request_id,
         )
-        result = _out(view, principal)
+        result = _out(session, view, principal)
     response.headers["ETag"] = etag(result.revision)
     return result
 
@@ -561,7 +562,7 @@ def publish_question(
             if_match=if_match,
             request_id=request.state.request_id,
         )
-        result = _out(view, principal)
+        result = _out(session, view, principal)
     response.headers["ETag"] = etag(result.revision)
     return result
 
@@ -600,6 +601,6 @@ def start_correction_question(
             if_match=if_match,
             request_id=request.state.request_id,
         )
-        result = _out(view, principal)
+        result = _out(session, view, principal)
     response.headers["ETag"] = etag(result.revision)
     return result
