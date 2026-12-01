@@ -52,6 +52,16 @@ export function PromptCard({
   const [open, setOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
+  // The card is kept (not rebuilt) when the prompt's revision changes, so "Someone else changed this
+  // prompt" stays on screen after the reload, and open versions stay open after a switch. What the
+  // old revision showed is re-read: the comparison is dropped and the versions are fetched again.
+  const [seen, setSeen] = useState(template.revision);
+  if (seen !== template.revision) {
+    setSeen(template.revision);
+    setDiff(null);
+    setAttempt((n) => n + 1);
+  }
+
   const activeId = active?.id;
   useEffect(() => {
     if (!open) return;

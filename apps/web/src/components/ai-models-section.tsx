@@ -196,7 +196,7 @@ function ProviderBlock({
       )}
       <ul className="grid gap-2">
         {models.map((model) => (
-          <ModelRow key={`${model.id}-${model.revision}`} model={model} reload={reload} />
+          <ModelRow key={model.id} model={model} reload={reload} />
         ))}
       </ul>
     </div>
@@ -213,6 +213,21 @@ function ModelRow({ model, reload }: { model: Model; reload: () => void }) {
   const [discount, setDiscount] = useState(model.overlay.batch_discount ?? "");
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+
+  // The row is kept (not rebuilt) when the model's revision changes, so "Someone else changed this
+  // model" is still on screen after the reload that follows it. The fields are re-read from the new
+  // row instead. (Setting state while rendering, guarded by a changed value, is React's way to adjust
+  // state to a changed prop.)
+  const [seen, setSeen] = useState(model.revision);
+  if (seen !== model.revision) {
+    setSeen(model.revision);
+    setPriceIn(model.overlay.price_in ?? "");
+    setPriceOut(model.overlay.price_out ?? "");
+    setBatch(model.overlay.batch_supported === true);
+    setVision(model.overlay.supports_vision === true);
+    setDiscount(model.overlay.batch_discount ?? "");
+    setProblems({});
+  }
 
   async function patch(body: components["schemas"]["UpdateModel"]) {
     if (busy) return;
