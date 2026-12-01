@@ -30,6 +30,7 @@ from tests.integration.question_support import Catalogue, ready_for, seed_catalo
 
 PATH = "/api/v1/questions"
 SETTING = "/api/v1/settings/review"
+QUEUE = "/api/v1/review/queue"
 
 
 @pytest.fixture
@@ -238,3 +239,24 @@ def test_a_platform_admin_acting_in_the_coaching_is_bound_too(
     refused = step(staff, headers, question, "pass-qc")
     assert refused.status_code == 403
     assert refused.json()["error"]["code"] == "REVIEWER_IS_AUTHOR"
+
+
+def test_the_submitter_is_told_why_on_the_question_and_in_the_queue(
+    client: TestClient, team: dict[str, Member], catalogue: Catalogue
+) -> None:
+    def queue_row(question_id: str) -> dict[str, Any]:
+        rows = client.get(QUEUE).json()["data"]
+        return next(row for row in rows if row["question_id"] == question_id)
+
+    question = submitted(client, as_(client, team["admin"]), catalogue)
+    assert question["review_barred"] is False  # the rule is off: nothing to explain
+    assert queue_row(question["id"])["review_barred"] is False
+
+    assert switch(client, as_(client, team["owner"]), True).status_code == 200
+    as_(client, team["admin"])
+    assert client.get(f"{PATH}/{question['id']}").json()["review_barred"] is True
+    assert queue_row(question["id"])["review_barred"] is True
+
+    as_(client, team["qc"])  # someone else: free to review, nothing to explain
+    assert client.get(f"{PATH}/{question['id']}").json()["review_barred"] is False
+    assert queue_row(question["id"])["review_barred"] is False
