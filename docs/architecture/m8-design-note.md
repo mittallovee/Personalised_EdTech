@@ -1,7 +1,11 @@
 # M8 Design Note: Trust & volume basics
 
-> Status: **Approved by the owner on 2026-12-01 with all recommendations (M8-D1 to M8-D6). 8a built; 8b onward not yet.** First milestone of Phase 2
+> Status: **Approved by the owner on 2026-12-01, with all the recommendations (M8-D1 to M8-D6). 8a is built (cloud session); the rest is not yet.** First milestone of Phase 2
 > ([Phase 2 plan](./phase-2-plan.md), decisions D1 to D10 accepted by the owner on 2026-12-01).
+> **Two Claude sessions build M8 at the same time (owner's split, 2026-12-01):** the local session builds **8d to 8g**
+> (E-03 and D-17, migration 0048); the cloud session builds **8a to 8c** (B-12, ADR-0027, migration 0049) and **8h to 8i**
+> (H-16, migration 0050), then 8j. Each keeps to its own migration number and files; check the other's open PRs before
+> touching shared files (`questions` workflow, `ai`, `auth`).
 > Requirements: **E-03** (reviewer must differ from author), **D-17** (bulk edit, bulk submit, bulk
 > grant-respecting actions), **B-12** (two-factor sign-in for platform admins), **H-16** (AI quality dashboard)
 > · ADRs 0005, 0006, 0009, 0015, 0019, 0020, 0023 · **new ADR-0027 (to be written in 8a): platform-admin
