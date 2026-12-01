@@ -1,6 +1,7 @@
 # Phase 2 Plan: Ingestion at scale & content intelligence
 
-> Status: **Draft for the owner's decision** · 2026-12-01 · Planning only: **nothing in this plan is built yet.**
+> Status: **Decisions D1 to D10 accepted by the owner on 2026-12-01 (all as recommended).** Planning only: **nothing in this plan is built yet.**
+> First milestone: [M8 design note](./m8-design-note.md) (awaiting approval).
 > Follows Phase 1 sign-off ([phase-1-signoff.md](../operations/phase-1-signoff.md)). Phase plan row:
 > [02-phase-plan.md](../product/02-phase-plan.md) §2. Requirements: the 17 rows marked P2 in
 > [01-requirements.md](../product/01-requirements.md), plus the "tuned in P2" half of G-05.
