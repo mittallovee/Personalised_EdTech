@@ -62,6 +62,8 @@ class Action(StrEnum):
     MANAGE_INGEST = "MANAGE_INGEST"
     # Platform only: write the platform's default prompts (M5, H-13).
     MANAGE_PLATFORM_PROMPTS = "MANAGE_PLATFORM_PROMPTS"
+    # Read and change the review rules of the coaching: reviewer must differ (M8, E-03).
+    MANAGE_REVIEW_SETTINGS = "MANAGE_REVIEW_SETTINGS"
 
 
 _ADMINS = frozenset({Role.OWNER, Role.ADMIN})
@@ -81,6 +83,7 @@ _ROLES_ALLOWED: dict[Action, frozenset[Role]] = {
     Action.ARCHIVE_ANY_QUESTION: _ADMINS,
     Action.USE_ASSETS: _EVERYONE,
     Action.MANAGE_ANSWER_RULES: _ADMINS,
+    Action.MANAGE_REVIEW_SETTINGS: _ADMINS,
     Action.USE_NOTIFICATIONS: _EVERYONE,
     Action.MANAGE_AI_SETTINGS: _ADMINS,
     Action.USE_AI: _EVERYONE,

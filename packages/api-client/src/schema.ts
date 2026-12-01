@@ -1709,6 +1709,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The review rules of the coaching
+         * @description Owner and admins. Whether the reviewer must differ from the person who sent a question in (E-03), and how many active members can pass QC and approve. The ETag is for the save.
+         */
+        get: operations["get_review_settings_api_v1_settings_review_get"];
+        /**
+         * Change the review rules of the coaching
+         * @description Owner and admins. With `reviewer_must_differ` on, the person who sent a version for review may not pass QC on it or approve it (`REVIEWER_IS_AUTHOR`); they may still withdraw it. Send the ETag you last read in `If-Match` (`"rev-0"` before the first save). Turning it on is refused while fewer than two people can pass QC or fewer than two can approve, since nothing could then be published (`REVIEW_SETTING_WOULD_BLOCK`, with the counts in `details`). Turning it off is always allowed. The change is written to the audit log.
+         */
+        put: operations["save_review_settings_api_v1_settings_review_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications": {
         parameters: {
             query?: never;
@@ -5488,6 +5512,29 @@ export interface components {
          * @enum {string}
          */
         ReturnReason: "ANSWER_WRONG" | "STATEMENT_UNCLEAR" | "OPTIONS_FLAWED" | "SOLUTION_WRONG" | "LABELS_WRONG" | "DIFFICULTY_OR_BLOOM_WRONG" | "DUPLICATE" | "FORMATTING" | "OTHER";
+        /** ReviewSettingsOut */
+        ReviewSettingsOut: {
+            /**
+             * Revision
+             * @description Also the ETag; 0 until the coaching first saves.
+             */
+            revision: number;
+            /**
+             * Reviewer Must Differ
+             * @description On: the person who sent a version for review may not pass QC on it or approve it (E-03). Off until an Owner or admin turns it on.
+             */
+            reviewer_must_differ: boolean;
+            /**
+             * Can Qc
+             * @description Active members who may pass QC (Owner and admins included).
+             */
+            can_qc: number;
+            /**
+             * Can Approve
+             * @description Active members who may approve (the same way).
+             */
+            can_approve: number;
+        };
         /** RevisionList */
         RevisionList: {
             /** Data */
@@ -5768,6 +5815,14 @@ export interface components {
             content: {
                 [key: string]: unknown;
             };
+        };
+        /** SaveReviewSettings */
+        SaveReviewSettings: {
+            /**
+             * Reviewer Must Differ
+             * @description Turn the rule on or off.
+             */
+            reviewer_must_differ: boolean;
         };
         /** SaveSettings */
         SaveSettings: {
@@ -13587,6 +13642,143 @@ export interface operations {
             };
             /** @description Some limits cannot be used; `details.problems` lists them */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `If-Match` is missing (`IF_MATCH_REQUIRED`) */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_review_settings_api_v1_settings_review_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewSettingsOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_review_settings_api_v1_settings_review_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The ETag from your last read, e.g. "rev-3". Required; a newer revision gives 412. */
+                "If-Match"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveReviewSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewSettingsOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too few reviewers to turn it on (`REVIEW_SETTING_WOULD_BLOCK`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Changed since you read it; reload (`REVISION_STALE`) */
+            412: {
                 headers: {
                     [name: string]: unknown;
                 };
