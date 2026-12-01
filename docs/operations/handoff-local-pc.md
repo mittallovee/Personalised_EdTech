@@ -1,4 +1,4 @@
-# Handoff: where the project stands (updated 2026-12-01) and how to continue on another PC
+# Handoff: where the project stands (updated 2026-12-01, Phase 1 signed off) and how to continue on another PC
 
 A "handoff" is a note that lets a new worker continue without the old worker's memory. A new Claude Code session, started in a
 fresh clone, should read `CLAUDE.md`, `AGENTS.md` and `docs/product/02-phase-plan.md` first; this note adds what they do not say.
@@ -13,6 +13,8 @@ fresh clone, should read `CLAUDE.md`, `AGENTS.md` and `docs/product/02-phase-pla
   testing, not real users**.
 
 ## Start here: the sign-off page
+**Phase 1 was signed off by the owner on 2026-12-01.** The AWS server now deploys `main` (the owner switched it the same day). The items below under "Things the owner still has to confirm or do" and "Next work" are **open items accepted at sign-off**, not finished work; the sign-off page lists them. **Do not start Phase 2 until the owner says so.**
+
 **[phase-1-signoff.md](./phase-1-signoff.md)** lists every milestone against its exit criterion (proven, half-proven, or not yet), and the owner's ordered checklist to finish Phase 1. K-06 (error tracking), K-07 (migration linter), K-12 (feature flags) and K-15 (privacy draft) were found missing by an audit and are now built.
 
 ## Where the code is
