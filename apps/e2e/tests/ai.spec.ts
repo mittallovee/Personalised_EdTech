@@ -102,6 +102,14 @@ test("the Owner sets AI up, faculty use it, a budget stops a run, and an Economy
       operations.getByRole("listitem").filter({ hasText: name }).getByRole("status"),
     ).toHaveText("Saved.");
   }
+  // The confirmation stays after the list reloads: it used to vanish when the saved card was rebuilt,
+  // so a person could miss it (and this test depended on catching it in a split second).
+  await owner.waitForLoadState("networkidle");
+  for (const name of OPERATIONS) {
+    await expect(
+      operations.getByRole("listitem").filter({ hasText: name }).getByRole("status"),
+    ).toHaveText("Saved.");
+  }
   const rate = owner.getByRole("form", { name: "Rate and budget" });
   await rate.getByLabel("Rupees for one US dollar").fill("100");
   await rate.getByLabel("Default monthly budget per person (rupees)").fill("1000");
