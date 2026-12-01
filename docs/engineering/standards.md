@@ -114,6 +114,8 @@ modules/questions/
 - Foreign keys always; composite `(organization_id, id)` keys for tenant-owned parents.
 - Indexes justified by a query (note it in the migration).
 - Destructive dev commands refuse to run unless `APP_ENV=local` and the DB name ends in `_dev` or `_test`.
+- **Migration safety (K-07):** CI prints the SQL of every migration after `services/api/migrations/.squawk-baseline` and lints it with squawk (`infra/scripts/lint-migrations.sh`, rules in `services/api/.squawk.toml`). It rejects, for a table that already exists: a NOT NULL column without a default, an index not built `CONCURRENTLY`, a column type change, a rename, a drop, and an unvalidated constraint. Do the safe two-step instead (add nullable, backfill, then constrain with `NOT VALID` and `VALIDATE`), or, when a statement is safe for a reason squawk cannot see (a table created empty in the same migration), write `-- squawk-ignore <rule> -- <reason>` on the line before it. A migration must be printable without a database (`alembic upgrade a:b --sql`): do not read the live database with `op.get_bind()` in a migration.
+- **Feature flags (K-12):** a feature that should ship switched off is listed in `qbank.core.flags.KNOWN`, guarded with `require_flag("name")` (the route answers 404 while off) and switched on by `FEATURE_FLAGS=name` in the deployment's settings. A flag guards a feature, never a permission. Delete the flag when the feature has shipped for good.
 
 ## 7. Testing strategy
 

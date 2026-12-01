@@ -6,6 +6,7 @@ from types import FrameType
 
 from qbank.core.config import get_settings
 from qbank.core.db import Database
+from qbank.core.error_tracking import setup_error_tracking
 from qbank.core.jobs import JobRegistry, Worker
 from qbank.core.logging import configure_logging
 from qbank.core.metrics import start_metrics_server, watch_job_queue, watch_pool
@@ -38,6 +39,7 @@ def main() -> int:
     settings = get_settings()
     configure_logging(settings.log_level, service="worker", environment=settings.app_env.value)
     setup_tracing(settings, "worker")
+    setup_error_tracking(settings, "worker")
     database = Database(settings.database_url)
     instrument_database(database.engine)
     watch_pool(database)

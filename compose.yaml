@@ -102,6 +102,8 @@ services:
       # inside the compose network; traces go out only when an endpoint is set (see the profile below).
       METRICS_PORT: 9100
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      # Error tracking (K-06): a Sentry-compatible address; empty is off. A secret: never commit a value.
+      SENTRY_DSN: ${SENTRY_DSN:-}
     volumes:
       - assetdata:/data/storage
     ports:
@@ -136,6 +138,8 @@ services:
       ALLOWED_ORIGINS: '${ALLOWED_ORIGINS:-["http://localhost:3000"]}'
       METRICS_PORT: 9101
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      # Error tracking (K-06): a Sentry-compatible address; empty is off. A secret: never commit a value.
+      SENTRY_DSN: ${SENTRY_DSN:-}
       # Reads the page pictures the sandbox made, to send them to the AI (M6): the same files as the api.
       STORAGE_DIR: /data/storage
       STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
