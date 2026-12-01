@@ -30,3 +30,5 @@ Status values: `Proposed` → `Accepted` (owner approved) → `Superseded by ADR
 | [0022](./0022-built-in-starter-syllabus.md) | A built-in starter syllabus (JEE Physics, Chemistry, Mathematics) ships with the app and is loaded through the import preview | Proposed |
 | [0023](./0023-ai-keys-encryption-and-provider-access.md) | Coaching AI keys: AES-256-GCM with an outside master key, write-only; providers reached over plain HTTPS (refines 0009) | Proposed |
 | [0024](./0024-untrusted-documents-parsed-only-in-a-sandboxed-worker.md) | Untrusted documents are parsed only in a sandboxed worker with a restricted database role (K-17) | **Accepted** |
+| [0025](./0025-aws-single-host-with-rds.md) | Host on AWS, cost first: one small server for the containers, RDS for the database, S3 for files | Proposed |
+| [0027](./0027-platform-admin-two-factor.md) | Platform admins sign in with a second factor (TOTP), recovered by one-time codes or an operator command (B-12) | **Accepted** |

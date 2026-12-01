@@ -1,6 +1,6 @@
 # M8 Design Note: Trust & volume basics
 
-> Status: **Draft for the owner's approval, 2026-12-01. Nothing is built.** First milestone of Phase 2
+> Status: **Approved by the owner on 2026-12-01 with all recommendations (M8-D1 to M8-D6). 8a built; 8b onward not yet.** First milestone of Phase 2
 > ([Phase 2 plan](./phase-2-plan.md), decisions D1 to D10 accepted by the owner on 2026-12-01).
 > Requirements: **E-03** (reviewer must differ from author), **D-17** (bulk edit, bulk submit, bulk
 > grant-respecting actions), **B-12** (two-factor sign-in for platform admins), **H-16** (AI quality dashboard)
@@ -58,12 +58,12 @@ a large bank:
 | 2FA | `modules/identity` (new `second_factor.py`) and `core/auth.py` | The funnel is `start_session`, which password login, Google sign-in and activation all use, so one change covers all three |
 | H-16 | `modules/ai/quality.py`, routes under `/api/v1/ai/quality` | Reads only the coaching's own runs (RLS). The "kept as is" comparison reads question revisions, so the query is bounded (see §7) |
 
-## 5. Data (migrations 0048 onwards; `.squawk-baseline` moves with them)
+## 5. Data (migrations 0048 to 0050; the safety linter (squawk) checks every one of them, since its baseline is 0047)
 
 | Migration | Table or change | Holds | Security |
 |---|---|---|---|
 | 0048 | `review_settings` | One row per coaching: `reviewer_must_differ boolean`, `revision`, `updated_by`, `updated_at` | `organization_id`, forced RLS, composite tenant key, tenant-isolation test picks it up |
-| 0049 | `user_second_factors`, `user_recovery_codes`; `sessions.second_factor_at timestamptz` | The sealed TOTP secret (ciphertext, nonce, key id via the existing `secretbox`), when it was confirmed, the last time-step used (so a code cannot be used twice); recovery code **hashes** with used-at | Not coaching-owned, so like `password_credentials`: **the runtime role has no privileges**; access only through narrow `auth_*` SECURITY DEFINER functions (begin, confirm, check-and-burn a time-step, use a recovery code). A bug in the app cannot list secrets |
+| 0049 | `user_second_factors`, `user_recovery_codes`; `sessions.second_factor_at timestamptz` (**built in 8a**) | The sealed TOTP secret (ciphertext, nonce, key id via the existing `secretbox`), when it was confirmed, the last time-step used (so a code cannot be used twice); recovery code **hashes** with used-at | Not coaching-owned, so like `password_credentials`: **the runtime role has no privileges**; access only through narrow `auth_*` SECURITY DEFINER functions (begin, confirm, check-and-burn a time-step, use a recovery code). A bug in the app cannot list secrets |
 | 0050 | index on `ai_runs (organization_id, operation, started_at)` | Makes the dashboard query cheap | squawk: concurrent index creation, as in earlier migrations |
 
 No bulk table: a bulk action is many ordinary single actions in one request, each with its own audit event, plus one summary event.
@@ -108,7 +108,7 @@ No bulk table: a bulk action is many ordinary single actions in one request, eac
   `require_principal` **refuses** such a session (`403 SECOND_FACTOR_REQUIRED`); only three endpoints (`/me`, `/auth/2fa/*`, `/auth/logout`) use a
   separate dependency that accepts it. A new endpoint is therefore closed to a half-signed-in admin unless someone deliberately opens it.
   Acting-as-coaching, and anything else a platform admin can do, needs the verified session.
-- **Abuse:** 5 wrong codes in 15 minutes lock the verify step for that account for 15 minutes (existing rate-limit module), logged as a
+- **Abuse:** 5 wrong codes in a row lock the verify step for that account for 15 minutes (counted in the database like the password lockout, and committed before the error is returned), logged as a
   security event with the client address as `login_failed` does (ADR-0019); failures and successes are metrics.
 - **Recovery code** works once, in place of the 6-digit code, is audited, and shows how many remain; when 2 or fewer remain the screen asks to make new ones.
 - **Operator reset:** `qbank reset-platform-2fa --email ...`, run as the table owner like `create-platform-admin`; audited
@@ -185,7 +185,7 @@ site), and whether the AI quality numbers look useful on your real data (they re
 
 | PR | What | Tests |
 |---|---|---|
-| 8a | ADR-0027; TOTP code with RFC vectors; migration 0049 and the `auth_*` functions; secrets sealed with `secretbox` | T65, part of T69 |
+| 8a ✅ | ADR-0027; TOTP code with RFC vectors; migration 0049 and the `auth_*` functions; secrets sealed with `secretbox` | T65, part of T69 |
 | 8b | The gate: pending sessions, `SECOND_FACTOR_REQUIRED`, enrol, confirm, verify, recovery codes, lockout, operator reset command | T66, T67 |
 | 8c | Web: code screen, enrol screen with QR and recovery codes | T73 (part) |
 | 8d | E-03: migration 0048, settings API, step rule, queue and workflow-bar messages, web switch | T68, T69 |
