@@ -49,6 +49,14 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy
       - run: uv run lint-imports
+      # K-07: a migration that locks or rewrites a big table while the app runs is rejected (squawk). The same tool is
+      # used by tests/unit/test_migration_safety_linter.py.
+      - name: Install the migration linter (squawk)
+        working-directory: .
+        run: npm install -g squawk-cli@2.74.0
+      - name: Migrations are safe to run on a live database (squawk)
+        working-directory: .
+        run: bash infra/scripts/lint-migrations.sh
       - name: API contract matches the code (api/openapi.json)
         run: uv run qbank export-openapi --check
       - run: uv run pytest   # unit + API + integration (real PostgreSQL, incl. migrations)

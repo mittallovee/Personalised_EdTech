@@ -8,7 +8,9 @@ from fastapi import FastAPI
 
 from qbank.core.config import AppEnv, Settings, get_settings
 from qbank.core.db import Database
+from qbank.core.error_tracking import setup_error_tracking
 from qbank.core.errors import install_error_handlers
+from qbank.core.features_api import router as features_router
 from qbank.core.logging import configure_logging, install_request_logging
 from qbank.core.metrics import install_request_metrics, start_metrics_server, watch_pool
 from qbank.core.migrations import migration_heads
@@ -57,6 +59,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level, service="api", environment=settings.app_env.value)
     setup_tracing(settings, "api")
+    setup_error_tracking(settings, "api")
     database = Database(settings.database_url)
     watch_pool(database)
     if settings.metrics_port:
@@ -150,6 +153,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(ai_prompts_router)
     app.include_router(ai_glossary_router)
     app.include_router(ai_runs_router)
+    app.include_router(features_router)
     app.include_router(ingestion_router)
     app.include_router(ingestion_extract_router)
     app.include_router(ingestion_golden_router)

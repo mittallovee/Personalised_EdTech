@@ -245,7 +245,7 @@ function OperationsForm({ version }: { version: number }) {
             const row = rows.find((item) => item.operation === operation);
             return row ? (
               <OperationCard
-                key={`${operation}-${row.revision}`}
+                key={operation}
                 row={row}
                 usable={usable}
                 reload={reload}
@@ -274,6 +274,19 @@ function OperationCard({
   const [second, setSecond] = useState(row.fallbacks[1]?.id ?? "");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  // The card is kept (not rebuilt) when its revision changes, so the confirmation shown after a save is
+  // not thrown away by the reload that follows it. The fields are re-read from the saved row instead,
+  // which also shows what someone else changed. (Setting state while rendering, guarded by a changed
+  // value, is React's way to adjust state to a changed prop.)
+  const [seen, setSeen] = useState(row.revision);
+  if (seen !== row.revision) {
+    setSeen(row.revision);
+    setModel(row.default_model?.id ?? "");
+    setMode(row.mode);
+    setFirst(row.fallbacks[0]?.id ?? "");
+    setSecond(row.fallbacks[1]?.id ?? "");
+  }
 
   async function save() {
     if (busy) return;
