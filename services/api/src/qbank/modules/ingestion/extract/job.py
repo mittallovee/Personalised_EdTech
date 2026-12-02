@@ -34,6 +34,7 @@ from qbank.modules.ai.public import (
     reserve_call,
     settle_call,
 )
+from qbank.modules.ingestion import groups
 from qbank.modules.ingestion.extract import prompt
 from qbank.modules.ingestion.extract.schema import BadPage, read_page
 from qbank.modules.ingestion.models import (
@@ -82,6 +83,8 @@ def _finish(
             )
             or 0
         )
+        if state in ("DONE", "PARTIAL"):
+            _place_in_group(session, run.file_id)
         if state != "CANCELLED":
             notify(
                 session,
@@ -95,6 +98,16 @@ def _finish(
                     "pages_failed": run.pages_failed,
                 },
             )
+
+
+def _place_in_group(session: Any, file_id: UUID) -> None:
+    """Give the file its role and its paper's group (M9 G-07). Never fails the reading: a problem
+    here is logged and the file simply stays ungrouped, for a person to place."""
+    try:
+        with session.begin_nested():
+            groups.place_after_reading(session, file_id)
+    except Exception:  # grouping is a convenience; the reading must still finish
+        log.warning("ingest_grouping_failed", file_id=str(file_id), exc_info=True)
 
 
 def _who(job: Job) -> tuple[UUID, UUID]:

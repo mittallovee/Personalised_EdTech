@@ -18440,6 +18440,262 @@
           }
         }
       }
+    },
+    "/api/v1/ingest/groups": {
+      "get": {
+        "tags": [
+          "ingestion"
+        ],
+        "summary": "The papers and the files that belong to each (G-07)",
+        "description": "Each group is one paper with its answer key and solutions, found from the titles the AI read on the pages and the role of each file (`PAPER`, `KEY`, `SOLUTIONS`, `MIXED`, `OTHER`), with the reason. Groups with at least one file you may see; a file you may not see is only counted. A file with no title on its pages is in no group. Newest first, at most 200.",
+        "operationId": "list_groups_api_v1_ingest_groups_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not do this (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/ingest/files/{file_id}/group": {
+      "put": {
+        "tags": [
+          "ingestion"
+        ],
+        "summary": "Put a file in a group, with a role (G-07)",
+        "description": "Give `group_id` of one of your groups, or `new_group_label` to make a new group for the file (also the way to take a file out of a group). The choice is a person's and stays: the AI never moves a file a person has placed. Faculty can use only their own files and groups made of their own files.",
+        "operationId": "place_file_api_v1_ingest_files__file_id__group_put",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceFile"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not do this (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such document or group of yours in this coaching (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingest/groups/{group_id}": {
+      "patch": {
+        "tags": [
+          "ingestion"
+        ],
+        "summary": "Rename a group",
+        "operationId": "rename_group_api_v1_ingest_groups__group_id__patch",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameGroup"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not do this (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such document or group of yours in this coaching (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -20803,6 +21059,161 @@
         ],
         "title": "Grant",
         "description": "Extra rights for faculty. Owner and admins hold all of them implicitly."
+      },
+      "GroupFileOut": {
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "File Id"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PDF",
+              "DOCX",
+              "DOC",
+              "JPEG",
+              "PNG",
+              "WEBP",
+              "HEIC"
+            ],
+            "title": "Kind"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "UPLOADED",
+              "RENDERING",
+              "READY",
+              "EXTRACTING",
+              "DONE",
+              "PARTIAL",
+              "FAILED",
+              "CANCELLED"
+            ],
+            "title": "State"
+          },
+          "uploaded_by": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uploaded By"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "PAPER",
+              "KEY",
+              "SOLUTIONS",
+              "MIXED",
+              "OTHER"
+            ],
+            "title": "Role",
+            "description": "What the file is in this paper: its questions, its answer key, its solutions, a mix, or something else."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "AI",
+              "PERSON"
+            ],
+            "title": "Source",
+            "description": "Who decided the place: the AI from what the pages say, or a person (final)."
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence",
+            "description": "Why, in a sentence: what the pages were."
+          }
+        },
+        "type": "object",
+        "required": [
+          "file_id",
+          "file_name",
+          "kind",
+          "state",
+          "uploaded_by",
+          "role",
+          "source",
+          "evidence"
+        ],
+        "title": "GroupFileOut"
+      },
+      "GroupOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "AI",
+              "PERSON"
+            ],
+            "title": "Source"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/GroupFileOut"
+            },
+            "type": "array",
+            "title": "Files",
+            "description": "The files of this group that you may see."
+          },
+          "hidden_files": {
+            "type": "integer",
+            "title": "Hidden Files",
+            "description": "How many more files the group holds that you may not see (never named)."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "source",
+          "files",
+          "hidden_files",
+          "updated_at"
+        ],
+        "title": "GroupOut"
+      },
+      "GroupsOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/GroupOut"
+            },
+            "type": "array",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "GroupsOut"
       },
       "HistoryEntry": {
         "properties": {
@@ -23298,6 +23709,53 @@
         ],
         "title": "PersonUsageOut"
       },
+      "PlaceFile": {
+        "properties": {
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id",
+            "description": "An existing group to put the file in..."
+          },
+          "new_group_label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Group Label",
+            "description": "...or the name of a new group made for it (also how to take a file out of a group: give it a group of its own)."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "PAPER",
+              "KEY",
+              "SOLUTIONS",
+              "MIXED",
+              "OTHER"
+            ],
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role"
+        ],
+        "title": "PlaceFile"
+      },
       "ProblemOut": {
         "properties": {
           "code": {
@@ -24189,6 +24647,21 @@
           "expected_role"
         ],
         "title": "RemoveMember"
+      },
+      "RenameGroup": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label"
+        ],
+        "title": "RenameGroup"
       },
       "ResolveRun": {
         "properties": {

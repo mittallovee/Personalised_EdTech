@@ -38,6 +38,7 @@ from qbank.modules.identity.second_factor_api import router as second_factor_rou
 from qbank.modules.ingestion.api import router as ingestion_router
 from qbank.modules.ingestion.extract_api import router as ingestion_extract_router
 from qbank.modules.ingestion.golden_api import router as ingestion_golden_router
+from qbank.modules.ingestion.groups_api import router as ingestion_groups_router
 from qbank.modules.notifications.api import router as notifications_router
 from qbank.modules.organizations.api import router as organizations_router
 from qbank.modules.organizations.members_api import router as members_router
@@ -161,5 +162,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(ingestion_router)
     app.include_router(ingestion_extract_router)
     app.include_router(ingestion_golden_router)
+    app.include_router(ingestion_groups_router)
     install_openapi(app)
     return app

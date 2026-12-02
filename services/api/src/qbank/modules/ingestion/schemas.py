@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from qbank.core.pagination import PageInfo
 
@@ -164,3 +164,61 @@ class GoldenCaseOut(BaseModel):
     file_id: UUID
     page_no: int
     candidate_id: UUID
+
+
+Role = Literal["PAPER", "KEY", "SOLUTIONS", "MIXED", "OTHER"]
+
+
+class GroupFileOut(BaseModel):
+    file_id: UUID
+    file_name: str
+    kind: Kind
+    state: State
+    uploaded_by: UUID
+    role: Role = Field(
+        description="What the file is in this paper: its questions, its answer key, its solutions,"
+        " a mix, or something else."
+    )
+    source: Literal["AI", "PERSON"] = Field(
+        description="Who decided the place: the AI from what the pages say, or a person (final)."
+    )
+    evidence: str | None = Field(description="Why, in a sentence: what the pages were.")
+
+
+class GroupOut(BaseModel):
+    id: UUID
+    label: str
+    source: Literal["AI", "PERSON"]
+    files: list[GroupFileOut] = Field(description="The files of this group that you may see.")
+    hidden_files: int = Field(
+        description="How many more files the group holds that you may not see (never named)."
+    )
+    updated_at: datetime
+
+
+class GroupsOut(BaseModel):
+    data: list[GroupOut]
+
+
+class PlaceFile(BaseModel):
+    group_id: UUID | None = Field(
+        default=None, description="An existing group to put the file in..."
+    )
+    new_group_label: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=200,
+        description="...or the name of a new group made for it (also how to take a file out of a"
+        " group: give it a group of its own).",
+    )
+    role: Role
+
+    @model_validator(mode="after")
+    def _one_place(self) -> PlaceFile:
+        if (self.group_id is None) == (self.new_group_label is None):
+            raise ValueError("give either group_id or new_group_label")
+        return self
+
+
+class RenameGroup(BaseModel):
+    label: str = Field(min_length=1, max_length=200)

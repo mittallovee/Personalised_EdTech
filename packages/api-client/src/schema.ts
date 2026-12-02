@@ -3055,6 +3055,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ingest/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The papers and the files that belong to each (G-07)
+         * @description Each group is one paper with its answer key and solutions, found from the titles the AI read on the pages and the role of each file (`PAPER`, `KEY`, `SOLUTIONS`, `MIXED`, `OTHER`), with the reason. Groups with at least one file you may see; a file you may not see is only counted. A file with no title on its pages is in no group. Newest first, at most 200.
+         */
+        get: operations["list_groups_api_v1_ingest_groups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingest/files/{file_id}/group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put a file in a group, with a role (G-07)
+         * @description Give `group_id` of one of your groups, or `new_group_label` to make a new group for the file (also the way to take a file out of a group). The choice is a person's and stays: the AI never moves a file a person has placed. Faculty can use only their own files and groups made of their own files.
+         */
+        put: operations["place_file_api_v1_ingest_files__file_id__group_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingest/groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename a group */
+        patch: operations["rename_group_api_v1_ingest_groups__group_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4192,6 +4249,83 @@ export interface components {
          * @enum {string}
          */
         Grant: "QC" | "APPROVE" | "PUBLISH" | "EDIT_OTHERS" | "MANAGE_AI_PROMPTS";
+        /** GroupFileOut */
+        GroupFileOut: {
+            /**
+             * File Id
+             * Format: uuid
+             */
+            file_id: string;
+            /** File Name */
+            file_name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "PDF" | "DOCX" | "DOC" | "JPEG" | "PNG" | "WEBP" | "HEIC";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "UPLOADED" | "RENDERING" | "READY" | "EXTRACTING" | "DONE" | "PARTIAL" | "FAILED" | "CANCELLED";
+            /**
+             * Uploaded By
+             * Format: uuid
+             */
+            uploaded_by: string;
+            /**
+             * Role
+             * @description What the file is in this paper: its questions, its answer key, its solutions, a mix, or something else.
+             * @enum {string}
+             */
+            role: "PAPER" | "KEY" | "SOLUTIONS" | "MIXED" | "OTHER";
+            /**
+             * Source
+             * @description Who decided the place: the AI from what the pages say, or a person (final).
+             * @enum {string}
+             */
+            source: "AI" | "PERSON";
+            /**
+             * Evidence
+             * @description Why, in a sentence: what the pages were.
+             */
+            evidence: string | null;
+        };
+        /** GroupOut */
+        GroupOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "AI" | "PERSON";
+            /**
+             * Files
+             * @description The files of this group that you may see.
+             */
+            files: components["schemas"]["GroupFileOut"][];
+            /**
+             * Hidden Files
+             * @description How many more files the group holds that you may not see (never named).
+             */
+            hidden_files: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** GroupsOut */
+        GroupsOut: {
+            /** Data */
+            data: components["schemas"]["GroupOut"][];
+        };
         /** HistoryEntry */
         HistoryEntry: {
             /** @description What happened: the start of the question, a saved checkpoint, a review step, the start of a correction, archive or restore. */
@@ -5311,6 +5445,24 @@ export interface components {
             /** Display Name */
             display_name: string | null;
         };
+        /** PlaceFile */
+        PlaceFile: {
+            /**
+             * Group Id
+             * @description An existing group to put the file in...
+             */
+            group_id?: string | null;
+            /**
+             * New Group Label
+             * @description ...or the name of a new group made for it (also how to take a file out of a group: give it a group of its own).
+             */
+            new_group_label?: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "PAPER" | "KEY" | "SOLUTIONS" | "MIXED" | "OTHER";
+        };
         /** ProblemOut */
         ProblemOut: {
             /** Code */
@@ -5728,6 +5880,11 @@ export interface components {
              * @enum {string}
              */
             expected_role: "OWNER" | "ADMIN" | "FACULTY";
+        };
+        /** RenameGroup */
+        RenameGroup: {
+            /** Label */
+            label: string;
         };
         /** ResolveRun */
         ResolveRun: {
@@ -19187,6 +19344,195 @@ export interface operations {
             };
             /** @description Not accepted, already added, or full */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_groups_api_v1_ingest_groups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupsOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    place_file_api_v1_ingest_files__file_id__group_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceFile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such document or group of yours in this coaching (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rename_group_api_v1_ingest_groups__group_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameGroup"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such document or group of yours in this coaching (`NOT_FOUND`) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
