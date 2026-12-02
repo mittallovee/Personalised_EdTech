@@ -1,6 +1,6 @@
 # M9 Design Note: Ingestion at scale
 
-> Status: **Approved by the owner on 2026-12-02 with all recommendations (M9-D1 to M9-D7). 9a built; the rest not yet.** Second milestone of Phase 2
+> Status: **Approved by the owner on 2026-12-02 with all recommendations (M9-D1 to M9-D7). Built in the cloud session: 9a to 9j (see §12, with the deviations listed there); not yet run against real papers, a real model or the real server (§12 "Not verified").** Second milestone of Phase 2
 > ([Phase 2 plan](./phase-2-plan.md), D1 to D10 accepted 2026-12-01; **D5 there says G-08 is decided after the real cost per page is
 > measured**). Starts after M8 is merged.
 > Requirements: **G-07** (answer-key and solution files paired to the paper), **G-02** (legacy `.DOC`, converted in the sandbox),
@@ -166,16 +166,28 @@ are updated with the measured memory.
 | PR | What | Tests |
 |---|---|---|
 | 9a ✅ | ADR-0028; threat-model section (§6 of the uploads threat model, U19 to U27); `.doc` sniff (header only) behind the flag `ingest_legacy_doc`; `ingest_files.kind DOC` (migration 0051) | T79 (part) |
-| 9b | LibreOffice in the sandbox image, the conversion step with its limits, measured on the server; `.doc` to PDF to pages | T79 |
-| 9c | Equation evaluation: 30 samples, the three converters, a short written result; choose in ADR-0029 | evaluation notes |
-| 9d | MathML paste endpoint and the OMML path in the sandbox (whichever 9c chose); web "Paste MathML" | T80 |
-| 9e | Extraction prompt and schema **v2** (page kind, printed number, title, key entries) with the golden-set before/after | T75, T81 (part) |
-| 9f | Groups: tables, roles, AI proposal, the routes to read and correct them | T77 |
-| 9g | Matching and the suggestion fields; re-matching on correction | T76 |
-| 9h | "Use the key's answer" and "use all that agree" | T78 |
-| 9i | Web: group view and the key beside the candidate | unit |
-| 9j | Golden-set kinds, per-kind report with cost per page, the sign-off table; **the G-08 go/no-go note** | T81 |
-| 9k | M9 demo notes, T82 journey, review pass | T82 |
+| 9b ✅ | LibreOffice in the sandbox image, the conversion step with its limits, measured on the server; `.doc` to PDF to pages | T79 |
+| 9c ✅ | Equation evaluation: 30 samples, the three converters, a short written result; choose in ADR-0029 | evaluation notes |
+| 9d ✅ | MathML paste endpoint and the OMML path in the sandbox (whichever 9c chose); web "Paste MathML" | T80 |
+| 9e ✅ | Extraction prompt and schema **v2** (page kind, printed number, title, key entries) with the golden-set before/after | T75, T81 (part) |
+| 9f ✅ | Groups: tables, roles, AI proposal, the routes to read and correct them | T77 |
+| 9g ✅ | Matching and the suggestion fields; re-matching on correction | T76 |
+| 9h ✅ | "Use the key's answer" and "use all that agree" | T78 |
+| 9i ✅ | Web: group view and the key beside the candidate | unit |
+| 9j ✅ | Golden-set kinds, per-kind report with cost per page, the sign-off table; **the G-08 go/no-go note** | T81 |
+| 9k ✅ | M9 demo notes ([m9-demo.md](../operations/m9-demo.md)), T82 journey, review pass | T82 |
+
+**What differs from the plan above (all built as the recommendations said, except these):**
+
+- **Visibility of groups:** admins (`MANAGE_INGEST`) see every group, faculty only their own uploads. The note said `EDIT_OTHERS`; ingestion has its own permission and that is the one used.
+- **Grouping is by title only** (the cleaned printed title), not by title plus an upload time window: a window grouped unrelated files and split related ones.
+- **Two key lines that disagree are AMBIGUOUS, not CONFLICT.** CONFLICT is only "the key and the page's own printed answer disagree"; with two disagreeing key lines no line is picked at all.
+- **Equations (9c, ADR-0029):** our own converter won on a 43-equation corpus we made (not from your papers; D7 is still open). For `.doc`, equations are read from the PDF by the vision model, not converted.
+- **Migrations:** 0051 (kind DOC), 0052 (key entries and page kind), 0053 (groups), 0054 (pairing), 0055 (golden-set kind). M8's second-factor migration is 0049 and the AI quality one 0050; the local session's 0048 is still to merge (see the handoff note).
+- **9d** pastes MathML through a stateless `POST /api/v1/equations/from-mathml` (anyone who may write questions), not through the question save, so the editor can show the result before it is kept. It does not run the editor's validator on the result; the question's normal checks run when it is saved.
+- **9j** reports per kind and prints the sign-off table, but "reading as a share of a coaching's AI spend" (the first G-08 condition) is read by a person from the usage page; there is no code for it. The table in [m9-measurements.md](../operations/m9-measurements.md) is empty.
+
+**Not verified (say so, do not assume):** the sandbox Docker image with LibreOffice was never built (no Docker where this was written) and CI has not run (it runs on pull requests); LibreOffice time and memory were not measured on the real server (a tiny local `.doc`: about 0.5 s, about 174 MB; not representative); the hostile `.doc` samples of T79 (macro, link, OLE object, huge page, endless table) are not written, only the individual controls are tested; prompt `extract-v2` has no real-model golden score (K-14); the Semgrep community rules could not be fetched here.
 
 9a to 9d and 9e to 9i are independent strands (a `.doc` strand and a keys strand); I would build the keys strand first because it helps every upload, and the
 `.doc` strand next. **9j needs your samples (D7).**

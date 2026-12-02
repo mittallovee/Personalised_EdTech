@@ -23,6 +23,8 @@
 | Always-https (HSTS) | **added today**, one week at first | built: `infra/aws/Caddyfile`; raise `max-age` once all is well; no `includeSubDomains` because the domain has other sites |
 | A strict script policy (full CSP with nonces) | **gap** | needs its own piece of work (Next.js nonces); the app has no known script injection path, but this is the standard second line of defence |
 | **Platform admins** sign in with a second factor (authenticator app), on every sign-in path; only the database can mark a session verified | **built in M8 (8a to 8c); not yet deployed. Read [the M8 demo notes](./m8-demo.md#0-before-you-deploy-anything-read-this-once) first** | code + tests `test_second_factor*`, ADR-0027. If the phone *and* the recovery codes are lost: `qbank reset-platform-2fa --email ...` on the server |
+| **Old Word files (`.doc`)** are opened only by LibreOffice inside the sandbox, with macros and link updates off, a fresh profile, a time limit and a kill of the whole process | **built in M9 (9b); flag `ingest_legacy_doc` is off; image never built, nothing measured on the server, hostile-sample tests not written** | ADR-0028, [threat model §6](../architecture/threat-model-uploads.md), `test_ingest_legacy.py`. **Do not turn the flag on until the server measurement and hostile samples are done** |
+| **Pasted MathML and Word equations** are read without entities, bounded in size and depth, and written as LaTeX only from our own commands | **built in M9 (9c/9d)** | ADR-0029, [threat model §7](../architecture/threat-model-uploads.md), `test_mathconv.py`, `test_equation_api.py` |
 | Sign-in for coaching users with a second step (OTP/MFA) | gap | planned for Phase 2 (B-03, M13) |
 | Audit log of significant actions | done | code + test |
 

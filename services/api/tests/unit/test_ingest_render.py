@@ -284,3 +284,13 @@ def test_a_word_file_with_too_many_pages_is_refused(monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr(docx_mod, "MAX_PAGES", 3)
     breaks = ('<w:p><w:r><w:br w:type="page"/></w:r></w:p>' + samples.paragraph("p")) * 10
     assert codes(lambda: read(samples.docx(breaks))) == "TOO_MANY_PAGES"
+
+
+def test_a_displayed_word_equation_with_word_styling_inside_its_runs_is_converted() -> None:
+    body = (
+        '<w:p><m:oMathPara><m:oMath><m:r><w:rPr><w:rFonts w:ascii="Cambria Math"/></w:rPr>'
+        "<m:t>E=mc</m:t></m:r><m:sSup><m:sSupPr><m:ctrlPr><w:rPr/></m:ctrlPr></m:sSupPr>"
+        "<m:e/><m:sup><m:r><m:t>2</m:t></m:r></m:sup></m:sSup></m:oMath></m:oMathPara></w:p>"
+    )
+    page = read(samples.docx(body))[0]
+    assert page.text == "\\(E=mc {}^{2}\\)" and page.warnings == []

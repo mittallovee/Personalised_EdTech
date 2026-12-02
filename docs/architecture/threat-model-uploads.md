@@ -74,7 +74,7 @@ import threat model did. A control that cannot be tested is written as a residua
 ## 6. Addendum for M9: legacy `.doc` converted by LibreOffice (K-17, [ADR-0028](./adr/0028-legacy-word-files-converted-in-the-sandbox.md))
 
 Added 2 Dec 2026 with M9 ([design note §7](./m9-design-note.md)). This is **the "option B" that section 4 point 3 warned about**: a large
-program that opens files made by strangers. The rows below are *planned controls*; each names its test (T79) and none is claimed until it passes.
+program that opens files made by strangers. The rows below were *planned controls*. **Status after 9b (2 Dec 2026):** these are built and tested one by one (profile with macros and link updates off, minimal environment, kill of the whole process group on timeout and output/CPU limits, no files left behind, wrong-kind and damaged and password-protected files refused before conversion, the sandbox image only for the sandbox service). **Not yet done:** the hostile-sample tests (a file with a real macro, an external link, an OLE object, a huge page, an endless table), a build of the image, and measurement on the real server; so U19 to U22 and U24 are *controlled in code, not yet proven against hostile files*.
 The new step is `.doc` bytes in the sandbox, LibreOffice (headless), a PDF out, then the existing PDF path (rows U1 to U9 still apply to that PDF).
 
 | # | Threat | How it would work | Control | Test | Residual |
@@ -92,3 +92,15 @@ The new step is `.doc` bytes in the sandbox, LibreOffice (headless), a PDF out, 
 **What this asks of you:** accept the residual risk of U19 and U27 (a very large program in a sandbox), or choose M9-D1 option (c) (refuse `.doc`). The
 flag `ingest_legacy_doc` stays off until 9b has measured memory and time on the real server and the T79 tests pass.
 
+## 7. Equations: Word equations and pasted MathML (M9 9c and 9d, ADR-0029)
+
+Added 2 Dec 2026. Equations are converted by our own function (`core/mathconv.py`), not by a program, so the new surface is small: the XML parser (`defusedxml`, already used) and the code that writes LaTeX.
+
+| # | Threat | Control | Test |
+|---|---|---|---|
+| U28 | **Entity or file tricks in pasted MathML** (XML external entity, "billion laughs") | `defusedxml` with DTDs forbidden; at most 20,000 characters, 2,000 elements, 40 levels deep, checked before conversion; 20 KB cap in the request model too | `test_mathconv.py`, `test_equation_api.py` |
+| U29 | **A command smuggled into the LaTeX** (`\input`, `\write18`) | The output is built only from commands written in the converter; each input character is mapped from a table or escaped, and an unknown character stops the conversion; text goes inside `\text{}` with a backslash written as `\textbackslash{}`; a name is never turned into a command unless it is in the fixed list of function names | `test_the_input_cannot_write_a_command_of_its_own` and 2 more |
+| U30 | **A giant equation as a denial of service** | The size and depth limits above; output capped at 6,000 characters; the Word reader applies it per equation after its own document-wide limits | `test_a_deeply_nested_paste_is_refused_quickly` and others |
+| U31 | **Abuse of the paste endpoint** | Needs sign-in and the permission to write questions; stateless (reads and writes nothing); bounded work. No separate rate limit yet | `test_equation_api.py` |
+
+Residual: low. KaTeX (which draws the LaTeX) cannot read files; a wrong conversion is a presentation mistake a person sees in the live preview.
