@@ -16,6 +16,7 @@ function me(role: string | null, grants: string[] = [], acting: string | null = 
     id: "u",
     display_name: "Someone",
     is_platform_admin: acting !== null,
+    second_factor: "NOT_REQUIRED",
     organization: role === null ? null : { id: "o", display_name: "C", role, grants },
     acting_organization_id: acting,
   };

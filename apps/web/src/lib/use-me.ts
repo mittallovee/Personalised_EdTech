@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import type { Me } from "@qbank/api-client";
 
 import { api } from "@/lib/api";
+import { SECOND_FACTOR_PAGE } from "@/lib/second-factor";
 
 /**
  * The signed-in person for a page of the app: loads `/me`, sends signed-out visitors to the
@@ -36,6 +37,12 @@ export function useMe() {
       }
       if (!who.data) {
         setLoadError("The server could not load your account right now.");
+        return;
+      }
+      // A platform admin who has only given the password: nothing else works until the second
+      // factor is passed (B-12), so every page sends them to that screen first.
+      if (who.data.second_factor === "PENDING") {
+        router.replace(SECOND_FACTOR_PAGE);
         return;
       }
       setMe(who.data);
