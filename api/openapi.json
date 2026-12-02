@@ -13781,6 +13781,129 @@
         ]
       }
     },
+    "/api/v1/ai/quality": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Is the AI helping? Outcomes by operation, model and prompt (H-16)",
+        "description": "For the Owner and admins. Counts and shares of finished runs in a date range (India time; the last 30 days when left out), grouped by operation, model and prompt version. Test runs, cancelled runs and runs that have not finished are left out and counted separately. **Applied**: of the runs that suggested a change a person must apply (solve, verify, translate), how many were applied. **Kept as is**: of the fields the AI wrote (tagging fills labels at once, an applied solve writes the answer and the solution), how many are unchanged in the revision first sent for review. A row with fewer than 20 runs is marked `too_few`. Never any question text.",
+        "operationId": "get_quality_api_v1_ai_quality_get",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day, `YYYY-MM-DD`.",
+              "title": "From"
+            },
+            "description": "First day, `YYYY-MM-DD`."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day, `YYYY-MM-DD`.",
+              "title": "To"
+            },
+            "description": "Last day, `YYYY-MM-DD`."
+          },
+          {
+            "name": "operation",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Operation"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Operation"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualityOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the Owner and admins (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The range is backwards or longer than 180 days (`AI_QUALITY_RANGE`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ai/prompts/locked": {
       "get": {
         "tags": [
@@ -23356,6 +23479,224 @@
           "last_error"
         ],
         "title": "ProviderStateOut"
+      },
+      "QualityOut": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/QualityRowOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "test_runs": {
+            "type": "integer",
+            "title": "Test Runs",
+            "description": "Runs left out because they were tests."
+          },
+          "cancelled_runs": {
+            "type": "integer",
+            "title": "Cancelled Runs",
+            "description": "Runs left out because they were cancelled."
+          },
+          "unfinished_runs": {
+            "type": "integer",
+            "title": "Unfinished Runs",
+            "description": "Runs left out because they had not finished."
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "description": "More runs than the 5,000 the table reads: narrow the dates to see them all."
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "data",
+          "test_runs",
+          "cancelled_runs",
+          "unfinished_runs",
+          "truncated"
+        ],
+        "title": "QualityOut"
+      },
+      "QualityRowOut": {
+        "properties": {
+          "operation": {
+            "$ref": "#/components/schemas/Operation"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model",
+            "description": "The model that answered; empty when none did."
+          },
+          "prompt_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Name",
+            "description": "The prompt's name; empty for a one-off prompt."
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version",
+            "description": "The prompt's version number, if it has one."
+          },
+          "prompt_source": {
+            "type": "string",
+            "title": "Prompt Source",
+            "description": "ONE_OFF, PERSONAL, COACHING or PLATFORM."
+          },
+          "runs": {
+            "type": "integer",
+            "title": "Runs",
+            "description": "Finished runs counted: succeeded and failed."
+          },
+          "succeeded": {
+            "type": "integer",
+            "title": "Succeeded"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "success_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Percent",
+            "description": "Succeeded out of finished, in whole percent."
+          },
+          "offered": {
+            "type": "integer",
+            "title": "Offered",
+            "description": "Succeeded runs that suggested a change a person must apply (solve, verify, translate)."
+          },
+          "applied": {
+            "type": "integer",
+            "title": "Applied",
+            "description": "Of those, how many a person applied."
+          },
+          "applied_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied Percent"
+          },
+          "fields_checked": {
+            "type": "integer",
+            "title": "Fields Checked",
+            "description": "Fields the AI wrote (labels, or answer and solution) in applied runs whose question was later sent for review."
+          },
+          "fields_kept": {
+            "type": "integer",
+            "title": "Fields Kept",
+            "description": "Of those, how many are unchanged in what was sent in."
+          },
+          "kept_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kept Percent"
+          },
+          "median_cost_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Cost Usd",
+            "description": "Typical cost of a run in US dollars."
+          },
+          "median_seconds": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Seconds",
+            "description": "Typical time of a run, in seconds."
+          },
+          "too_few": {
+            "type": "boolean",
+            "title": "Too Few",
+            "description": "Fewer than 20 runs: the shares mean little."
+          }
+        },
+        "type": "object",
+        "required": [
+          "operation",
+          "model",
+          "prompt_name",
+          "prompt_version",
+          "prompt_source",
+          "runs",
+          "succeeded",
+          "failed",
+          "success_percent",
+          "offered",
+          "applied",
+          "applied_percent",
+          "fields_checked",
+          "fields_kept",
+          "kept_percent",
+          "median_cost_usd",
+          "median_seconds",
+          "too_few"
+        ],
+        "title": "QualityRowOut"
       },
       "QuestionOut": {
         "properties": {

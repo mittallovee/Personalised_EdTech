@@ -2241,6 +2241,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Is the AI helping? Outcomes by operation, model and prompt (H-16)
+         * @description For the Owner and admins. Counts and shares of finished runs in a date range (India time; the last 30 days when left out), grouped by operation, model and prompt version. Test runs, cancelled runs and runs that have not finished are left out and counted separately. **Applied**: of the runs that suggested a change a person must apply (solve, verify, translate), how many were applied. **Kept as is**: of the fields the AI wrote (tagging fills labels at once, an applied solve writes the answer and the solution), how many are unchanged in the revision first sent for review. A row with fewer than 20 runs is marked `too_few`. Never any question text.
+         */
+        get: operations["get_quality_api_v1_ai_quality_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/prompts/locked": {
         parameters: {
             query?: never;
@@ -5352,6 +5372,118 @@ export interface components {
              * @description The kind of failure of the last refresh (`AUTH`, `RATE_LIMITED`, `TIMEOUT`, `UNAVAILABLE`, `NO_KEY`, `KEY_UNREADABLE` ...), or null when it worked.
              */
             last_error: string | null;
+        };
+        /** QualityOut */
+        QualityOut: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Data */
+            data: components["schemas"]["QualityRowOut"][];
+            /**
+             * Test Runs
+             * @description Runs left out because they were tests.
+             */
+            test_runs: number;
+            /**
+             * Cancelled Runs
+             * @description Runs left out because they were cancelled.
+             */
+            cancelled_runs: number;
+            /**
+             * Unfinished Runs
+             * @description Runs left out because they had not finished.
+             */
+            unfinished_runs: number;
+            /**
+             * Truncated
+             * @description More runs than the 5,000 the table reads: narrow the dates to see them all.
+             */
+            truncated: boolean;
+        };
+        /** QualityRowOut */
+        QualityRowOut: {
+            operation: components["schemas"]["Operation"];
+            /**
+             * Model
+             * @description The model that answered; empty when none did.
+             */
+            model: string | null;
+            /**
+             * Prompt Name
+             * @description The prompt's name; empty for a one-off prompt.
+             */
+            prompt_name: string | null;
+            /**
+             * Prompt Version
+             * @description The prompt's version number, if it has one.
+             */
+            prompt_version: number | null;
+            /**
+             * Prompt Source
+             * @description ONE_OFF, PERSONAL, COACHING or PLATFORM.
+             */
+            prompt_source: string;
+            /**
+             * Runs
+             * @description Finished runs counted: succeeded and failed.
+             */
+            runs: number;
+            /** Succeeded */
+            succeeded: number;
+            /** Failed */
+            failed: number;
+            /**
+             * Success Percent
+             * @description Succeeded out of finished, in whole percent.
+             */
+            success_percent: number | null;
+            /**
+             * Offered
+             * @description Succeeded runs that suggested a change a person must apply (solve, verify, translate).
+             */
+            offered: number;
+            /**
+             * Applied
+             * @description Of those, how many a person applied.
+             */
+            applied: number;
+            /** Applied Percent */
+            applied_percent: number | null;
+            /**
+             * Fields Checked
+             * @description Fields the AI wrote (labels, or answer and solution) in applied runs whose question was later sent for review.
+             */
+            fields_checked: number;
+            /**
+             * Fields Kept
+             * @description Of those, how many are unchanged in what was sent in.
+             */
+            fields_kept: number;
+            /** Kept Percent */
+            kept_percent: number | null;
+            /**
+             * Median Cost Usd
+             * @description Typical cost of a run in US dollars.
+             */
+            median_cost_usd: string | null;
+            /**
+             * Median Seconds
+             * @description Typical time of a run, in seconds.
+             */
+            median_seconds: string | null;
+            /**
+             * Too Few
+             * @description Fewer than 20 runs: the shares mean little.
+             */
+            too_few: boolean;
         };
         /** QuestionOut */
         QuestionOut: {
@@ -15730,6 +15862,68 @@ export interface operations {
             };
             /** @description No such member in this coaching (`NOT_FOUND`) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_quality_api_v1_ai_quality_get: {
+        parameters: {
+            query?: {
+                /** @description First day, `YYYY-MM-DD`. */
+                from?: string | null;
+                /** @description Last day, `YYYY-MM-DD`. */
+                to?: string | null;
+                operation?: components["schemas"]["Operation"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualityOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The range is backwards or longer than 180 days (`AI_QUALITY_RANGE`) */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

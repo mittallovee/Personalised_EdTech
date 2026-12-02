@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
@@ -537,3 +537,42 @@ class OperationChoiceOut(BaseModel):
 class RunOptionsOut(BaseModel):
     operations: list[OperationChoiceOut]
     models: list[ModelChoiceOut]
+
+
+class QualityRowOut(BaseModel):
+    operation: Operation
+    model: str | None = Field(description="The model that answered; empty when none did.")
+    prompt_name: str | None = Field(description="The prompt's name; empty for a one-off prompt.")
+    prompt_version: int | None = Field(description="The prompt's version number, if it has one.")
+    prompt_source: str = Field(description="ONE_OFF, PERSONAL, COACHING or PLATFORM.")
+    runs: int = Field(description="Finished runs counted: succeeded and failed.")
+    succeeded: int
+    failed: int
+    success_percent: int | None = Field(description="Succeeded out of finished, in whole percent.")
+    offered: int = Field(
+        description="Succeeded runs that suggested a change a person must apply (solve, verify,"
+        " translate)."
+    )
+    applied: int = Field(description="Of those, how many a person applied.")
+    applied_percent: int | None
+    fields_checked: int = Field(
+        description="Fields the AI wrote (labels, or answer and solution) in applied runs whose"
+        " question was later sent for review."
+    )
+    fields_kept: int = Field(description="Of those, how many are unchanged in what was sent in.")
+    kept_percent: int | None
+    median_cost_usd: str | None = Field(description="Typical cost of a run in US dollars.")
+    median_seconds: str | None = Field(description="Typical time of a run, in seconds.")
+    too_few: bool = Field(description="Fewer than 20 runs: the shares mean little.")
+
+
+class QualityOut(BaseModel):
+    start: date
+    end: date
+    data: list[QualityRowOut]
+    test_runs: int = Field(description="Runs left out because they were tests.")
+    cancelled_runs: int = Field(description="Runs left out because they were cancelled.")
+    unfinished_runs: int = Field(description="Runs left out because they had not finished.")
+    truncated: bool = Field(
+        description="More runs than the 5,000 the table reads: narrow the dates to see them all."
+    )

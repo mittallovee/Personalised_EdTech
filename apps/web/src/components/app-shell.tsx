@@ -54,6 +54,7 @@ export type Page =
   | "import"
   | "answer-limits"
   | "ai"
+  | "ai-quality"
   | "prompts"
   | "uploads"
   | "usage"
@@ -254,6 +255,17 @@ export function AppShell({
                   className={`${ITEM} ${current === "ai" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
                 >
                   AI
+                </Link>
+              </li>
+            )}
+            {showsUsers(me) && (
+              <li>
+                <Link
+                  href="/admin/ai-quality"
+                  aria-current={current === "ai-quality" ? "page" : undefined}
+                  className={`${ITEM} ${current === "ai-quality" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+                >
+                  AI quality
                 </Link>
               </li>
             )}
