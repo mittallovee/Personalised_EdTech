@@ -21256,6 +21256,19 @@
             "maxLength": 120,
             "minLength": 1,
             "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PRINTED",
+              "SCANNED",
+              "PHOTO",
+              "HANDWRITTEN",
+              "OTHER"
+            ],
+            "title": "Kind",
+            "description": "What the pages are: the report is given per kind, so handwriting is never averaged with printed papers.",
+            "default": "PRINTED"
           }
         },
         "type": "object",
@@ -21275,6 +21288,17 @@
             "type": "string",
             "title": "Name"
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PRINTED",
+              "SCANNED",
+              "PHOTO",
+              "HANDWRITTEN",
+              "OTHER"
+            ],
+            "title": "Kind"
+          },
           "cases": {
             "type": "integer",
             "title": "Cases",
@@ -21290,6 +21314,7 @@
         "required": [
           "id",
           "name",
+          "kind",
           "cases",
           "created_at"
         ],

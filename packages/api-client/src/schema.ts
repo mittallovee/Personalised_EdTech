@@ -4239,6 +4239,13 @@ export interface components {
         GoldenSetIn: {
             /** Name */
             name: string;
+            /**
+             * Kind
+             * @description What the pages are: the report is given per kind, so handwriting is never averaged with printed papers.
+             * @default PRINTED
+             * @enum {string}
+             */
+            kind: "PRINTED" | "SCANNED" | "PHOTO" | "HANDWRITTEN" | "OTHER";
         };
         /** GoldenSetOut */
         GoldenSetOut: {
@@ -4249,6 +4256,11 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "PRINTED" | "SCANNED" | "PHOTO" | "HANDWRITTEN" | "OTHER";
             /**
              * Cases
              * @description How many questions are in the key.

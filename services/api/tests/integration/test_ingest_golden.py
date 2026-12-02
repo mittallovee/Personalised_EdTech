@@ -58,7 +58,9 @@ def test_only_admins_keep_golden_sets_and_names_are_unique(world: World) -> None
     assert again.status_code == 409 and again.json()["error"]["code"] == "GOLDEN_SET_EXISTS"
     assert world.client.get(SETS, headers=world.headers("faculty")).status_code == 403
     listed = world.client.get(SETS, headers=world.headers("owner")).json()["data"]
-    assert [(s["id"], s["name"], s["cases"]) for s in listed] == [(set_id, "Unit tests", 0)]
+    assert [(s["id"], s["name"], s["kind"], s["cases"]) for s in listed] == [
+        (set_id, "Unit tests", "PRINTED", 0)
+    ]
     assert world.client.get(SETS, headers=world.headers("stranger")).status_code == 403
 
 
@@ -163,3 +165,37 @@ def test_the_harness_scores_the_fake_model_on_known_cases(
     world.provider.script.append(reading("x", questions="nope"))
     report = measured(world, set_id, world.storage_dir)
     assert report.found == 0 and report.pages_failed == 1
+
+
+def test_a_set_has_a_kind_and_only_the_known_kinds_are_accepted(world: World) -> None:
+    made = world.client.post(
+        SETS, json={"name": "Hand", "kind": "HANDWRITTEN"}, headers=world.headers("owner")
+    )
+    assert made.status_code == 201 and made.json()["kind"] == "HANDWRITTEN"
+    odd = world.client.post(
+        SETS, json={"name": "Odd", "kind": "CARRIER_PIGEON"}, headers=world.headers("owner")
+    )
+    assert odd.status_code == 400
+    listed = world.client.get(SETS, headers=world.headers("owner")).json()["data"]
+    assert [(row["name"], row["kind"]) for row in listed] == [("Hand", "HANDWRITTEN")]
+
+
+def test_the_report_gives_calls_tokens_and_cost_per_page_and_never_invents_a_cost(
+    key_ready: tuple[World, str, list[dict[str, Any]]],
+) -> None:
+    world, _file_id, found = key_ready
+    set_id = make_set(world)
+    for candidate in found:
+        world.client.post(
+            f"{SETS}/{set_id}/cases",
+            json={"candidate_id": candidate["id"]},
+            headers=world.headers("owner"),
+        )
+    world.provider.script.append(reading("What is 2 + 3?", "What is 4 + 5?"))
+    report = measured(world, set_id, world.storage_dir)
+    # The fake gives no cost and no prices were given: the cost is "not known", not zero.
+    assert report.pages == 1 and report.read_questions == 2 and report.cost_usd is None
+    lines = "\n".join(report.lines())
+    assert "Pages read: 1 (one call each)" in lines
+    assert "Tokens per page: 900 in, 300 out" in lines
+    assert "Cost per page: not known" in lines

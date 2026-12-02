@@ -160,6 +160,7 @@ class GoldenSet(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True, default=new_id)
     organization_id: Mapped[UUID]
     name: Mapped[str]
+    kind: Mapped[str] = mapped_column(String(12), default="PRINTED", server_default="PRINTED")
     created_by: Mapped[UUID]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

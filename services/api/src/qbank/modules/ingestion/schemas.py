@@ -197,13 +197,23 @@ class SaveIngestSettings(BaseModel):
     model_id: UUID | None
 
 
+GoldenKind = Literal["PRINTED", "SCANNED", "PHOTO", "HANDWRITTEN", "OTHER"]
+GOLDEN_KINDS: tuple[str, ...] = ("PRINTED", "SCANNED", "PHOTO", "HANDWRITTEN", "OTHER")
+
+
 class GoldenSetIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
+    kind: GoldenKind = Field(
+        default="PRINTED",
+        description="What the pages are: the report is given per kind, so handwriting is never"
+        " averaged with printed papers.",
+    )
 
 
 class GoldenSetOut(BaseModel):
     id: UUID
     name: str
+    kind: GoldenKind
     cases: int = Field(description="How many questions are in the key.")
     created_at: datetime
 
