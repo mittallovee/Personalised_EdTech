@@ -93,6 +93,47 @@ def _suffixed(node: Any, suffix: str) -> Any:
     return node
 
 
+def _demo_question(stem: str, number: str | None) -> dict[str, Any]:
+    return {
+        "question_type": "SCQ",
+        "language": "en",
+        "stem": stem,
+        "options": ["4", "5", "6", "7"],
+        "statements": [],
+        "assertion": None,
+        "reason": None,
+        "left": [],
+        "right": [],
+        "matching_options": [],
+        "answer_text": None if number is not None else "B",
+        "solution": None,
+        "region": {"x": 0.05, "y": 0.1, "w": 0.9, "h": 0.3},
+        "confidence": "HIGH",
+        "handwritten": False,
+        "notes": "Demo provider: a made-up reading, not a real one.",
+        "number": number,
+        "section": None,
+    }
+
+
+def _page_reading(
+    questions: list[dict[str, Any]],
+    page_kind: str,
+    title: str | None,
+    entries: list[dict[str, Any]],
+    *,
+    no_questions: bool,
+) -> dict[str, Any]:
+    return {
+        "page_kind": page_kind,
+        "paper_title": title,
+        "questions": questions,
+        "key_entries": entries,
+        "unreadable": [],
+        "no_questions": no_questions,
+    }
+
+
 def _tokens(request: StructuredRequest) -> tuple[int, int]:
     return max(1, (len(request.system) + len(request.user)) // 4), 120
 
@@ -197,33 +238,42 @@ class DemoProvider:
         return StructuredResult(make(request), tokens_in, tokens_out)
 
     def _page_questions(self, request: StructuredRequest) -> dict[str, Any]:
-        """A page of a document: one single-correct question built from the page's own text, so the
-        review screen has something real to show (a page with no text says it has no questions)."""
+        """A page of a document, read from the page's own text so the screens have something real
+        to show (a page with no text says it has no questions). The text may use a few simple
+        conventions that the browser tests rely on: a line ``Title: ...`` names the paper; a page
+        whose first line starts with ``Answer key`` lists ``1. B`` style lines as key entries;
+        lines like ``1. Some question`` are numbered questions. Anything else is read as before:
+        one question from the first line."""
         blocks = _blocks(request)
         number = blocks.get("page_number", "1").strip()
         text = blocks.get("page_text", "").strip()
         if not text and not request.images:
-            return {"questions": [], "unreadable": [], "no_questions": True}
-        stem = text.splitlines()[0][:300] if text else f"Demo question read from page {number}"
-        question = {
-            "question_type": "SCQ",
-            "language": "en",
-            "stem": stem,
-            "options": ["4", "5", "6", "7"],
-            "statements": [],
-            "assertion": None,
-            "reason": None,
-            "left": [],
-            "right": [],
-            "matching_options": [],
-            "answer_text": "B",
-            "solution": None,
-            "region": {"x": 0.05, "y": 0.1, "w": 0.9, "h": 0.3},
-            "confidence": "HIGH",
-            "handwritten": False,
-            "notes": "Demo provider: a made-up reading, not a real one.",
-        }
-        return {"questions": [question], "unreadable": [], "no_questions": False}
+            return _page_reading([], "OTHER", None, [], no_questions=True)
+        lines = [line.strip() for line in text.splitlines() if line.strip()]
+        title = next(
+            (line.split(":", 1)[1].strip() for line in lines if line.lower().startswith("title:")),
+            None,
+        )
+        if lines and lines[0].lower().startswith("answer key"):
+            entries = [
+                {
+                    "number": match.group(1),
+                    "section": None,
+                    "answer_text": match.group(2).upper(),
+                    "solution": match.group(3).strip() or None,
+                    "confidence": "HIGH",
+                }
+                for line in lines[1:]
+                if (match := re.match(r"^(\d+)[.:)]\s*([A-Da-d1-4])\b(.*)$", line))
+            ]
+            return _page_reading([], "ANSWER_KEY", title, entries, no_questions=True)
+        numbered = [m for line in lines if (m := re.match(r"^(\d+)\.\s+(.+)$", line))]
+        if numbered:
+            questions = [_demo_question(m.group(2)[:300], m.group(1)) for m in numbered]
+        else:
+            stem = lines[0][:300] if lines else f"Demo question read from page {number}"
+            questions = [_demo_question(stem, None)]
+        return _page_reading(questions, "QUESTIONS", title, [], no_questions=False)
 
     def _smoke(self, request: StructuredRequest) -> dict[str, Any]:
         del request
