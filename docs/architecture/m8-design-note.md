@@ -213,6 +213,11 @@ Order: 8a to 8c (2FA) first because it protects the most powerful accounts and h
   and per-account limit sits on top. A wrong recovery code also counts toward that lock, but a recovery code itself is never refused for it.
 - **Key rotation:** `qbank rotate-ai-keys` reseals the second-factor secrets too; a secret that cannot be opened (the master key was
   changed) answers a clear 503 and the operator command fixes it.
+- **Merging the two halves (tried in a throwaway merge on 2026-12-02, nothing pushed):** `feat/m8d2-review-barred` (8d to 8g so far) merges into this
+  branch **without a text conflict** (`app-shell.tsx`, `openapi.json` and the generated client merge by themselves). The only thing to do by
+  hand is the second migration's parent: Alembic reports two heads (0048 and 0050) until `0049_second_factor.py` has `down_revision = "0048"`.
+  With that one line: a single head (0050), `make openapi-check` and the migration linter pass, and 173 backend tests (migrations, second factor,
+  AI quality, tenant isolation, review queue, reviewer-must-differ, review steps, sign-in) and the web lint, typecheck and 231 unit tests pass.
 - **Browser tests:** the shared test admin sets its authenticator up through the API and then uses recovery codes (kept in a file that is
   not committed); a second admin (`E2E_2FA_ADMIN_*`) is used by the test that sets it up on the screen.
 - **AI quality:** the extraction rows are **not** included (candidate records do not tell edited from unedited, M8-D6); verify and translate
