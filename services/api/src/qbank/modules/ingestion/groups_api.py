@@ -14,10 +14,12 @@ from qbank.core.auth import CurrentPrincipal
 from qbank.core.db import Database, get_database
 from qbank.core.permissions import Action, require
 from qbank.modules.ingestion import groups
+from qbank.modules.ingestion.extract_api import key_out
 from qbank.modules.ingestion.schemas import (
     GroupFileOut,
     GroupOut,
     GroupsOut,
+    PairingSummaryOut,
     PlaceFile,
     RenameGroup,
 )
@@ -52,6 +54,14 @@ def _view(item: groups.GroupView) -> GroupOut:
         ],
         hidden_files=item.hidden_files,
         updated_at=item.group.updated_at,
+        pairing=PairingSummaryOut(
+            questions=item.pairing.questions,
+            matched=item.pairing.matched,
+            conflict=item.pairing.conflict,
+            ambiguous=item.pairing.ambiguous,
+            none=item.pairing.none,
+            unmatched_key_lines=[key_out(line) for line in item.pairing.unmatched_lines],
+        ),
     )
 
 

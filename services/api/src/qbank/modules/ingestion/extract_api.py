@@ -4,16 +4,18 @@ AI only ever proposes: every candidate waits for a person, and accepting one mak
 question that goes through the normal review like any other (nothing here submits or publishes).
 """
 
+from collections.abc import Sequence
 from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
+from sqlalchemy.orm import Session
 
-from qbank.core.auth import CurrentPrincipal
+from qbank.core.auth import CurrentPrincipal, Principal
 from qbank.core.db import Database, get_database
 from qbank.core.etag import IfMatchHeader, etag
 from qbank.core.permissions import Action, require
-from qbank.modules.ingestion import candidates
+from qbank.modules.ingestion import candidates, pairing
 from qbank.modules.ingestion.models import IngestCandidate, IngestRun
 from qbank.modules.ingestion.schemas import (
     CandidateDuplicateOut,
@@ -23,12 +25,14 @@ from qbank.modules.ingestion.schemas import (
     EditCandidate,
     IngestRunsOut,
     IngestSettingsOut,
+    KeyLineOut,
     RejectCandidate,
     SameAs,
     SaveIngestSettings,
     StartedRun,
     State,
 )
+from qbank.modules.ingestion.service import may_see_all
 
 router = APIRouter(prefix="/api/v1/ingest", tags=["ingestion"])
 
@@ -66,7 +70,44 @@ def _run(row: IngestRun) -> StartedRun:
     )
 
 
-def _candidate(row: IngestCandidate) -> CandidateOut:
+def key_out(line: pairing.KeyLine) -> KeyLineOut:
+    entry = line.entry
+    return KeyLineOut.model_validate(
+        {
+            "entry_id": entry.id,
+            "file_id": entry.file_id,
+            "file_name": line.file_name,
+            "page_no": entry.page_no,
+            "number": entry.number,
+            "section": entry.section,
+            "answer_text": entry.answer_text,
+            "solution_text": entry.solution_text,
+            "confidence": entry.confidence,
+        }
+    )
+
+
+_HIDDEN_KEY = "The key line this matched is in a file you may not see."
+
+
+def _candidates(
+    session: Session, principal: Principal, rows: Sequence[IngestCandidate]
+) -> list[CandidateOut]:
+    """Candidates with the key line each matched. A key line from a file the person may not see is
+    not shown, and neither is any note that would repeat what it says."""
+    keys = pairing.keys_for(session, rows)
+    everything = may_see_all(principal)
+    out = []
+    for row in rows:
+        line = keys.get(row.id)
+        hidden = line is not None and not everything and line.uploaded_by != principal.user_id
+        out.append(_candidate(row, None if hidden else line, hidden=hidden))
+    return out
+
+
+def _candidate(
+    row: IngestCandidate, key: pairing.KeyLine | None = None, *, hidden: bool = False
+) -> CandidateOut:
     return CandidateOut.model_validate(
         {
             "id": row.id,
@@ -84,6 +125,11 @@ def _candidate(row: IngestCandidate) -> CandidateOut:
             "question_id": row.question_id,
             "reject_reason": row.reject_reason,
             "revision": row.revision,
+            "printed_number": row.printed_number,
+            "section": row.section,
+            "pairing": row.pairing,
+            "pairing_note": _HIDDEN_KEY if hidden else row.pairing_note,
+            "key": key_out(key) if key is not None else None,
         }
     )
 
@@ -197,7 +243,7 @@ def read_candidates(
     require(principal, Action.USE_INGEST)
     with database.transaction(principal.tenant_context) as session:
         rows = candidates.list_candidates(session, principal, file_id, state=state, page_no=page_no)
-        return CandidatesOut(data=[_candidate(r) for r in rows])
+        return CandidatesOut(data=_candidates(session, principal, rows))
 
 
 # --- One candidate ----------------------------------------------------------------------------
@@ -215,7 +261,9 @@ def read_candidate(
     database: Annotated[Database, Depends(get_database)],
 ) -> CandidateOut:
     with database.transaction(principal.tenant_context) as session:
-        out = _candidate(candidates.get_candidate(session, principal, candidate_id))
+        out = _candidates(
+            session, principal, [candidates.get_candidate(session, principal, candidate_id)]
+        )[0]
     response.headers["ETag"] = etag(out.revision)
     return out
 
@@ -241,7 +289,7 @@ def edit_candidate(
         row = candidates.update_content(
             session, principal, candidate_id, body.content, if_match=if_match
         )
-        out = _candidate(row)
+        out = _candidates(session, principal, [row])[0]
     response.headers["ETag"] = etag(out.revision)
     return out
 
@@ -263,9 +311,8 @@ def accept_candidate(
     database: Annotated[Database, Depends(get_database)],
 ) -> CandidateOut:
     with database.transaction(principal.tenant_context) as session:
-        return _candidate(
-            candidates.accept(session, principal, candidate_id, request_id=_rid(request))
-        )
+        row = candidates.accept(session, principal, candidate_id, request_id=_rid(request))
+        return _candidates(session, principal, [row])[0]
 
 
 @router.post(
@@ -282,11 +329,10 @@ def same_as_candidate(
     database: Annotated[Database, Depends(get_database)],
 ) -> CandidateOut:
     with database.transaction(principal.tenant_context) as session:
-        return _candidate(
-            candidates.same_as(
-                session, principal, candidate_id, body.question_id, request_id=_rid(request)
-            )
+        row = candidates.same_as(
+            session, principal, candidate_id, body.question_id, request_id=_rid(request)
         )
+        return _candidates(session, principal, [row])[0]
 
 
 @router.post(
@@ -302,11 +348,10 @@ def reject_candidate(
     database: Annotated[Database, Depends(get_database)],
 ) -> CandidateOut:
     with database.transaction(principal.tenant_context) as session:
-        return _candidate(
-            candidates.reject(
-                session, principal, candidate_id, body.reason, request_id=_rid(request)
-            )
+        row = candidates.reject(
+            session, principal, candidate_id, body.reason, request_id=_rid(request)
         )
+        return _candidates(session, principal, [row])[0]
 
 
 @router.get(

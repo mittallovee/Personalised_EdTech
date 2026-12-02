@@ -19666,6 +19666,64 @@
             "type": "integer",
             "title": "Revision",
             "description": "Send as the ETag to change the content."
+          },
+          "printed_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Printed Number",
+            "description": "The number the page printed beside the question, as text."
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section",
+            "description": "The section or subject heading it sat under."
+          },
+          "pairing": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "MATCHED",
+              "CONFLICT",
+              "AMBIGUOUS"
+            ],
+            "title": "Pairing",
+            "description": "How it matched a line of the paper's answer key or solutions: `MATCHED`, or `CONFLICT` (the key disagrees with itself or with the page), `AMBIGUOUS` (the number is printed twice) or `NONE`. A suggestion only: nothing is written into the question."
+          },
+          "pairing_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pairing Note",
+            "description": "Why, in a sentence, when it is not a clean match."
+          },
+          "key": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KeyLineOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The key line it matched, with where it was read."
           }
         },
         "type": "object",
@@ -19684,7 +19742,12 @@
           "state",
           "question_id",
           "reject_reason",
-          "revision"
+          "revision",
+          "printed_number",
+          "section",
+          "pairing",
+          "pairing_note",
+          "key"
         ],
         "title": "CandidateOut"
       },
@@ -21186,6 +21249,10 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "pairing": {
+            "$ref": "#/components/schemas/PairingSummaryOut",
+            "description": "How the paper's questions matched the key, over the files you may see."
           }
         },
         "type": "object",
@@ -21195,7 +21262,8 @@
           "source",
           "files",
           "hidden_files",
-          "updated_at"
+          "updated_at",
+          "pairing"
         ],
         "title": "GroupOut"
       },
@@ -21891,6 +21959,88 @@
           "email"
         ],
         "title": "InvitedOwner"
+      },
+      "KeyLineOut": {
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Entry Id"
+          },
+          "file_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "File Id"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "page_no": {
+            "type": "integer",
+            "title": "Page No"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "answer_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Text",
+            "description": "The answer as the key prints it."
+          },
+          "solution_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Solution Text"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "HIGH",
+              "MEDIUM",
+              "LOW"
+            ],
+            "title": "Confidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entry_id",
+          "file_id",
+          "file_name",
+          "page_no",
+          "number",
+          "section",
+          "answer_text",
+          "solution_text",
+          "confidence"
+        ],
+        "title": "KeyLineOut"
       },
       "KeysOut": {
         "properties": {
@@ -23162,6 +23312,48 @@
           "has_more"
         ],
         "title": "PageInfo"
+      },
+      "PairingSummaryOut": {
+        "properties": {
+          "questions": {
+            "type": "integer",
+            "title": "Questions"
+          },
+          "matched": {
+            "type": "integer",
+            "title": "Matched"
+          },
+          "conflict": {
+            "type": "integer",
+            "title": "Conflict"
+          },
+          "ambiguous": {
+            "type": "integer",
+            "title": "Ambiguous"
+          },
+          "none": {
+            "type": "integer",
+            "title": "None"
+          },
+          "unmatched_key_lines": {
+            "items": {
+              "$ref": "#/components/schemas/KeyLineOut"
+            },
+            "type": "array",
+            "title": "Unmatched Key Lines",
+            "description": "Key or solution lines no question was matched to (at most 100): never dropped."
+          }
+        },
+        "type": "object",
+        "required": [
+          "questions",
+          "matched",
+          "conflict",
+          "ambiguous",
+          "none",
+          "unmatched_key_lines"
+        ],
+        "title": "PairingSummaryOut"
       },
       "PassageCheckpointOut": {
         "properties": {

@@ -18,7 +18,7 @@ from qbank.core.auth import Principal
 from qbank.core.errors import NotFound
 from qbank.core.ids import new_id
 from qbank.modules.audit.public import record_event
-from qbank.modules.ingestion import grouping
+from qbank.modules.ingestion import grouping, pairing
 from qbank.modules.ingestion.models import (
     IngestFile,
     IngestGroup,
@@ -66,14 +66,23 @@ def _group_for(session: Session, organization_id: UUID, key: str, label: str) ->
 
 
 def place_after_reading(session: Session, file_id: UUID) -> None:
-    """Give a read file its role and its group. Run in the same transaction that closes the reading.
+    """Give a read file its role and its group, then match the group's questions to its key lines.
+    Run in the same transaction that closes the reading.
 
-    A file a person has placed is left alone. A file with no paper title is left in no group (and
-    taken out of an AI group it was in before): the page says nothing to join it by, and "question
-    1" never joins files."""
+    A file a person has placed is left alone (but its group is still matched again: the reading
+    changed). A file with no paper title is left in no group (and taken out of an AI group it was in
+    before): the page says nothing to join it by, and "question 1" never joins files."""
+    groups_touched, loose = _place(session, file_id)
+    session.flush()
+    pairing.rematch(session, groups_touched, loose)
+
+
+def _place(session: Session, file_id: UUID) -> tuple[set[UUID], set[UUID]]:
+    """The placement itself. Returns the groups to match again and the files left in no group."""
+    nothing: tuple[set[UUID], set[UUID]] = (set(), set())
     file = session.get(IngestFile, file_id)
     if file is None:
-        return
+        return nothing
     run_id = session.scalar(
         select(IngestRun.id)
         .where(IngestRun.file_id == file_id, IngestRun.state.in_(("DONE", "PARTIAL")))
@@ -81,27 +90,28 @@ def place_after_reading(session: Session, file_id: UUID) -> None:
         .limit(1)
     )
     if run_id is None:
-        return
+        return nothing
     pages = session.execute(
         select(IngestRunPage.page_kind, IngestRunPage.paper_title)
         .where(IngestRunPage.run_id == run_id, IngestRunPage.state == "DONE")
         .order_by(IngestRunPage.page_no)
     ).all()
     if not pages:
-        return
+        return nothing
     role, evidence = grouping.role_of([kind for kind, _ in pages])
     title = grouping.best_title([title for _, title in pages])
     key = grouping.title_key(title)
     placed = session.get(IngestGroupFile, file_id)
     if placed is not None and placed.source == "PERSON":
-        return
+        return {placed.group_id}, set()
     if key is None or title is None:
-        if placed is not None:
-            old = placed.group_id
-            session.delete(placed)
-            session.flush()
-            _drop_if_empty(session, old)
-        return
+        if placed is None:
+            return set(), {file_id}
+        old = placed.group_id
+        session.delete(placed)
+        session.flush()
+        _drop_if_empty(session, old)
+        return {old}, {file_id}
     group = _group_for(session, file.organization_id, key, title)
     why = f"{evidence}; paper: {title}"[:300]
     if placed is None:
@@ -115,13 +125,14 @@ def place_after_reading(session: Session, file_id: UUID) -> None:
                 evidence=why,
             )
         )
-        return
+        return {group.id}, set()
     old = placed.group_id
     placed.group_id, placed.role, placed.evidence = group.id, role, why
     placed.updated_at = func.now()
     if old != group.id:
         session.flush()
         _drop_if_empty(session, old)
+    return {group.id, old}, set()
 
 
 # --- What a person sees -------------------------------------------------------------------------
@@ -140,6 +151,7 @@ class GroupView:
     group: IngestGroup
     files: list[GroupedFile]
     hidden_files: int  # files in the group that this person may not see (counted, never named)
+    pairing: pairing.Summary  # how the questions matched the key, over the files shown
 
 
 def list_groups(session: Session, principal: Principal) -> list[GroupView]:
@@ -164,7 +176,12 @@ def list_groups(session: Session, principal: Principal) -> list[GroupView]:
         else:
             hidden[group.id] = hidden.get(group.id, 0) + 1
     for group_id, files in shown.items():
-        out[group_id] = GroupView(groups[group_id], files, hidden.get(group_id, 0))
+        out[group_id] = GroupView(
+            groups[group_id],
+            files,
+            hidden.get(group_id, 0),
+            pairing.summary(session, [entry.file.id for entry in files]),
+        )
     return list(out.values())[:MOST_GROUPS]
 
 
@@ -240,6 +257,7 @@ def move_file(
     session.flush()
     if before is not None and before != group.id:
         _drop_if_empty(session, before)
+    pairing.rematch(session, {group.id} | ({before} if before else set()))
     record_event(
         session,
         action="INGEST_FILE_GROUPED",

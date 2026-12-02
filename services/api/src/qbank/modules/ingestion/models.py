@@ -111,6 +111,9 @@ class IngestCandidate(Base):
     warnings: Mapped[list[str]] = mapped_column(JSONB, default=list)
     printed_number: Mapped[str | None]  # the number as the page prints it (migration 0052)
     section: Mapped[str | None]
+    pairing: Mapped[str] = mapped_column(String(10), default="NONE")  # migration 0054
+    key_entry_id: Mapped[UUID | None]  # the key line it was matched to: a suggestion, never content
+    pairing_note: Mapped[str | None]
     state: Mapped[str] = mapped_column(String(10), default="NEW")
     question_id: Mapped[UUID | None]
     reject_reason: Mapped[str | None]

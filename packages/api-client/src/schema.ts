@@ -3579,6 +3579,29 @@ export interface components {
              * @description Send as the ETag to change the content.
              */
             revision: number;
+            /**
+             * Printed Number
+             * @description The number the page printed beside the question, as text.
+             */
+            printed_number: string | null;
+            /**
+             * Section
+             * @description The section or subject heading it sat under.
+             */
+            section: string | null;
+            /**
+             * Pairing
+             * @description How it matched a line of the paper's answer key or solutions: `MATCHED`, or `CONFLICT` (the key disagrees with itself or with the page), `AMBIGUOUS` (the number is printed twice) or `NONE`. A suggestion only: nothing is written into the question.
+             * @enum {string}
+             */
+            pairing: "NONE" | "MATCHED" | "CONFLICT" | "AMBIGUOUS";
+            /**
+             * Pairing Note
+             * @description Why, in a sentence, when it is not a clean match.
+             */
+            pairing_note: string | null;
+            /** @description The key line it matched, with where it was read. */
+            key: components["schemas"]["KeyLineOut"] | null;
         };
         /** CandidatesOut */
         CandidatesOut: {
@@ -4320,6 +4343,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** @description How the paper's questions matched the key, over the files you may see. */
+            pairing: components["schemas"]["PairingSummaryOut"];
         };
         /** GroupsOut */
         GroupsOut: {
@@ -4625,6 +4650,39 @@ export interface components {
             display_name: string;
             /** Email */
             email: string;
+        };
+        /** KeyLineOut */
+        KeyLineOut: {
+            /**
+             * Entry Id
+             * Format: uuid
+             */
+            entry_id: string;
+            /**
+             * File Id
+             * Format: uuid
+             */
+            file_id: string;
+            /** File Name */
+            file_name: string;
+            /** Page No */
+            page_no: number;
+            /** Number */
+            number: string;
+            /** Section */
+            section: string | null;
+            /**
+             * Answer Text
+             * @description The answer as the key prints it.
+             */
+            answer_text: string | null;
+            /** Solution Text */
+            solution_text: string | null;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "HIGH" | "MEDIUM" | "LOW";
         };
         /** KeysOut */
         KeysOut: {
@@ -5153,6 +5211,24 @@ export interface components {
             next_cursor: string | null;
             /** Has More */
             has_more: boolean;
+        };
+        /** PairingSummaryOut */
+        PairingSummaryOut: {
+            /** Questions */
+            questions: number;
+            /** Matched */
+            matched: number;
+            /** Conflict */
+            conflict: number;
+            /** Ambiguous */
+            ambiguous: number;
+            /** None */
+            none: number;
+            /**
+             * Unmatched Key Lines
+             * @description Key or solution lines no question was matched to (at most 100): never dropped.
+             */
+            unmatched_key_lines: components["schemas"]["KeyLineOut"][];
         };
         /** PassageCheckpointOut */
         PassageCheckpointOut: {

@@ -20,6 +20,7 @@ MOST_NUMBER = 12
 MOST_SECTION = 40
 MOST_TEXT = 6000
 OPTION_IDS = ("A", "B", "C", "D")
+_OPTION_KINDS = ("SCQ", "MULTI_CORRECT", "MATCHING", "ASSERTION_REASON", "MULTIPLE_STATEMENT")
 TYPES = (
     "SCQ",
     "MULTI_CORRECT",
@@ -258,6 +259,23 @@ def _answer(kind: str, text: str | None, warnings: list[str]) -> dict[str, Any] 
     return None
 
 
+def answer_from_text(
+    kind: str, text: str | None, *, digits_are_options: bool = False
+) -> tuple[dict[str, Any] | None, list[str]]:
+    """An answer as printed (on a page or in a key) as the answer the editor stores, with the
+    warnings the reading gives. ``digits_are_options``: for an answer key, where "1" to "4" often
+    mean the options A to D, so "2" or "(2)" is option B (only for questions with options)."""
+    printed = text
+    if digits_are_options and text is not None and kind in _OPTION_KINDS:
+        cleaned = text.strip()
+        if re.fullmatch(r"\(?[1-4]\)?", cleaned):
+            printed = OPTION_IDS[int(cleaned.strip("()")) - 1]
+        elif kind == "MULTI_CORRECT" and re.fullmatch(r"[1-4](\s*[,;&]?\s*[1-4])*", cleaned):
+            printed = ", ".join(OPTION_IDS[int(d) - 1] for d in re.findall(r"[1-4]", cleaned))
+    warnings: list[str] = []
+    return _answer(kind, printed, warnings), warnings
+
+
 def _items(texts: list[str], prefix: str) -> list[dict[str, Any]]:
     return [{"id": f"{prefix}{n}", "content": _blocks(t)} for n, t in enumerate(texts, start=1)]
 
@@ -411,6 +429,7 @@ __all__ = [
     "Finding",
     "KeyEntry",
     "PageReading",
+    "answer_from_text",
     "read_page",
     "schema",
     "to_content",

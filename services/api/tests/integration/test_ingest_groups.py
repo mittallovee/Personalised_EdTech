@@ -212,3 +212,163 @@ def test_a_failure_in_grouping_never_fails_the_reading(
     file_id = read_file(world, "faculty", titled("Mock Test 7", "Q one"))  # DONE is asserted inside
     assert len(world.candidates(file_id)) == 1
     assert groups_of(world, "faculty") == []  # simply ungrouped, for a person to place
+
+
+# --- Matching the paper to its key (M9 9g, T76) -------------------------------------------------
+
+
+def candidates_by_number(
+    world: World, file_id: str, who: str = "faculty"
+) -> dict[str, dict[str, Any]]:
+    return {c["printed_number"]: c for c in world.candidates(file_id, who)}
+
+
+def paper_and_key(world: World, *, key_first: bool = False) -> tuple[str, str]:
+    """A two-question paper (the page itself prints B for both) and a key that says 1: B, 2: C and
+    has a line, 9, for a question the paper does not have."""
+    paper_script = titled("Mock Test 7", "Q one", "Q two")
+    key_script = key(
+        ("1", "B", "Because."), ("2", "C", None), ("9", "A", None), paper_title="Mock Test 7 Key"
+    )
+    if key_first:
+        answer_key = read_file(world, "faculty", key_script)
+        return read_file(world, "faculty", paper_script), answer_key
+    paper = read_file(world, "faculty", paper_script)
+    return paper, read_file(world, "faculty", key_script)
+
+
+def test_the_paper_is_matched_to_its_key_and_every_line_is_accounted_for(world: World) -> None:
+    paper, answer_key = paper_and_key(world)
+    found = candidates_by_number(world, paper)
+    one, two = found["1"], found["2"]
+    assert one["pairing"] == "MATCHED" and one["pairing_note"] is None
+    assert one["key"]["answer_text"] == "B" and one["key"]["solution_text"] == "Because."
+    assert (one["key"]["file_id"], one["key"]["page_no"]) == (answer_key, 1)
+    # The page printed B for question 2; the key says C: shown as a conflict with both answers.
+    assert (
+        two["pairing"] == "CONFLICT" and two["pairing_note"] == "The page prints B, the key says C."
+    )
+    assert two["key"]["answer_text"] == "C"
+    # The key is a suggestion beside the question: the page's own answer is untouched.
+    assert one["content"]["answer"] == two["content"]["answer"] == {"option_id": "B"}
+    (group,) = groups_of(world, "faculty")
+    summary = group["pairing"]
+    assert (summary["questions"], summary["matched"], summary["conflict"]) == (2, 1, 1)
+    assert (summary["ambiguous"], summary["none"]) == (0, 0)
+    (loose,) = summary["unmatched_key_lines"]  # the line for number 9: never dropped
+    assert (loose["number"], loose["answer_text"], loose["file_name"]) == ("9", "A", "paper.pdf")
+
+
+def test_it_does_not_matter_which_file_is_read_first(world: World) -> None:
+    paper, _ = paper_and_key(world, key_first=True)
+    found = candidates_by_number(world, paper)
+    assert (found["1"]["pairing"], found["2"]["pairing"]) == ("MATCHED", "CONFLICT")
+
+
+def test_reading_the_paper_again_does_not_make_every_number_appear_twice(world: World) -> None:
+    paper, _ = paper_and_key(world)
+    world.provider.script.append(titled("Mock Test 7", "Q one", "Q two"))
+    assert world.extract(paper).status_code == 202
+    world.run_worker()
+    again = world.candidates(paper)
+    assert len(again) == 4  # both readings are kept...
+    (group,) = groups_of(world, "faculty")
+    assert group["pairing"]["ambiguous"] == 0  # ...but only the newest reading is matched
+    assert group["pairing"]["questions"] == 2
+
+
+def test_a_number_printed_twice_is_flagged_not_guessed(world: World) -> None:
+    paper = read_file(world, "faculty", titled("Mock Test 7", "Q one", "Q again"))
+    # Both questions came back as number 1 (a header repeated, say).
+    with world.owner_db.transaction(TenantContext(is_platform=True)) as session:
+        session.execute(
+            text("UPDATE ingest_candidates SET printed_number = '1' WHERE file_id = :f"),
+            {"f": paper},
+        )
+    read_file(world, "faculty", key(("1", "B", None), paper_title="Mock Test 7 Key"))
+    both = world.candidates(paper)
+    assert [c["pairing"] for c in both] == ["AMBIGUOUS", "AMBIGUOUS"]
+    assert all(c["key"] is None for c in both)  # no line was picked for either
+    assert "more than once" in both[0]["pairing_note"]
+
+
+def test_taking_the_key_out_of_the_group_clears_the_suggestions_and_keeps_the_history(
+    world: World,
+) -> None:
+    paper, answer_key = paper_and_key(world)
+    moved = world.client.put(
+        f"{FILES}/{answer_key}/group",
+        json={"new_group_label": "Somewhere else", "role": "KEY"},
+        headers=world.headers("faculty"),
+    )
+    assert moved.status_code == 200
+    found = candidates_by_number(world, paper)
+    assert all(c["pairing"] == "NONE" and c["key"] is None for c in found.values())
+    with world.owner_db.transaction(TenantContext(is_platform=True)) as session:
+        history = list(
+            session.scalars(
+                text(
+                    "SELECT detail ->> 'pairing' FROM ingest_candidate_events e"
+                    " JOIN ingest_candidates c ON c.id = e.candidate_id"
+                    " WHERE c.id = :c AND e.action = 'PAIRING_CHANGED' ORDER BY e.created_at"
+                ),
+                {"c": found["1"]["id"]},
+            )
+        )
+    assert history == [
+        "NONE",
+        "MATCHED",
+        "NONE",
+    ]  # how it changed is kept: no key yet, found, taken away
+
+
+def test_putting_the_key_back_matches_again(world: World) -> None:
+    paper, answer_key = paper_and_key(world)
+    (group,) = groups_of(world, "faculty")
+    world.client.put(
+        f"{FILES}/{answer_key}/group",
+        json={"new_group_label": "Aside", "role": "KEY"},
+        headers=world.headers("faculty"),
+    )
+    back = world.client.put(
+        f"{FILES}/{answer_key}/group",
+        json={"group_id": group["id"], "role": "KEY"},
+        headers=world.headers("faculty"),
+    )
+    assert back.status_code == 200
+    assert candidates_by_number(world, paper)["1"]["pairing"] == "MATCHED"
+
+
+def test_a_decided_candidate_keeps_the_pairing_it_had(world: World) -> None:
+    paper, answer_key = paper_and_key(world)
+    one = candidates_by_number(world, paper)["1"]
+    accepted = world.client.post(
+        f"/api/v1/ingest/candidates/{one['id']}/accept", headers=world.headers("faculty")
+    )
+    assert accepted.status_code == 200, accepted.text
+    world.client.put(
+        f"{FILES}/{answer_key}/group",
+        json={"new_group_label": "Aside", "role": "KEY"},
+        headers=world.headers("faculty"),
+    )
+    kept = candidates_by_number(world, paper)["1"]
+    assert kept["state"] == "ACCEPTED" and kept["pairing"] == "MATCHED"  # decided: left as it was
+    assert candidates_by_number(world, paper)["2"]["pairing"] == "NONE"  # undecided: cleared
+
+
+def test_faculty_do_not_see_key_lines_from_files_they_may_not_see(world: World) -> None:
+    paper = read_file(world, "faculty", titled("Mock Test 7", "Q one"))
+    secret = key(("1", "C", "Secret solution"), ("7", "D", None), paper_title="Mock Test 7 Key")
+    read_file(world, "colleague", secret)
+    (mine,) = groups_of(world, "faculty")
+    assert mine["pairing"]["unmatched_key_lines"] == []  # the colleague's lines are not shown
+    assert "Secret solution" not in str(mine)
+    # The match happened (the page printed B and the key says C), but the faculty is told only
+    # that a line exists in a file they may not see: not its answer, nor a note repeating it.
+    one = candidates_by_number(world, paper)["1"]
+    assert one["pairing"] == "CONFLICT" and one["key"] is None
+    assert one["pairing_note"] == "The key line this matched is in a file you may not see."
+    assert "Secret solution" not in str(one) and "key says C" not in str(one)
+    # An admin sees everything.
+    admin_view = candidates_by_number(world, paper, "owner")["1"]
+    assert admin_view["key"]["solution_text"] == "Secret solution"

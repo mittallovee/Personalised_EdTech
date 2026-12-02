@@ -98,6 +98,31 @@ class CandidateOut(BaseModel):
     question_id: UUID | None = Field(description="The question made, or the one it is the same as.")
     reject_reason: str | None
     revision: int = Field(description="Send as the ETag to change the content.")
+    printed_number: str | None = Field(
+        description="The number the page printed beside the question, as text."
+    )
+    section: str | None = Field(description="The section or subject heading it sat under.")
+    pairing: Literal["NONE", "MATCHED", "CONFLICT", "AMBIGUOUS"] = Field(
+        description="How it matched a line of the paper's answer key or solutions: `MATCHED`, or"
+        " `CONFLICT` (the key disagrees with itself or with the page), `AMBIGUOUS` (the number is"
+        " printed twice) or `NONE`. A suggestion only: nothing is written into the question."
+    )
+    pairing_note: str | None = Field(
+        description="Why, in a sentence, when it is not a clean match."
+    )
+    key: KeyLineOut | None = Field(description="The key line it matched, with where it was read.")
+
+
+class KeyLineOut(BaseModel):
+    entry_id: UUID
+    file_id: UUID
+    file_name: str
+    page_no: int
+    number: str
+    section: str | None
+    answer_text: str | None = Field(description="The answer as the key prints it.")
+    solution_text: str | None
+    confidence: Literal["HIGH", "MEDIUM", "LOW"]
 
 
 class CandidatesOut(BaseModel):
@@ -194,6 +219,20 @@ class GroupOut(BaseModel):
         description="How many more files the group holds that you may not see (never named)."
     )
     updated_at: datetime
+    pairing: PairingSummaryOut = Field(
+        description="How the paper's questions matched the key, over the files you may see."
+    )
+
+
+class PairingSummaryOut(BaseModel):
+    questions: int
+    matched: int
+    conflict: int
+    ambiguous: int
+    none: int
+    unmatched_key_lines: list[KeyLineOut] = Field(
+        description="Key or solution lines no question was matched to (at most 100): never dropped."
+    )
 
 
 class GroupsOut(BaseModel):
