@@ -30,7 +30,7 @@ from qbank.core.errors import (
 )
 from qbank.core.metrics import RATE_LIMITED, SECOND_FACTOR_CHECKS
 from qbank.core.ratelimit import LoginRateLimiter
-from qbank.core.secretbox import Keyring
+from qbank.core.secretbox import Keyring, KeyUnreadable
 from qbank.modules.audit.public import record_event
 from qbank.modules.identity import second_factor
 from qbank.modules.identity.schemas import (
@@ -56,6 +56,13 @@ _PENDING_OK = (
 class SecondFactorUnavailable(AppError):
     status_code = 503
     code = "SECOND_FACTOR_UNAVAILABLE"
+
+
+def _unreadable() -> NoReturn:
+    raise SecondFactorUnavailable(
+        "Your stored second-factor secret cannot be opened with this server's master key (it was"
+        " changed or removed). Ask whoever runs the server to reset your second factor."
+    )
 
 
 def _keyring(request: Request) -> Keyring:
@@ -206,6 +213,8 @@ def confirm(
                 _audit(session, principal, "PLATFORM_2FA_FAILED", request, kind="enrol")
             if result is Check.LOCKED:
                 _locked(session, user_id)
+    except KeyUnreadable:
+        _unreadable()
     except DBAPIError as problem:
         if "no live session" in str(problem):
             _no_session()
@@ -285,6 +294,8 @@ def verify(
                 _audit(session, principal, "PLATFORM_2FA_FAILED", request, kind=kind)
             if result is Check.LOCKED:
                 _locked(session, user_id)
+    except KeyUnreadable:
+        _unreadable()
     except DBAPIError as problem:
         if "no live session" in str(problem):
             _no_session()

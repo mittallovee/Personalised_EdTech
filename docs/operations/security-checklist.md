@@ -22,7 +22,7 @@
 | **Browser protections on every page**: no framing (`X-Frame-Options`, CSP `frame-ancestors`), `nosniff`, referrer policy, permissions policy | **added today** | test: `security-headers.test.ts`; seen on a production build |
 | Always-https (HSTS) | **added today**, one week at first | built: `infra/aws/Caddyfile`; raise `max-age` once all is well; no `includeSubDomains` because the domain has other sites |
 | A strict script policy (full CSP with nonces) | **gap** | needs its own piece of work (Next.js nonces); the app has no known script injection path, but this is the standard second line of defence |
-| **Platform admins** sign in with a second factor (authenticator app), on every sign-in path; only the database can mark a session verified | **built in M8 (8a, 8b); the screens (8c) are next; not yet live** | code + tests `test_second_factor*`, ADR-0027. If the phone *and* the recovery codes are lost: `qbank reset-platform-2fa --email ...` on the server |
+| **Platform admins** sign in with a second factor (authenticator app), on every sign-in path; only the database can mark a session verified | **built in M8 (8a to 8c); not yet deployed. Read [the M8 demo notes](./m8-demo.md#0-before-you-deploy-anything-read-this-once) first** | code + tests `test_second_factor*`, ADR-0027. If the phone *and* the recovery codes are lost: `qbank reset-platform-2fa --email ...` on the server |
 | Sign-in for coaching users with a second step (OTP/MFA) | gap | planned for Phase 2 (B-03, M13) |
 | Audit log of significant actions | done | code + test |
 

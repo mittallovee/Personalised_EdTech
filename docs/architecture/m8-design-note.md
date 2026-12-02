@@ -190,17 +190,33 @@ site), and whether the AI quality numbers look useful on your real data (they re
 | PR | What | Tests |
 |---|---|---|
 | 8a ✅ | ADR-0027; TOTP code with RFC vectors; migration 0049 and the `auth_*` functions; secrets sealed with `secretbox` | T65, part of T69 |
-| 8b | The gate: pending sessions, `SECOND_FACTOR_REQUIRED`, enrol, confirm, verify, recovery codes, lockout, operator reset command | T66, T67 |
-| 8c | Web: code screen, enrol screen with QR and recovery codes | T73 (part) |
+| 8b ✅ | The gate: pending sessions, `SECOND_FACTOR_REQUIRED`, enrol, confirm, verify, recovery codes, lockout, operator reset command | T66, T67 |
+| 8c ✅ | Web: code screen, enrol screen with QR and recovery codes | T73 (part) |
 | 8d | E-03: migration 0048, settings API, step rule, queue and workflow-bar messages, web switch | T68, T69 |
 | 8e | Bulk core: routes, per-item savepoints, dry run, idempotency; submit, archive, restore | T70, T71 |
 | 8f | Bulk labels (patch under row lock, findings per item) | T70, T71 |
 | 8g | Web: selection, bulk bar, preview and result panel | T73 (part) |
-| 8h | H-16 backend: migration 0050, query, endpoint | T72 |
-| 8i | Web: AI quality page | T73 (part) |
-| 8j | M8 demo notes, T74 browser journey, review pass, sign-off page entry | T74 |
+| 8h ✅ | H-16 backend: migration 0050, query, endpoint | T72 |
+| 8i ✅ | Web: AI quality page | T73 (part) |
+| 8j (part) | M8 demo notes ([m8-demo.md](../operations/m8-demo.md)), the browser journey T74c; the E-03 and D-17 parts of the demo and T74a, T74b follow with 8d to 8g | T74 |
 
 Order: 8a to 8c (2FA) first because it protects the most powerful accounts and has the only deploy-time step; then 8d, 8e to 8g, 8h to 8i. They are independent, so any can be reordered.
+
+### Where the build differs from the plan above (cloud session, 8a to 8c and 8h to 8i)
+
+- **Migration numbers:** 2FA is **0049**, the AI-quality index **0050** (0048 is the local session's review settings). Until 0048
+  is merged the 0049 migration's parent is 0047; whoever merges second changes its `down_revision`.
+- **`Me.second_factor`** (`NOT_REQUIRED`, `PENDING`, `VERIFIED`) tells the web which step to show; `GET /auth/2fa` gives the rest.
+- **The QR code** is returned as a PNG in base64 (`qr_png_base64`), drawn by the `segno` library (pure Python), and shown as an image.
+- **The account name in the app** is the person's display name: the runtime role cannot read e-mail addresses.
+- **Locks and limits:** the 5-wrong-codes lock is counted in the database (committed before the error, like passwords), and a per-address
+  and per-account limit sits on top. A wrong recovery code also counts toward that lock, but a recovery code itself is never refused for it.
+- **Key rotation:** `qbank rotate-ai-keys` reseals the second-factor secrets too; a secret that cannot be opened (the master key was
+  changed) answers a clear 503 and the operator command fixes it.
+- **Browser tests:** the shared test admin sets its authenticator up through the API and then uses recovery codes (kept in a file that is
+  not committed); a second admin (`E2E_2FA_ADMIN_*`) is used by the test that sets it up on the screen.
+- **AI quality:** the extraction rows are **not** included (candidate records do not tell edited from unedited, M8-D6); verify and translate
+  have "applied" but no "kept as is".
 
 ## 12. What I need from you before 8a starts
 

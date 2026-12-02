@@ -461,3 +461,20 @@ def test_key_rotation_changes_nothing_when_a_secret_cannot_be_opened(
     unrelated = Keyring("k9", {"k9": secrets.token_bytes(32)})  # does not know the old key
     with pytest.raises(KeyUnreadable), owner_db.transaction(PLATFORM) as session:
         second_factor.reseal_all(session, unrelated, user_id=user_id)
+
+
+def test_a_secret_that_cannot_be_opened_is_reported_not_crashed(
+    client: TestClient, owner_db: Database, migrated_database: MigratedDatabase
+) -> None:
+    email = platform_admin(owner_db)
+    headers = password_login(client, email)
+    enrol(client, headers)
+    client.cookies.clear()
+    # The server now has a different master key from the one that sealed the secret.
+    other_key = base64.b64encode(secrets.token_bytes(32)).decode()
+    with make_client(migrated_database, ai_keys_master_key=other_key) as changed:
+        pending = password_login(changed, email)
+        response = changed.post("/api/v1/auth/2fa/verify", json={"code": "123456"}, headers=pending)
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "SECOND_FACTOR_UNAVAILABLE"
+    assert "reset your second factor" in response.json()["error"]["message"]
