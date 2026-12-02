@@ -85,11 +85,12 @@ def test_a_key_without_sections_still_serves_questions_with_sections() -> None:
     assert verdict([q("3", section="Physics")], [line])[0:2] == ("MATCHED", line.id)
 
 
-def test_two_lines_that_agree_are_one_line_and_two_that_do_not_are_a_conflict() -> None:
+def test_two_lines_that_agree_are_one_line_and_two_that_do_not_are_ambiguous() -> None:
     same = [e("4", "B"), e("4", " b ")]
     assert verdict([q("4")], same)[0] == "MATCHED"
     pairing, entry, note = verdict([q("4")], [e("4", "B"), e("4", "C")])
-    assert pairing == "CONFLICT" and entry is not None and "do not agree" in (note or "")
+    assert (pairing, entry) == ("AMBIGUOUS", None)  # no line is picked
+    assert "do not agree" in (note or "")
 
 
 def test_a_key_that_disagrees_with_the_page_is_a_conflict_and_says_both() -> None:

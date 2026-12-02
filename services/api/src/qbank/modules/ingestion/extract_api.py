@@ -15,7 +15,7 @@ from qbank.core.auth import CurrentPrincipal, Principal
 from qbank.core.db import Database, get_database
 from qbank.core.etag import IfMatchHeader, etag
 from qbank.core.permissions import Action, require
-from qbank.modules.ingestion import candidates, pairing
+from qbank.modules.ingestion import candidates, keys, pairing
 from qbank.modules.ingestion.models import IngestCandidate, IngestRun
 from qbank.modules.ingestion.schemas import (
     CandidateDuplicateOut,
@@ -26,11 +26,15 @@ from qbank.modules.ingestion.schemas import (
     IngestRunsOut,
     IngestSettingsOut,
     KeyLineOut,
+    KeyUseOut,
+    KeyUseResult,
     RejectCandidate,
     SameAs,
     SaveIngestSettings,
     StartedRun,
     State,
+    UseKey,
+    UseKeysIn,
 )
 from qbank.modules.ingestion.service import may_see_all
 
@@ -313,6 +317,87 @@ def accept_candidate(
     with database.transaction(principal.tenant_context) as session:
         row = candidates.accept(session, principal, candidate_id, request_id=_rid(request))
         return _candidates(session, principal, [row])[0]
+
+
+@router.post(
+    "/candidates/{candidate_id}/use-key",
+    summary="Use the answer key's answer for this question (G-07)",
+    description=(
+        "Copies the matched key line's answer (and, with `include_solution`, its solution) into the"
+        " candidate, after the same checks as a typed answer. Only for a candidate whose match is"
+        " `MATCHED` or `CONFLICT` (then you choose the key over what the page printed), that is"
+        " still open, and whose key line you may see. A key that numbers the options 1 to 4 is read"
+        " as A to D. Send the `revision` as the ETag."
+    ),
+    responses={**_DENIED, **_NOT_FOUND, **_DECIDED},
+)
+def use_key(
+    candidate_id: UUID,
+    body: UseKey,
+    response: Response,
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+    if_match: Annotated[str | None, IfMatchHeader] = None,
+) -> CandidateOut:
+    require(principal, Action.USE_INGEST)
+    with database.transaction(principal.tenant_context) as session:
+        row = keys.use_key(
+            session,
+            principal,
+            candidate_id,
+            include_solution=body.include_solution,
+            if_match=if_match,
+        )
+        out = _candidates(session, principal, [row])[0]
+    response.headers["ETag"] = etag(out.revision)
+    return out
+
+
+@router.post(
+    "/files/{file_id}/use-keys",
+    summary="Use the key's answer wherever it is clear (G-07)",
+    description=(
+        "For the open questions of a document's newest reading: where the match is clear and the"
+        " page printed no answer, copy the key's answer in. **`dry_run` is true unless you send"
+        " false**, so the first call is a preview. Every question is listed, with the reason it was"
+        " left when it was (a conflict, an unclear match, an answer the page already printed)."
+    ),
+    responses={**_DENIED, **_NOT_FOUND},
+)
+def use_keys(
+    file_id: UUID,
+    body: UseKeysIn,
+    request: Request,
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+) -> KeyUseOut:
+    require(principal, Action.USE_INGEST)
+    with database.transaction(principal.tenant_context) as session:
+        outcomes = keys.use_all_clear(
+            session,
+            principal,
+            file_id,
+            dry_run=body.dry_run,
+            include_solution=body.include_solution,
+            request_id=_rid(request),
+        )
+        results = [
+            KeyUseResult(
+                candidate_id=o.candidate.id,
+                page_no=o.candidate.page_no,
+                printed_number=o.candidate.printed_number,
+                result=o.result,
+                reason=o.reason,
+            )
+            for o in outcomes
+        ]
+    return KeyUseOut(
+        dry_run=body.dry_run,
+        applied=sum(1 for r in results if r.result == "APPLIED"),
+        would_apply=sum(1 for r in results if r.result == "WOULD_APPLY"),
+        skipped=sum(1 for r in results if r.result == "SKIPPED"),
+        data=results,
+    )
 
 
 @router.post(

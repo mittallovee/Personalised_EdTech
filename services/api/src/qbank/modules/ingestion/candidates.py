@@ -237,6 +237,11 @@ def _open(row: IngestCandidate) -> None:
         raise Conflict("This candidate has already been decided.", code="INGEST_CANDIDATE_DECIDED")
 
 
+def open_or_refuse(row: IngestCandidate) -> None:
+    """Refuse (409) a candidate that has already been decided."""
+    _open(row)
+
+
 def update_content(
     session: Session,
     principal: Principal,
@@ -249,6 +254,20 @@ def update_content(
     row = get_candidate(session, principal, candidate_id)
     require_if_match(if_match, row.revision)
     _open(row)
+    set_content(session, principal, row, content, "EDITED")
+    return row
+
+
+def set_content(
+    session: Session,
+    principal: Principal,
+    row: IngestCandidate,
+    content: dict[str, Any],
+    action: str,
+    **detail: Any,
+) -> None:
+    """Store new content for an open candidate, check it as a person's save is checked, and record
+    what happened. The one place a candidate's content changes."""
     findings = [
         {"path": f.path, "code": f.code, "level": f.level.value, "message": f.message}
         for f in validate_content(content)
@@ -256,9 +275,8 @@ def update_content(
     row.content, row.findings = content, findings
     row.revision += 1
     row.updated_at = func.now()
-    _event(session, principal, row, "EDITED")
+    _event(session, principal, row, action, **detail)
     session.flush()
-    return row
 
 
 def accept(

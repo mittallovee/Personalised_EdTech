@@ -9,10 +9,9 @@ The verdicts (``Pairing``):
 
 - ``MATCHED``: exactly one key line has this question's number (and section), and it does not
   disagree with an answer the page itself printed;
-- ``CONFLICT``: two key lines with this number give different answers, or the key disagrees with the
-  answer the page printed;
-- ``AMBIGUOUS``: the number is printed twice among the paper's questions, so it is not known which
-  question the line belongs to;
+- ``CONFLICT``: the key disagrees with the answer the page itself printed (both are shown);
+- ``AMBIGUOUS``: it is not known which line or which question is meant: the number is printed twice
+  among the paper's questions, or the key has two lines for it that give different answers;
 - ``NONE``: no number was printed, or the key has no line for it.
 
 The number is the only join. A question number alone is never enough to join **files** (that is the
@@ -169,9 +168,10 @@ def match(questions: Sequence[Q], entries: Sequence[E]) -> dict[UUID, Verdict]:
         first = found[0]
         if len(distinct) > 1:
             out[question.id] = Verdict(
-                "CONFLICT",
-                first.id,
-                f"The key has {len(found)} lines for number {question.number} that do not agree.",
+                "AMBIGUOUS",
+                None,
+                f"The key has {len(found)} lines for number {question.number} that do not agree,"
+                " so it is not known which answer is meant.",
             )
             continue
         agrees = key_agrees(question, first)
@@ -185,7 +185,7 @@ def match(questions: Sequence[Q], entries: Sequence[E]) -> dict[UUID, Verdict]:
 # --- Reading and recording, for a group ---------------------------------------------------------
 
 
-def _latest_runs(session: Session, file_ids: Iterable[UUID]) -> dict[UUID, UUID]:
+def latest_runs(session: Session, file_ids: Iterable[UUID]) -> dict[UUID, UUID]:
     """The newest finished reading of each file: older readings of the same file are not counted
     (a file read again must not make every number appear twice)."""
     ids = list(file_ids)
@@ -254,7 +254,7 @@ def rematch(session: Session, group_ids: Iterable[UUID], loose_files: Iterable[U
                 select(IngestGroupFile.file_id).where(IngestGroupFile.group_id == group_id)
             )
         )
-        latest = _latest_runs(session, file_ids)
+        latest = latest_runs(session, file_ids)
         runs = list(latest.values())
         if not runs:
             continue
@@ -285,7 +285,7 @@ def rematch(session: Session, group_ids: Iterable[UUID], loose_files: Iterable[U
         lines = [E(e.id, e.number, e.section, e.answer_text, e.solution_text) for e in entries]
         _record(session, candidates, match(questions, lines))
     for file_id in set(loose_files):
-        run_ids = list(_latest_runs(session, [file_id]).values())
+        run_ids = list(latest_runs(session, [file_id]).values())
         if not run_ids:
             continue
         stray = list(
@@ -343,7 +343,7 @@ class Summary:
 def summary(session: Session, file_ids: Sequence[UUID]) -> Summary:
     """How the pairing stands over these files (the ones a person may see): counts, and the key
     lines no question was matched to, so nothing in a key is lost from sight."""
-    runs = list(_latest_runs(session, file_ids).values())
+    runs = list(latest_runs(session, file_ids).values())
     if not runs:
         return Summary(0, 0, 0, 0, 0, [])
     states = Counter(

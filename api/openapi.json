@@ -17842,6 +17842,245 @@
         }
       }
     },
+    "/api/v1/ingest/candidates/{candidate_id}/use-key": {
+      "post": {
+        "tags": [
+          "ingestion"
+        ],
+        "summary": "Use the answer key's answer for this question (G-07)",
+        "description": "Copies the matched key line's answer (and, with `include_solution`, its solution) into the candidate, after the same checks as a typed answer. Only for a candidate whose match is `MATCHED` or `CONFLICT` (then you choose the key over what the page printed), that is still open, and whose key line you may see. A key that numbers the options 1 to 4 is read as A to D. Send the `revision` as the ETag.",
+        "operationId": "use_key_api_v1_ingest_candidates__candidate_id__use_key_post",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "candidate_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Candidate Id"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The ETag from your last read, e.g. \"rev-3\". Required; a newer revision gives 412.",
+              "title": "If-Match"
+            },
+            "description": "The ETag from your last read, e.g. \"rev-3\". Required; a newer revision gives 412."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UseKey"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not do this (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such document or candidate of yours (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already decided (`INGEST_CANDIDATE_DECIDED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Out of date: reload and try again (`REVISION_STALE`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingest/files/{file_id}/use-keys": {
+      "post": {
+        "tags": [
+          "ingestion"
+        ],
+        "summary": "Use the key's answer wherever it is clear (G-07)",
+        "description": "For the open questions of a document's newest reading: where the match is clear and the page printed no answer, copy the key's answer in. **`dry_run` is true unless you send false**, so the first call is a preview. Every question is listed, with the reason it was left when it was (a conflict, an unclear match, an answer the page already printed).",
+        "operationId": "use_keys_api_v1_ingest_files__file_id__use_keys_post",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UseKeysIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyUseOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not do this (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such document or candidate of yours (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ingest/candidates/{candidate_id}/same-as": {
       "post": {
         "tags": [
@@ -22041,6 +22280,96 @@
           "confidence"
         ],
         "title": "KeyLineOut"
+      },
+      "KeyUseOut": {
+        "properties": {
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run"
+          },
+          "applied": {
+            "type": "integer",
+            "title": "Applied"
+          },
+          "would_apply": {
+            "type": "integer",
+            "title": "Would Apply"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/KeyUseResult"
+            },
+            "type": "array",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dry_run",
+          "applied",
+          "would_apply",
+          "skipped",
+          "data"
+        ],
+        "title": "KeyUseOut"
+      },
+      "KeyUseResult": {
+        "properties": {
+          "candidate_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Candidate Id"
+          },
+          "page_no": {
+            "type": "integer",
+            "title": "Page No"
+          },
+          "printed_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Printed Number"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "APPLIED",
+              "WOULD_APPLY",
+              "SKIPPED"
+            ],
+            "title": "Result"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why a question was left: `CONFLICT`, `AMBIGUOUS`, `NONE` (a person looks at these), `PAGE_HAS_ITS_OWN_ANSWER`, `KEY_NOT_VISIBLE`, `KEY_ANSWER_UNREADABLE`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "candidate_id",
+          "page_no",
+          "printed_number",
+          "result",
+          "reason"
+        ],
+        "title": "KeyUseResult"
       },
       "KeysOut": {
         "properties": {
@@ -26666,6 +26995,35 @@
           "state"
         ],
         "title": "UsageOut"
+      },
+      "UseKey": {
+        "properties": {
+          "include_solution": {
+            "type": "boolean",
+            "title": "Include Solution",
+            "description": "Also copy the key's solution into the question.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "UseKey"
+      },
+      "UseKeysIn": {
+        "properties": {
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "description": "True (the default) only says what would change. Send false to do it.",
+            "default": true
+          },
+          "include_solution": {
+            "type": "boolean",
+            "title": "Include Solution",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "UseKeysIn"
       },
       "ValidateIn": {
         "properties": {

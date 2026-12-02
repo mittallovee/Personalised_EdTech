@@ -2960,6 +2960,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ingest/candidates/{candidate_id}/use-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use the answer key's answer for this question (G-07)
+         * @description Copies the matched key line's answer (and, with `include_solution`, its solution) into the candidate, after the same checks as a typed answer. Only for a candidate whose match is `MATCHED` or `CONFLICT` (then you choose the key over what the page printed), that is still open, and whose key line you may see. A key that numbers the options 1 to 4 is read as A to D. Send the `revision` as the ETag.
+         */
+        post: operations["use_key_api_v1_ingest_candidates__candidate_id__use_key_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingest/files/{file_id}/use-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use the key's answer wherever it is clear (G-07)
+         * @description For the open questions of a document's newest reading: where the match is clear and the page printed no answer, copy the key's answer in. **`dry_run` is true unless you send false**, so the first call is a preview. Every question is listed, with the reason it was left when it was (a conflict, an unclear match, an answer the page already printed).
+         */
+        post: operations["use_keys_api_v1_ingest_files__file_id__use_keys_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ingest/candidates/{candidate_id}/same-as": {
         parameters: {
             query?: never;
@@ -4683,6 +4723,41 @@ export interface components {
              * @enum {string}
              */
             confidence: "HIGH" | "MEDIUM" | "LOW";
+        };
+        /** KeyUseOut */
+        KeyUseOut: {
+            /** Dry Run */
+            dry_run: boolean;
+            /** Applied */
+            applied: number;
+            /** Would Apply */
+            would_apply: number;
+            /** Skipped */
+            skipped: number;
+            /** Data */
+            data: components["schemas"]["KeyUseResult"][];
+        };
+        /** KeyUseResult */
+        KeyUseResult: {
+            /**
+             * Candidate Id
+             * Format: uuid
+             */
+            candidate_id: string;
+            /** Page No */
+            page_no: number;
+            /** Printed Number */
+            printed_number: string | null;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "APPLIED" | "WOULD_APPLY" | "SKIPPED";
+            /**
+             * Reason
+             * @description Why a question was left: `CONFLICT`, `AMBIGUOUS`, `NONE` (a person looks at these), `PAGE_HAS_ITS_OWN_ANSWER`, `KEY_NOT_VISIBLE`, `KEY_ANSWER_UNREADABLE`.
+             */
+            reason: string | null;
         };
         /** KeysOut */
         KeysOut: {
@@ -6739,6 +6814,29 @@ export interface components {
              * @enum {string}
              */
             state: "NO_LIMIT" | "OK" | "WARNING" | "REACHED" | "OFF";
+        };
+        /** UseKey */
+        UseKey: {
+            /**
+             * Include Solution
+             * @description Also copy the key's solution into the question.
+             * @default false
+             */
+            include_solution: boolean;
+        };
+        /** UseKeysIn */
+        UseKeysIn: {
+            /**
+             * Dry Run
+             * @description True (the default) only says what would change. Send false to do it.
+             * @default true
+             */
+            dry_run: boolean;
+            /**
+             * Include Solution
+             * @default false
+             */
+            include_solution: boolean;
         };
         /** ValidateIn */
         ValidateIn: {
@@ -18961,6 +19059,169 @@ export interface operations {
             };
             /** @description Out of date: reload and try again (`REVISION_STALE`) */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    use_key_api_v1_ingest_candidates__candidate_id__use_key_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The ETag from your last read, e.g. "rev-3". Required; a newer revision gives 412. */
+                "If-Match"?: string | null;
+            };
+            path: {
+                candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UseKey"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such document or candidate of yours (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Already decided (`INGEST_CANDIDATE_DECIDED`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Out of date: reload and try again (`REVISION_STALE`) */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    use_keys_api_v1_ingest_files__file_id__use_keys_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UseKeysIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyUseOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such document or candidate of yours (`NOT_FOUND`) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

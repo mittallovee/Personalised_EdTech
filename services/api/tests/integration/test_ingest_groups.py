@@ -46,8 +46,15 @@ def read_file(world: World, who: str, script: Any) -> str:
     return file_id
 
 
-def titled(title: str, *stems: str) -> Any:
-    return v2(*stems, paper_title=title)
+def titled(title: str, *stems: str, **changes: Any) -> Any:
+    return v2(*stems, paper_title=title, **changes)
+
+
+def unanswered(script: Any) -> Any:
+    """The same page, but the paper itself prints no answers (only the key has them)."""
+    for question in script.data["questions"]:
+        question["answer_text"] = None
+    return script
 
 
 def groups_of(world: World, who: str) -> list[dict[str, Any]]:
@@ -372,3 +379,144 @@ def test_faculty_do_not_see_key_lines_from_files_they_may_not_see(world: World) 
     # An admin sees everything.
     admin_view = candidates_by_number(world, paper, "owner")["1"]
     assert admin_view["key"]["solution_text"] == "Secret solution"
+
+
+# --- Using the key (M9 9h, T78) -----------------------------------------------------------------
+
+
+def use_key(world: World, candidate: dict[str, Any], who: str = "faculty", **body: Any) -> Any:
+    return world.client.post(
+        f"/api/v1/ingest/candidates/{candidate['id']}/use-key",
+        json=body,
+        headers={**world.headers(who), "If-Match": f'"rev-{candidate["revision"]}"'},
+    )
+
+
+def test_using_the_key_writes_its_answer_through_the_normal_checks(world: World) -> None:
+    paper, _ = paper_and_key(world)
+    two = candidates_by_number(world, paper)["2"]  # the page printed B, the key says C
+    assert two["pairing"] == "CONFLICT"
+    used = use_key(world, two, include_solution=False)
+    assert used.status_code == 200, used.text
+    now = used.json()
+    assert now["content"]["answer"] == {"option_id": "C"}  # the person chose the key over the page
+    assert now["revision"] == two["revision"] + 1
+    assert now["raw"]["answer_text"] == "B"  # what the model read is never changed
+    assert now["state"] == "NEW"  # nothing was accepted by this
+    with world.owner_db.transaction(TenantContext(is_platform=True)) as session:
+        events = list(
+            session.scalars(
+                text(
+                    "SELECT detail ->> 'key_answer' FROM ingest_candidate_events"
+                    " WHERE candidate_id = :c AND action = 'KEY_USED'"
+                ),
+                {"c": two["id"]},
+            )
+        )
+    assert events == ["C"]
+
+
+def test_the_solution_is_copied_only_when_asked(world: World) -> None:
+    paper, _ = paper_and_key(world)
+    one = candidates_by_number(world, paper)["1"]
+    plain = use_key(world, one).json()
+    assert "solution" not in plain["content"] or plain["content"]["solution"] != [
+        {"kind": "paragraph", "text": "Because."}
+    ]
+    with_solution = use_key(world, plain, include_solution=True).json()
+    assert with_solution["content"]["solution"] == [{"kind": "paragraph", "text": "Because."}]
+
+
+def test_a_stale_candidate_a_decided_one_and_an_unmatched_one_are_refused(world: World) -> None:
+    paper, _ = paper_and_key(world)
+    found = candidates_by_number(world, paper)
+    one = found["1"]
+    first = use_key(world, one)
+    assert first.status_code == 200
+    assert use_key(world, one).status_code == 412  # the same revision twice: stale
+    world.client.post(
+        f"/api/v1/ingest/candidates/{one['id']}/accept", headers=world.headers("faculty")
+    )
+    decided = world.client.get(
+        f"/api/v1/ingest/candidates/{one['id']}", headers=world.headers("faculty")
+    ).json()
+    assert use_key(world, decided).status_code == 409  # already decided
+    # A question the key has no line for has nothing to use.
+    world.provider.script.append(titled("Mock Test 7", "Q three", number_from=3))
+    world.extract(paper)
+    world.run_worker()
+    three = candidates_by_number(world, paper)["3"]
+    refused = use_key(world, three)
+    assert refused.status_code == 409
+    assert refused.json()["error"]["code"] == "INGEST_KEY_NOT_MATCHED"
+
+
+def test_a_key_answer_that_cannot_be_read_is_refused_not_guessed(world: World) -> None:
+    paper = read_file(world, "faculty", titled("Mock Test 7", "Q one"))
+    read_file(world, "faculty", key(("1", "see solution", None), paper_title="Mock Test 7 Key"))
+    one = candidates_by_number(world, paper)["1"]
+    refused = use_key(world, one)
+    assert refused.status_code == 422
+    assert refused.json()["error"]["code"] == "INGEST_KEY_ANSWER_UNREADABLE"
+    assert "see solution" in refused.json()["error"]["message"]
+
+
+def test_numbered_options_in_a_key_become_letters(world: World) -> None:
+    paper = read_file(world, "faculty", titled("Mock Test 7", "Q one"))
+    read_file(world, "faculty", key(("1", "3", None), paper_title="Mock Test 7 Key"))
+    one = candidates_by_number(world, paper)["1"]
+    assert one["pairing"] == "CONFLICT"  # the page printed B; the key's 3 is option C
+    assert use_key(world, one).json()["content"]["answer"] == {"option_id": "C"}
+
+
+def test_a_key_line_you_may_not_see_cannot_be_used_by_you(world: World) -> None:
+    paper = read_file(world, "faculty", titled("Mock Test 7", "Q one"))
+    read_file(world, "colleague", key(("1", "C", None), paper_title="Mock Test 7 Key"))
+    one = candidates_by_number(world, paper)["1"]
+    refused = use_key(world, one)
+    assert refused.status_code == 409
+    assert refused.json()["error"]["code"] == "INGEST_KEY_NOT_VISIBLE"
+    ok = use_key(world, candidates_by_number(world, paper, "owner")["1"], "owner")
+    assert ok.status_code == 200  # an admin may
+
+
+def test_use_all_that_are_clear_previews_first_and_lists_everything(world: World) -> None:
+    paper = read_file(world, "faculty", unanswered(titled("Mock Test 7", "Q one", "Q two")))
+    read_file(
+        world, "faculty", key(("1", "B", None), ("2", "C", None), paper_title="Mock Test 7 Key")
+    )
+    url = f"/api/v1/ingest/files/{paper}/use-keys"
+    preview = world.client.post(url, json={}, headers=world.headers("faculty"))
+    assert preview.status_code == 200, preview.text
+    shown = preview.json()
+    assert shown["dry_run"] is True
+    assert (shown["would_apply"], shown["applied"], shown["skipped"]) == (2, 0, 0)
+    assert "answer" not in candidates_by_number(world, paper)["1"]["content"]  # nothing changed
+    done = world.client.post(url, json={"dry_run": False}, headers=world.headers("faculty")).json()
+    assert (done["applied"], done["would_apply"], done["skipped"]) == (2, 0, 0)
+    found = candidates_by_number(world, paper)
+    assert found["1"]["content"]["answer"] == {"option_id": "B"}
+    assert found["2"]["content"]["answer"] == {"option_id": "C"}
+
+
+def test_use_all_leaves_the_questions_a_person_should_look_at(world: World) -> None:
+    paper, _ = paper_and_key(world)  # question 2 conflicts with the page's own answer
+    url = f"/api/v1/ingest/files/{paper}/use-keys"
+    result = world.client.post(
+        url, json={"dry_run": False}, headers=world.headers("faculty")
+    ).json()
+    by_number = {r["printed_number"]: r for r in result["data"]}
+    assert (by_number["1"]["result"], by_number["1"]["reason"]) == (
+        "SKIPPED",
+        "PAGE_HAS_ITS_OWN_ANSWER",
+    )
+    assert (by_number["2"]["result"], by_number["2"]["reason"]) == ("SKIPPED", "CONFLICT")
+    assert result["applied"] == 0  # a conflict is never settled in bulk
+    assert candidates_by_number(world, paper)["2"]["content"]["answer"] == {"option_id": "B"}
+
+
+def test_use_all_respects_who_may_see_the_file(world: World) -> None:
+    paper, _ = paper_and_key(world)
+    url = f"/api/v1/ingest/files/{paper}/use-keys"
+    assert world.client.post(url, json={}, headers=world.headers("colleague")).status_code == 404
+    assert world.client.post(url, json={}, headers=world.headers("stranger")).status_code == 404

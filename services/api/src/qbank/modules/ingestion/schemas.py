@@ -125,6 +125,39 @@ class KeyLineOut(BaseModel):
     confidence: Literal["HIGH", "MEDIUM", "LOW"]
 
 
+class UseKey(BaseModel):
+    include_solution: bool = Field(
+        default=False, description="Also copy the key's solution into the question."
+    )
+
+
+class UseKeysIn(BaseModel):
+    dry_run: bool = Field(
+        default=True,
+        description="True (the default) only says what would change. Send false to do it.",
+    )
+    include_solution: bool = False
+
+
+class KeyUseResult(BaseModel):
+    candidate_id: UUID
+    page_no: int
+    printed_number: str | None
+    result: Literal["APPLIED", "WOULD_APPLY", "SKIPPED"]
+    reason: str | None = Field(
+        description="Why a question was left: `CONFLICT`, `AMBIGUOUS`, `NONE` (a person looks at"
+        " these), `PAGE_HAS_ITS_OWN_ANSWER`, `KEY_NOT_VISIBLE`, `KEY_ANSWER_UNREADABLE`."
+    )
+
+
+class KeyUseOut(BaseModel):
+    dry_run: bool
+    applied: int
+    would_apply: int
+    skipped: int
+    data: list[KeyUseResult]
+
+
 class CandidatesOut(BaseModel):
     data: list[CandidateOut]
 

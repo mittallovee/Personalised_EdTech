@@ -211,6 +211,11 @@ def _blocks(text: str | None) -> list[dict[str, str]]:
     ]
 
 
+def text_blocks(text: str | None) -> list[dict[str, str]]:
+    """Paragraphs of plain text as question content blocks (for a solution read from a key)."""
+    return _blocks(text)
+
+
 def _letters(text: str) -> list[str]:
     found = re.findall(r"\b([A-D])\b", text.upper())
     return list(dict.fromkeys(found))
@@ -432,5 +437,6 @@ __all__ = [
     "answer_from_text",
     "read_page",
     "schema",
+    "text_blocks",
     "to_content",
 ]
