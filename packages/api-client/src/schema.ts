@@ -1809,6 +1809,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/equations/from-mathml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn a pasted MathML equation into LaTeX
+         * @description Anyone who may write questions. Stateless: nothing is saved. The result is a suggestion for the equation box; a person checks it. An equation with a part we do not convert is refused whole (`MATHML_NOT_SUPPORTED`), never guessed.
+         */
+        post: operations["from_mathml_api_v1_equations_from_mathml_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications": {
         parameters: {
             query?: never;
@@ -4781,6 +4801,11 @@ export interface components {
             /** Native Name */
             native_name: string;
         };
+        /** LatexOut */
+        LatexOut: {
+            /** Latex */
+            latex: string;
+        };
         /**
          * Level
          * @enum {string}
@@ -4846,6 +4871,11 @@ export interface components {
              * @description How many unread notifications were marked as read.
              */
             updated: number;
+        };
+        /** MathmlIn */
+        MathmlIn: {
+            /** Mathml */
+            mathml: string;
         };
         /** Me */
         Me: {
@@ -14625,6 +14655,66 @@ export interface operations {
             };
             /** @description `If-Match` is missing (`IF_MATCH_REQUIRED`) */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    from_mathml_api_v1_equations_from_mathml_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MathmlIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LatexOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not write questions (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not MathML, too long or too complicated (`MATHML_INVALID`), or it uses a part that is not converted yet (`MATHML_NOT_SUPPORTED`) */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

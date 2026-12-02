@@ -11124,6 +11124,84 @@
         }
       }
     },
+    "/api/v1/equations/from-mathml": {
+      "post": {
+        "tags": [
+          "questions"
+        ],
+        "summary": "Turn a pasted MathML equation into LaTeX",
+        "description": "Anyone who may write questions. Stateless: nothing is saved. The result is a suggestion for the equation box; a person checks it. An equation with a part we do not convert is refused whole (`MATHML_NOT_SUPPORTED`), never guessed.",
+        "operationId": "from_mathml_api_v1_equations_from_mathml_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MathmlIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LatexOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not write questions (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not MathML, too long or too complicated (`MATHML_INVALID`), or it uses a part that is not converted yet (`MATHML_NOT_SUPPORTED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ]
+      }
+    },
     "/api/v1/notifications": {
       "get": {
         "tags": [
@@ -22419,6 +22497,19 @@
         ],
         "title": "LanguageOut"
       },
+      "LatexOut": {
+        "properties": {
+          "latex": {
+            "type": "string",
+            "title": "Latex"
+          }
+        },
+        "type": "object",
+        "required": [
+          "latex"
+        ],
+        "title": "LatexOut"
+      },
       "Level": {
         "type": "string",
         "enum": [
@@ -22567,6 +22658,22 @@
           "updated"
         ],
         "title": "MarkedRead"
+      },
+      "MathmlIn": {
+        "properties": {
+          "mathml": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Mathml"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mathml"
+        ],
+        "title": "MathmlIn"
       },
       "Me": {
         "properties": {

@@ -776,6 +776,47 @@ test("an equation shows as it will look, and can be written in the visual editor
   ).toHaveCount(1);
 });
 
+test("an equation copied as MathML becomes LaTeX, and one with an unknown part is refused", async ({
+  browser,
+  baseURL,
+}) => {
+  const { context } = await signedInOwner(browser, baseURL!, `Questions ${unique()}`);
+  const page = await context.newPage();
+  await page.goto("/questions");
+  await page.getByRole("radio", { name: /Single correct/ }).check();
+  await page.getByRole("button", { name: "Start question" }).click();
+  const stem = page.getByRole("group", { name: "Question", exact: true });
+  const paragraph = page.getByLabel("Question, block 1: paragraph");
+  await expect(paragraph).toBeEnabled();
+  const math = (body: string) => `<math xmlns="http://www.w3.org/1998/Math/MathML">${body}</math>`;
+
+  // Into a paragraph: the LaTeX goes between \( and \) at the cursor.
+  await paragraph.fill("Find  now");
+  await paragraph.press("Home");
+  for (let i = 0; i < 5; i++) await paragraph.press("ArrowRight");
+  await stem.getByRole("button", { name: "Paste MathML into Question, block 1" }).click();
+  const box = page.getByLabel("Question, block 1: MathML to convert");
+  await box.fill(math("<mfrac><mi>a</mi><mn>2</mn></mfrac>"));
+  await expectNoSeriousA11yViolations(page);
+  await page.getByRole("button", { name: "Convert to LaTeX" }).click();
+  await expect(box).toHaveCount(0);
+  await expect(paragraph).toHaveValue(String.raw`Find \(\frac{a}{2}\) now`);
+
+  // Into a displayed equation; a part that is not converted is refused with a sentence.
+  await stem.getByRole("button", { name: "Add equation" }).click();
+  await stem.getByRole("button", { name: "Paste MathML into Question, block 2" }).click();
+  const second = page.getByLabel("Question, block 2: MathML to convert");
+  await second.fill(math("<mi>x</mi><mglyph/>"));
+  await page.getByRole("button", { name: "Convert to LaTeX" }).click();
+  await expect(page.locator("main").getByRole("alert")).toContainText("cannot convert yet");
+  await second.fill(math("<msqrt><mi>x</mi></msqrt><mo>=</mo><mn>2</mn>"));
+  await page.getByRole("button", { name: "Convert to LaTeX" }).click();
+  await expect(page.getByLabel("Question, block 2: equation")).toHaveValue(
+    String.raw`\sqrt{x} = 2`,
+  );
+  await expect(stem.locator(".qb-live-preview .katex-display")).toHaveCount(1);
+});
+
 test("an equation can be inserted into a paragraph at the cursor with the visual editor", async ({
   browser,
   baseURL,
