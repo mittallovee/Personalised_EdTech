@@ -148,7 +148,8 @@ def test_a_word_file_gives_text_pages_and_keeps_its_pictures(
     data = samples.docx(
         samples.paragraph("Q1")
         + samples.drawing("rId1")
-        + "<w:p><m:oMath><m:r><m:t>v=u+at</m:t></m:r></m:oMath></w:p>",
+        + "<w:p><m:oMath><m:r><m:t>v=u+at</m:t></m:r>"
+        + "<m:borderBox><m:e/></m:borderBox></m:oMath></w:p>",
         parts={"word/media/image1.png": samples.picture("PNG")},
         rels=samples.image_rels("media/image1.png"),
     )

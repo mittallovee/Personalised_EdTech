@@ -174,8 +174,21 @@ def test_a_table_is_kept_as_rows_of_text() -> None:
     assert read(samples.docx(table))[0].text == "L1\tR1"
 
 
-def test_an_equation_is_kept_as_text_and_the_page_is_flagged_for_a_person() -> None:
-    body = "<w:p><m:oMath><m:r><m:t>x=2</m:t></m:r></m:oMath></w:p>"
+def test_a_word_equation_becomes_latex_and_the_page_needs_no_flag() -> None:
+    body = (
+        "<w:p><w:r><w:t>Find </w:t></w:r>"
+        "<m:oMath><m:f><m:num><m:r><m:t>1</m:t></m:r></m:num>"
+        "<m:den><m:r><m:t>2</m:t></m:r></m:den></m:f></m:oMath>"
+        "<w:r><w:t> of it.</w:t></w:r></w:p>"
+    )
+    page = read(samples.docx(body))[0]
+    assert page.text == "Find \\(\\frac{1}{2}\\) of it." and page.warnings == []
+
+
+def test_an_equation_with_a_part_the_converter_does_not_know_is_kept_as_text_and_flagged() -> None:
+    body = (
+        "<w:p><m:oMath><m:r><m:t>x=2</m:t></m:r><m:borderBox><m:e/></m:borderBox></m:oMath></w:p>"
+    )
     page = read(samples.docx(body))[0]
     assert page.text == "x=2" and page.warnings == ["EQUATION_AS_TEXT"]
 
