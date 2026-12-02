@@ -39,6 +39,7 @@ from qbank.modules.ingestion.extract.schema import BadPage, read_page
 from qbank.modules.ingestion.models import (
     IngestCandidate,
     IngestFile,
+    IngestKeyEntry,
     IngestPage,
     IngestRun,
     IngestRunPage,
@@ -256,6 +257,7 @@ def _read_one(
         settle_call(session, call, outcome)
         error: str | None = None
         count = 0
+        seen: tuple[str | None, str | None] = (None, None)  # page kind and paper title
         data: dict[str, Any] | None = outcome.result.data if outcome.result is not None else None
         if data is None:
             error = f"AI_PROVIDER_{outcome.failure}"
@@ -282,16 +284,42 @@ def _read_one(
                             findings=candidate.findings,
                             confidence=candidate.confidence,
                             warnings=candidate.warnings,
+                            printed_number=candidate.printed_number,
+                            section=candidate.section,
+                        )
+                        .on_conflict_do_nothing(index_elements=["run_id", "page_no", "ordinal"])
+                    )
+                for entry in reading.entries:  # key and solution lines: evidence, never answers
+                    session.execute(
+                        insert(IngestKeyEntry)
+                        .values(
+                            id=new_id(),
+                            organization_id=organization_id,
+                            file_id=file_id,
+                            run_id=run_id,
+                            page_no=page.page_no,
+                            ordinal=entry.ordinal,
+                            number=entry.number,
+                            section=entry.section,
+                            answer_text=entry.answer_text,
+                            solution_text=entry.solution_text,
+                            confidence=entry.confidence,
                         )
                         .on_conflict_do_nothing(index_elements=["run_id", "page_no", "ordinal"])
                     )
                 count = len(reading.candidates)
-        _close_page(session, page_row_id, run_id, error, count)
+                seen = (reading.page_kind, reading.paper_title)
+        _close_page(session, page_row_id, run_id, error, count, seen)
     return None
 
 
 def _close_page(
-    session: Any, page_row_id: UUID, run_id: UUID, error: str | None, count: int
+    session: Any,
+    page_row_id: UUID,
+    run_id: UUID,
+    error: str | None,
+    count: int,
+    seen: tuple[str | None, str | None] = (None, None),
 ) -> None:
     session.execute(
         update(IngestRunPage)
@@ -300,6 +328,8 @@ def _close_page(
             state="FAILED" if error else "DONE",
             error_code=error,
             candidate_count=count,
+            page_kind=seen[0],
+            paper_title=seen[1],
             finished_at=func.now(),
         )
     )

@@ -87,6 +87,8 @@ class IngestRunPage(Base):
     state: Mapped[str] = mapped_column(String(8))
     ledger_id: Mapped[UUID]
     error_code: Mapped[str | None]
+    page_kind: Mapped[str | None]  # what the page was (migration 0052)
+    paper_title: Mapped[str | None]  # the title or code of the paper, if a header showed one
     candidate_count: Mapped[int] = mapped_column(default=0)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -107,6 +109,8 @@ class IngestCandidate(Base):
     findings: Mapped[list[dict[str, str]]] = mapped_column(JSONB, default=list)
     confidence: Mapped[str] = mapped_column(String(6))
     warnings: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    printed_number: Mapped[str | None]  # the number as the page prints it (migration 0052)
+    section: Mapped[str | None]
     state: Mapped[str] = mapped_column(String(10), default="NEW")
     question_id: Mapped[UUID | None]
     reject_reason: Mapped[str | None]
@@ -125,6 +129,25 @@ class IngestCandidateEvent(Base):
     actor_user_id: Mapped[UUID | None]
     action: Mapped[str]
     detail: Mapped[dict[str, object]] = mapped_column(JSONB, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class IngestKeyEntry(Base):
+    """One line of an answer-key or solutions page (migration 0052, M9 G-07). Evidence only."""
+
+    __tablename__ = "ingest_key_entries"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=new_id)
+    organization_id: Mapped[UUID]
+    file_id: Mapped[UUID]
+    run_id: Mapped[UUID]
+    page_no: Mapped[int]
+    ordinal: Mapped[int]
+    number: Mapped[str]
+    section: Mapped[str | None]
+    answer_text: Mapped[str | None]
+    solution_text: Mapped[str | None]
+    confidence: Mapped[str] = mapped_column(String(6))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

@@ -14,6 +14,10 @@ from typing import Any
 from qbank.modules.questions.public import QUESTION_TYPES, Finding, Level, validate_content
 
 MOST_QUESTIONS_PER_PAGE = 40
+MOST_KEY_ENTRIES_PER_PAGE = 200  # an answer key is dense: a page can list a whole paper
+PAGE_KINDS = ("QUESTIONS", "ANSWER_KEY", "SOLUTIONS", "MIXED", "OTHER")
+MOST_NUMBER = 12
+MOST_SECTION = 40
 MOST_TEXT = 6000
 OPTION_IDS = ("A", "B", "C", "D")
 TYPES = (
@@ -58,6 +62,8 @@ def schema() -> dict[str, Any]:
             "confidence",
             "handwritten",
             "notes",
+            "number",
+            "section",
         ],
         "properties": {
             "question_type": {"type": "string", "enum": list(TYPES)},
@@ -104,14 +110,42 @@ def schema() -> dict[str, Any]:
             "confidence": {"type": "string", "enum": ["HIGH", "MEDIUM", "LOW"]},
             "handwritten": {"type": "boolean"},
             "notes": {"type": ["string", "null"], "maxLength": 500},
+            "number": {"type": ["string", "null"], "maxLength": MOST_NUMBER},
+            "section": {"type": ["string", "null"], "maxLength": MOST_SECTION},
+        },
+    }
+    key_entry = {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["number", "section", "answer_text", "solution", "confidence"],
+        "properties": {
+            "number": {"type": "string", "maxLength": MOST_NUMBER},
+            "section": {"type": ["string", "null"], "maxLength": MOST_SECTION},
+            "answer_text": {"type": ["string", "null"], "maxLength": 200},
+            "solution": _OPT_TEXT,
+            "confidence": {"type": "string", "enum": ["HIGH", "MEDIUM", "LOW"]},
         },
     }
     return {
         "type": "object",
         "additionalProperties": False,
-        "required": ["questions", "unreadable", "no_questions"],
+        "required": [
+            "page_kind",
+            "paper_title",
+            "questions",
+            "key_entries",
+            "unreadable",
+            "no_questions",
+        ],
         "properties": {
+            "page_kind": {"type": "string", "enum": list(PAGE_KINDS)},
+            "paper_title": {"type": ["string", "null"], "maxLength": 200},
             "questions": {"type": "array", "maxItems": MOST_QUESTIONS_PER_PAGE, "items": question},
+            "key_entries": {
+                "type": "array",
+                "maxItems": MOST_KEY_ENTRIES_PER_PAGE,
+                "items": key_entry,
+            },
             "unreadable": {
                 "type": "array",
                 "maxItems": 20,
@@ -140,6 +174,21 @@ class Candidate:
     findings: list[dict[str, str]]
     confidence: str
     warnings: list[str] = field(default_factory=list)
+    printed_number: str | None = None  # as the page prints it ("12", "Q.12", "12."); text
+    section: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class KeyEntry:
+    """One line of an answer-key or solutions page, as read. Evidence only: never written into a
+    question; matching it to a candidate is a later, separate step (M9 9g)."""
+
+    ordinal: int
+    number: str
+    section: str | None
+    answer_text: str | None
+    solution_text: str | None
+    confidence: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -147,6 +196,9 @@ class PageReading:
     candidates: list[Candidate]
     unreadable: list[dict[str, Any]]
     no_questions: bool
+    page_kind: str = "QUESTIONS"
+    paper_title: str | None = None
+    entries: list[KeyEntry] = field(default_factory=list)
 
 
 def _blocks(text: str | None) -> list[dict[str, str]]:
@@ -249,6 +301,55 @@ def to_content(item: dict[str, Any], warnings: list[str]) -> dict[str, Any]:
     return content
 
 
+def _short(value: Any, most: int) -> str | None:
+    """A short label (a number, a section, a title) with its spaces tidied, cut to ``most``
+    characters; None when there is nothing."""
+    if not isinstance(value, str):
+        return None
+    cleaned = " ".join(value.split())[:most]
+    return cleaned or None
+
+
+def _entries(raw: Any, unreadable: list[dict[str, Any]]) -> list[KeyEntry]:
+    """The key and solution lines of a page. A line with no number cannot be matched to anything, so
+    it is not kept as an entry, but it is **not silently lost**: it is reported as unreadable."""
+    if raw is None:
+        return []
+    if not isinstance(raw, list) or len(raw) > MOST_KEY_ENTRIES_PER_PAGE:
+        raise BadPage("key_entries")
+    out: list[KeyEntry] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            raise BadPage("key_entry")
+        number = _short(item.get("number"), MOST_NUMBER)
+        answer = _short(item.get("answer_text"), 200)
+        solution = item.get("solution")
+        solution = (
+            solution.strip()[:MOST_TEXT] if isinstance(solution, str) and solution.strip() else None
+        )
+        if number is None:
+            if answer or solution:
+                unreadable.append(
+                    {
+                        "reason": "A line of the answer key or solutions had no question number.",
+                        "region": None,
+                    }
+                )
+            continue
+        confidence = item.get("confidence")
+        out.append(
+            KeyEntry(
+                ordinal=len(out) + 1,
+                number=number,
+                section=_short(item.get("section"), MOST_SECTION),
+                answer_text=answer,
+                solution_text=solution,
+                confidence=confidence if confidence in ("HIGH", "MEDIUM", "LOW") else "LOW",
+            )
+        )
+    return out
+
+
 def read_page(data: dict[str, Any]) -> PageReading:
     """The model's answer for one page as candidates. Raises ``BadPage`` for an answer that is not
     the shape asked for at all (the schema makes that rare); a single odd question is kept with its
@@ -281,16 +382,34 @@ def read_page(data: dict[str, Any]) -> PageReading:
                 findings=findings,
                 confidence=str(item.get("confidence", "LOW")),
                 warnings=warnings,
+                printed_number=_short(item.get("number"), MOST_NUMBER),
+                section=_short(item.get("section"), MOST_SECTION),
             )
         )
     unreadable = [u for u in data.get("unreadable") or [] if isinstance(u, dict)]
-    return PageReading(out, unreadable, bool(data.get("no_questions")))
+    entries = _entries(data.get("key_entries"), unreadable)
+    # Answers shaped like the first version of the format carry none of the new fields: a page
+    # that listed questions was a page of questions, any other was nothing we can say more about.
+    page_kind = data.get("page_kind")
+    if page_kind is None:
+        page_kind = "QUESTIONS" if out else "OTHER"
+    if page_kind not in PAGE_KINDS:
+        raise BadPage("page_kind")
+    return PageReading(
+        out,
+        unreadable,
+        bool(data.get("no_questions")),
+        page_kind=page_kind,
+        paper_title=_short(data.get("paper_title"), 200),
+        entries=entries,
+    )
 
 
 __all__ = [
     "BadPage",
     "Candidate",
     "Finding",
+    "KeyEntry",
     "PageReading",
     "read_page",
     "schema",
