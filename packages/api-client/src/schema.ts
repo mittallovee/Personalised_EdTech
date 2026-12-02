@@ -4346,7 +4346,7 @@ export interface components {
              * @description Decided from the file's first bytes, never from its name.
              * @enum {string}
              */
-            kind: "PDF" | "DOCX" | "JPEG" | "PNG" | "WEBP" | "HEIC";
+            kind: "PDF" | "DOCX" | "DOC" | "JPEG" | "PNG" | "WEBP" | "HEIC";
             /** Byte Size */
             byte_size: number;
             /**

@@ -21123,6 +21123,7 @@
             "enum": [
               "PDF",
               "DOCX",
+              "DOC",
               "JPEG",
               "PNG",
               "WEBP",

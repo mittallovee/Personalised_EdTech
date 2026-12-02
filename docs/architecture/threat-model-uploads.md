@@ -70,3 +70,25 @@ built yet; each has a test named in the design note (T56 to T62).
 
 The table above becomes the evidence table: each row gets the name of the test that proves its control, as the
 import threat model did. A control that cannot be tested is written as a residual risk, not claimed.
+
+## 6. Addendum for M9: legacy `.doc` converted by LibreOffice (K-17, [ADR-0028](./adr/0028-legacy-word-files-converted-in-the-sandbox.md))
+
+Added 2 Dec 2026 with M9 ([design note §7](./m9-design-note.md)). This is **the "option B" that section 4 point 3 warned about**: a large
+program that opens files made by strangers. The rows below are *planned controls*; each names its test (T79) and none is claimed until it passes.
+The new step is `.doc` bytes in the sandbox, LibreOffice (headless), a PDF out, then the existing PDF path (rows U1 to U9 still apply to that PDF).
+
+| # | Threat | How it would work | Control | Test | Residual |
+|---|---|---|---|---|---|
+| U19 | **LibreOffice exploit** | A crafted `.doc` runs code in the converter | The step runs only in the sandbox: no network, read-only filesystem apart from a small in-memory folder, no capabilities, non-root, own database login that reaches only the upload tables, memory and CPU caps, killed on time | sandbox compose test, T79 | Medium: a large program. Mitigated by the sandbox, kept small by running one conversion at a time, and by rebuilding the image for security fixes |
+| U20 | **Macros** | A `.doc` carries a VBA macro that runs when opened | Macros and auto-run are switched off in the conversion's own settings, and the profile is fresh every time, so nothing earlier can switch them on | T79 (a macro sample) | Low |
+| U21 | **External references** | A link or "remote template" makes the converter fetch `http://` or `file://` content (server-side request forgery, local file read) | Links and remote content are switched off; the sandbox has no network anyway, so a fetch fails; **no path from the file is ever opened** by our code | T79 (a link sample; the test also checks that no connection is attempted) | Low |
+| U22 | **Embedded objects (OLE)** | A spreadsheet or program embedded in the document is opened | Embedded objects are not activated (conversion only draws the page); anything it cannot draw becomes a gap in the page, which extraction already reports as unreadable | T79 | Low |
+| U23 | **Wrong kind under the same header** | An old Excel, PowerPoint or Outlook file (same eight bytes) is named `.doc` | `sniff` is provisional; the sandbox reads the compound file's directory (without LibreOffice) and only a file with a Word document stream goes on. The rest end as `INGEST_FILE_INVALID` before conversion | T79 (a renamed `.xls`) | Low |
+| U24 | **Bombs** | A tiny `.doc` expands to thousands of pages, a table with millions of cells, a giant page, an image of enormous size | The existing page cap (200), page size cap and picture caps apply to the PDF it produces; the conversion has its own time limit and a cap on the size of the PDF it may write; the process is killed at either | T79 (a huge-page and an endless-table sample) | Low |
+| U25 | **Hang or crash loop** | A file makes the converter loop or crash on every retry | One conversion at a time with a wall-clock kill; the retry limit (3) of every job; the file becomes `FAILED` with a plain reason and nothing partial is kept | T79 | Low |
+| U26 | **Leakage between files** | One conversion leaves a profile, a recent-files list or a temporary file that the next one reads | A fresh in-memory profile and scratch folder per run, removed after; the container filesystem is read-only otherwise | T79 | Low |
+| U27 | **Sandbox escape then data theft** | The converter is exploited and reaches other coachings | The sandbox's database login can read only the upload tables of one file's coaching per row-level security rules (ADR-0024); the worker holds no AI keys and no secrets; the original is read-only evidence | existing T57, T59 | Medium (as U1) |
+
+**What this asks of you:** accept the residual risk of U19 and U27 (a very large program in a sandbox), or choose M9-D1 option (c) (refuse `.doc`). The
+flag `ingest_legacy_doc` stays off until 9b has measured memory and time on the real server and the T79 tests pass.
+

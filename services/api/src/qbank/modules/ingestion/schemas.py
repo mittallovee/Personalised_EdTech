@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from qbank.core.pagination import PageInfo
 
-Kind = Literal["PDF", "DOCX", "JPEG", "PNG", "WEBP", "HEIC"]
+Kind = Literal["PDF", "DOCX", "DOC", "JPEG", "PNG", "WEBP", "HEIC"]
 State = Literal[
     "UPLOADED", "RENDERING", "READY", "EXTRACTING", "DONE", "PARTIAL", "FAILED", "CANCELLED"
 ]

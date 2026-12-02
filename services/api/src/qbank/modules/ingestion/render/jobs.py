@@ -99,6 +99,10 @@ def _pages(
         return pdf.render_pages(document, skip=skip, deadline=deadline)
     if row.kind == "DOCX":
         return docx.read_pages(docx.open_docx(data), skip=skip)
+    if row.kind == "DOC":
+        # The conversion step comes in M9 9b (ADR-0028). Until then a stored .doc (only possible
+        # with the flag on) fails with a plain reason instead of being guessed at.
+        raise RenderError("DOC_CONVERSION_UNAVAILABLE")
     one = [] if 1 in skip else [pdf.RenderedPage(1, image=images.from_bytes(data))]
     return one
 

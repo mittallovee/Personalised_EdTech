@@ -1,12 +1,12 @@
 # M9 Design Note: Ingestion at scale
 
-> Status: **Draft for the owner's approval, 2026-12-02. Nothing is built.** Second milestone of Phase 2
+> Status: **Approved by the owner on 2026-12-02 with all recommendations (M9-D1 to M9-D7). 9a built; the rest not yet.** Second milestone of Phase 2
 > ([Phase 2 plan](./phase-2-plan.md), D1 to D10 accepted 2026-12-01; **D5 there says G-08 is decided after the real cost per page is
 > measured**). Starts after M8 is merged.
 > Requirements: **G-07** (answer-key and solution files paired to the paper), **G-02** (legacy `.DOC`, converted in the sandbox),
 > **D-06** (MathML paste and import), **G-05** (handwriting: measure and tune), **G-08** (adaptive layout patterns: **conditional**, §3 M9-D6)
-> · ADRs 0007, 0009, 0016, 0020, 0023, **0024** (sandbox) · **new ADR-0028 (to be written in 9a): legacy Word and equation conversion in the sandbox**
-> (the Phase 2 plan called it 0026; 0027 is taken by the second factor, and the numbers only need to be unique)
+> · ADRs 0007, 0009, 0016, 0020, 0023, **0024** (sandbox) · **new ADR-0028 (written in 9a): legacy `.doc` conversion in the sandbox**; the equation converter is decided in 9c and recorded as **ADR-0029**
+> (the Phase 2 plan listed one ADR as 0026; 0027 is taken by the second factor, so these are 0028 and 0029)
 > Not in M9: original deletion and the storage dashboard (G-10, M13), semantic duplicates (F-04, M11), AI diagrams (H-12, M12), a second
 > extraction engine, anything for students.
 >
@@ -40,7 +40,7 @@ cope with all of that and **tells you honestly how well it does**: more of the w
 |---|---|---|---|
 | **M9-D1** | **`.doc` approach.** (a) LibreOffice turns it into a PDF in the sandbox, the vision model reads the pages; (b) a text-only converter (loses tables, equations, pictures); (c) refuse `.doc` and ask for `.docx` | **(a)** | Faculty have many old `.doc` papers; (a) keeps layout and equations. The cost is a big program that reads hostile files (§7) |
 | **M9-D2** | **Sandbox size.** LibreOffice needs more memory and image space than the 1 GB / 1 CPU sandbox and the small server comfortably give | Keep **1 GB** for rendering PDFs and pictures; run LibreOffice only through a **separate, even more limited** step (own time limit, 1.5 GB, one at a time). **Measure on the real server first (9b)**; if it does not fit, move the server to `t4g.medium` (about US$8 to 12 more a month with the night stop, my estimate) | The AWS box has 2 GB for everything. I will not guess |
-| **M9-D3** | **Equations: which converter?** (a) our own small converter, Word's OMML to LaTeX through the standard MathML in between (b) a conversion program such as Pandoc (c) LibreOffice's own rendering to PDF and reading the picture | **A short evaluation first (9c) on 30 equations from your papers; I pick the best that scores well and write it up in ADR-0028.** Default if none is good enough: (c) for `.doc`, and for `.docx` keep today's flagged picture | The requirement says "conversion needs evaluation"; I will not pick on a hunch |
+| **M9-D3** | **Equations: which converter?** (a) our own small converter, Word's OMML to LaTeX through the standard MathML in between (b) a conversion program such as Pandoc (c) LibreOffice's own rendering to PDF and reading the picture | **A short evaluation first (9c) on 30 equations from your papers; I pick the best that scores well and write it up in ADR-0029.** Default if none is good enough: (c) for `.doc`, and for `.docx` keep today's flagged picture | The requirement says "conversion needs evaluation"; I will not pick on a hunch |
 | **M9-D4** | **What a key's answer does.** (a) Only a **suggestion** next to the page's own printed answer, copied in by a click; (b) filled in automatically when the key is clear | **(a).** "Use all that agree" is one button with a preview | Human QC stays authoritative (H-15); a mis-matched key must never silently become the answer |
 | **M9-D5** | **How files are grouped.** (a) AI proposes a group from each file's title, header and what it contains, a person can fix it; (b) the person always groups by hand | **(a), and the person can always fix it** (the spec says pairing is not a prerequisite for processing) | Saves the most work; a wrong group is visible and cheap to fix |
 | **M9-D6** | **G-08 adaptive layouts: build or not.** Phase 2 D5: decide after the real cost per page is measured | **The M9 plan ends with a measurement (9j) and a go/no-go on this page; G-08 is not in the 9a to 9k list.** Rule of thumb I propose: build it only if **page reading is more than about a third of a coaching's AI spend** *and* the measured cost per page is **at least about 3 times** that of the cheapest model that scores as well. Otherwise a cheaper model or Economy mode for known layouts is a better first step | Avoids building a cache for a cost nobody has seen |
@@ -113,7 +113,7 @@ Pairing never edits an upload, a page picture or what the model read: it only ad
 
 LibreOffice is a large program that opens files made by strangers, so this is the highest-risk part of M9 and is **not** done until:
 
-1. **ADR-0028** is written and the [uploads threat model](./threat-model-uploads.md) has a section for it (macros, external links, embedded OLE objects,
+1. **ADR-0028** is written (done in 9a) and the [uploads threat model](./threat-model-uploads.md) has a section for it (macros, external links, embedded OLE objects,
    `file://` and `http://` references, decompression bombs, a document that never finishes).
 2. The conversion step runs with: no network (already true), a read-only filesystem except a small in-memory scratch folder, all capabilities dropped,
    a CPU and memory cap, a wall-clock kill, **headless with macros and links switched off**, and a fresh user profile per run.
@@ -165,9 +165,9 @@ are updated with the measured memory.
 
 | PR | What | Tests |
 |---|---|---|
-| 9a | ADR-0028; threat-model section; `.doc` sniff (header only); `ingest_files.kind DOC` | T79 (part) |
+| 9a ✅ | ADR-0028; threat-model section (§6 of the uploads threat model, U19 to U27); `.doc` sniff (header only) behind the flag `ingest_legacy_doc`; `ingest_files.kind DOC` (migration 0051) | T79 (part) |
 | 9b | LibreOffice in the sandbox image, the conversion step with its limits, measured on the server; `.doc` to PDF to pages | T79 |
-| 9c | Equation evaluation: 30 samples, the three converters, a short written result; choose in ADR-0028 | evaluation notes |
+| 9c | Equation evaluation: 30 samples, the three converters, a short written result; choose in ADR-0029 | evaluation notes |
 | 9d | MathML paste endpoint and the OMML path in the sandbox (whichever 9c chose); web "Paste MathML" | T80 |
 | 9e | Extraction prompt and schema **v2** (page kind, printed number, title, key entries) with the golden-set before/after | T75, T81 (part) |
 | 9f | Groups: tables, roles, AI proposal, the routes to read and correct them | T77 |

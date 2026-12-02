@@ -55,6 +55,8 @@ const ERRORS: Record<string, string> = {
   UNREADABLE_PICTURE: "The picture could not be read.",
   PICTURE_TOO_LARGE: "The picture is too large to read.",
   NOT_A_WORD_FILE: "This is not a Word (.docx) document.",
+  DOC_CONVERSION_UNAVAILABLE:
+    "Old Word files (.doc) cannot be read yet. Save it as .docx or PDF and upload that.",
   DOCUMENT_TOO_LARGE: "The document is too large or too complicated to read.",
   PASSWORD_PROTECTED:
     "The document is password protected. Remove the password and upload it again.",

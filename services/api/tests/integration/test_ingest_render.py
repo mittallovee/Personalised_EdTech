@@ -369,3 +369,28 @@ def test_a_worker_with_no_filter_cannot_be_made_to_render_in_the_api_process(
     sent = send(client, team["faculty"], samples.pdf())
     assert pages_of(client, team["faculty"], sent["id"]) == []
     assert file_of(client, team["faculty"], sent["id"])["state"] == "UPLOADED"
+
+
+def test_an_old_word_file_fails_plainly_until_the_conversion_step_exists(
+    migrated_database: MigratedDatabase,
+    storage_dir: Path,
+    team: dict[str, Member],
+    ingest_db: Database,
+) -> None:
+    """With the flag on (9a only) a .doc is stored; the sandbox says it cannot read it yet."""
+    settings = Settings(
+        app_env=AppEnv.TEST,
+        database_url=migrated_database.app_url,
+        session_cookie_secure=False,
+        storage_dir=storage_dir,
+        feature_flags="ingest_legacy_doc",
+    )
+    with TestClient(create_app(settings)) as on:
+        old = send(on, team["faculty"], b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"x" * 64)
+        good = send(on, team["faculty"], samples.pdf())
+        assert run_sandbox(ingest_db, storage_dir) == 2
+        failed = file_of(on, team["faculty"], old["id"])
+        assert (failed["kind"], failed["state"]) == ("DOC", "FAILED")
+        assert failed["error_code"] == "DOC_CONVERSION_UNAVAILABLE"
+        assert pages_of(on, team["faculty"], old["id"]) == []
+        assert file_of(on, team["faculty"], good["id"])["state"] == "READY"
