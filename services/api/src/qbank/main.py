@@ -33,6 +33,7 @@ from qbank.modules.identity.api import router as identity_router
 from qbank.modules.identity.authenticator import SessionCookieAuthenticator
 from qbank.modules.identity.google import GoogleOidc
 from qbank.modules.identity.google_api import router as google_router
+from qbank.modules.identity.second_factor_api import router as second_factor_router
 from qbank.modules.ingestion.api import router as ingestion_router
 from qbank.modules.ingestion.extract_api import router as ingestion_extract_router
 from qbank.modules.ingestion.golden_api import router as ingestion_golden_router
@@ -126,6 +127,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(identity_router)
     app.include_router(google_router)
+    app.include_router(second_factor_router)
     app.include_router(audit_router)
     app.include_router(organizations_router)
     app.include_router(members_router)

@@ -10,6 +10,8 @@ import {
   type Page,
 } from "@playwright/test";
 
+import { passSecondFactor } from "./second-factor";
+
 /** The platform admin the tests sign in as (created with `qbank create-platform-admin`). */
 export const admin = {
   email: process.env.E2E_ADMIN_EMAIL ?? "owner@example.com",
@@ -37,6 +39,7 @@ export async function createCoaching(
   });
   if (!login.ok()) throw new Error(`admin sign-in failed: HTTP ${login.status()}`);
   const { csrf_token: csrf } = (await login.json()) as { csrf_token: string };
+  await passSecondFactor(request, baseURL, csrf);
 
   const ownerName = "Priya Sharma";
   const created = await request.post("/api/v1/platform/organizations", {
@@ -138,6 +141,8 @@ export async function platformAdminContext(
     data: admin,
   });
   if (!login.ok()) throw new Error(`admin sign-in failed: HTTP ${login.status()}`);
+  const { csrf_token: csrf } = (await login.json()) as { csrf_token: string };
+  await passSecondFactor(context.request, baseURL, csrf);
   return context;
 }
 

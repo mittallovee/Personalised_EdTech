@@ -881,6 +881,483 @@
         }
       }
     },
+    "/api/v1/auth/2fa": {
+      "get": {
+        "tags": [
+          "identity"
+        ],
+        "summary": "Where this platform admin stands with the second factor",
+        "description": "Usable while the second factor is still pending: it is how a platform admin finishes signing in.",
+        "operationId": "get_status_api_v1_auth_2fa_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondFactorStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a platform admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/2fa/enrol": {
+      "post": {
+        "tags": [
+          "identity"
+        ],
+        "summary": "Start setting up an authenticator app",
+        "description": "Usable while the second factor is still pending: it is how a platform admin finishes signing in. Makes a new secret (calling it again before the first code is confirmed starts over) and returns it as text and as a QR code. Nothing is switched on until `/confirm` receives a right code.",
+        "operationId": "enrol_api_v1_auth_2fa_enrol_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrolmentStart"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a platform admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already set up (`SECOND_FACTOR_ALREADY_ENROLLED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no master key (`SECOND_FACTOR_UNAVAILABLE`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/2fa/confirm": {
+      "post": {
+        "tags": [
+          "identity"
+        ],
+        "summary": "Switch the second factor on with the first code",
+        "description": "Usable while the second factor is still pending: it is how a platform admin finishes signing in. A right code switches it on, marks this session verified and returns the 10 recovery codes, **this one time only**. Wrong codes are counted; five in a row lock the check for 15 minutes.",
+        "operationId": "confirm_api_v1_auth_2fa_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEnrolmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodes"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a platform admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nothing to confirm (`SECOND_FACTOR_NOT_STARTED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The code is wrong (`SECOND_FACTOR_CODE_INVALID`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many wrong codes; see the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no master key (`SECOND_FACTOR_UNAVAILABLE`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/2fa/verify": {
+      "post": {
+        "tags": [
+          "identity"
+        ],
+        "summary": "Finish signing in with a code or a recovery code",
+        "description": "Usable while the second factor is still pending: it is how a platform admin finishes signing in. Send `code` (the 6 digits) or `recovery_code` (each works once, also while the 6-digit check is locked). Five wrong 6-digit codes in a row lock that check for 15 minutes.",
+        "operationId": "verify_api_v1_auth_2fa_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a platform admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not set up yet, or already verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The code is wrong (`SECOND_FACTOR_CODE_INVALID`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many wrong codes; see the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no master key (`SECOND_FACTOR_UNAVAILABLE`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/2fa/recovery-codes": {
+      "post": {
+        "tags": [
+          "identity"
+        ],
+        "summary": "Make a new set of recovery codes",
+        "description": "Replaces all the old codes, used or not, with 10 new ones, shown **this one time only**. Needs a session that has passed the second factor.",
+        "operationId": "new_recovery_codes_api_v1_auth_2fa_recovery_codes_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodes"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a platform admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not set up (`SECOND_FACTOR_NOT_ENROLLED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ]
+      }
+    },
     "/api/v1/audit-events": {
       "get": {
         "tags": [
@@ -19052,6 +19529,22 @@
         ],
         "title": "ConceptPage"
       },
+      "ConfirmEnrolmentRequest": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Code",
+            "description": "The first 6-digit code."
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "ConfirmEnrolmentRequest"
+      },
       "CreateConcept": {
         "properties": {
           "subject_id": {
@@ -19594,6 +20087,32 @@
           "content"
         ],
         "title": "EditCandidate"
+      },
+      "EnrolmentStart": {
+        "properties": {
+          "secret": {
+            "type": "string",
+            "title": "Secret",
+            "description": "The secret as text, for typing into an authenticator app."
+          },
+          "otpauth_uri": {
+            "type": "string",
+            "title": "Otpauth Uri",
+            "description": "What the QR code carries."
+          },
+          "qr_png_base64": {
+            "type": "string",
+            "title": "Qr Png Base64",
+            "description": "The QR code as a PNG picture, base64."
+          }
+        },
+        "type": "object",
+        "required": [
+          "secret",
+          "otpauth_uri",
+          "qr_png_base64"
+        ],
+        "title": "EnrolmentStart"
       },
       "ErrorField": {
         "properties": {
@@ -21050,6 +21569,16 @@
             "type": "boolean",
             "title": "Is Platform Admin"
           },
+          "second_factor": {
+            "type": "string",
+            "enum": [
+              "NOT_REQUIRED",
+              "PENDING",
+              "VERIFIED"
+            ],
+            "title": "Second Factor",
+            "description": "Platform admins must pass a second factor each time they sign in (B-12). `PENDING`: signed in with the password only, so every endpoint except `/auth/2fa/*`, `/me` and sign-out answers `SECOND_FACTOR_REQUIRED`."
+          },
           "organization": {
             "anyOf": [
               {
@@ -21090,6 +21619,7 @@
           "id",
           "display_name",
           "is_platform_admin",
+          "second_factor",
           "organization",
           "acting_organization_id"
         ],
@@ -23217,6 +23747,23 @@
         ],
         "title": "ReadyStatus"
       },
+      "RecoveryCodes": {
+        "properties": {
+          "recovery_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recovery Codes",
+            "description": "Shown this one time only. Each works once, in place of a 6-digit code."
+          }
+        },
+        "type": "object",
+        "required": [
+          "recovery_codes"
+        ],
+        "title": "RecoveryCodes"
+      },
       "RedeemLinkRequest": {
         "properties": {
           "token": {
@@ -24122,6 +24669,46 @@
         ],
         "title": "Scope",
         "description": "Whose prompt it is: the platform's, one coaching's, or one person's (prompt spec §4)."
+      },
+      "SecondFactorStatus": {
+        "properties": {
+          "enrolled": {
+            "type": "boolean",
+            "title": "Enrolled",
+            "description": "An authenticator app has been set up and confirmed."
+          },
+          "session_verified": {
+            "type": "boolean",
+            "title": "Session Verified",
+            "description": "This session has passed the second factor."
+          },
+          "recovery_remaining": {
+            "type": "integer",
+            "title": "Recovery Remaining",
+            "description": "Recovery codes not used yet."
+          },
+          "locked_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Until",
+            "description": "Set while too many wrong codes were entered; codes are refused until then."
+          }
+        },
+        "type": "object",
+        "required": [
+          "enrolled",
+          "session_verified",
+          "recovery_remaining",
+          "locked_until"
+        ],
+        "title": "SecondFactorStatus"
       },
       "SegmentKind": {
         "type": "string",
@@ -25112,6 +25699,52 @@
           "problems"
         ],
         "title": "ValidateOut"
+      },
+      "VerifyRequest": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code",
+            "description": "The 6-digit code."
+          },
+          "recovery_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery Code",
+            "description": "A recovery code, instead of a 6-digit code."
+          }
+        },
+        "type": "object",
+        "title": "VerifyRequest"
+      },
+      "VerifyResponse": {
+        "properties": {
+          "recovery_remaining": {
+            "type": "integer",
+            "title": "Recovery Remaining",
+            "description": "Recovery codes left after this sign-in."
+          }
+        },
+        "type": "object",
+        "required": [
+          "recovery_remaining"
+        ],
+        "title": "VerifyResponse"
       },
       "VersionOut": {
         "properties": {

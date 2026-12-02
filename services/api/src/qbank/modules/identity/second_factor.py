@@ -9,9 +9,11 @@ Nothing here raises for a wrong code. A wrong code must be counted and **committ
 caller answers with an error (the same lesson as the password lockout), so the functions return a
 result and the route decides what to say.
 
-The routes, the sign-in gate and the web screens are 8b and 8c; this file has no caller yet.
+The routes are in ``second_factor_api.py``; the sign-in gate is in ``core.auth`` (ADR-0027).
 """
 
+import base64
+import io
 import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -19,11 +21,15 @@ from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
+import segno
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from qbank.core.db import Database
 from qbank.core.secretbox import Keyring, Sealed
 from qbank.core.security import hash_token
+from qbank.core.tenancy import TenantContext
+from qbank.modules.audit.public import record_event
 from qbank.modules.identity import totp
 
 MAX_FAILURES = 5  # wrong codes in a row before the check locks
@@ -158,7 +164,7 @@ def _open_secret(session: Session, keyring: Keyring | None, user_id: UUID) -> tu
     return secret, row
 
 
-def _register_failure(session: Session, user_id: UUID) -> None:
+def register_failure(session: Session, user_id: UUID) -> None:
     session.execute(
         text("SELECT auth_second_factor_register_failure(:user_id, :max, :lock_for)"),
         {"user_id": user_id, "max": MAX_FAILURES, "lock_for": f"{LOCK_MINUTES} minutes"},
@@ -186,7 +192,7 @@ def confirm_enrolment(
         return Check.LOCKED, []
     step = totp.matching_step(secret, code, now=_clock(now))
     if step is None:
-        _register_failure(session, user_id)
+        register_failure(session, user_id)
         return Check.WRONG, []
     codes = new_recovery_codes()
     hashes = [hash_recovery_code(c) for c in codes]
@@ -225,7 +231,7 @@ def verify_code(
         after_step=row.last_used_step,
     )
     if step is None:
-        _register_failure(session, user_id)
+        register_failure(session, user_id)
         return Check.WRONG
     accepted = session.execute(
         text("SELECT auth_second_factor_accept(:user_id, :session_id, :step)"),
@@ -260,3 +266,89 @@ def replace_recovery_codes(session: Session, user_id: UUID) -> list[str] | None:
 
 def _clock(now: float | None) -> float:
     return _now().timestamp() if now is None else now
+
+
+# --- The QR picture and the operator's reset ---------------------------------------------------
+
+
+def qr_png_base64(uri: str) -> str:
+    """The enrolment link as a QR code picture (PNG, base64), drawn here in pure Python.
+
+    A picture, never markup, so nothing in it can run in the browser."""
+    buffer = io.BytesIO()
+    segno.make(uri, error="m").save(buffer, kind="png", scale=5, border=3)
+    return base64.b64encode(buffer.getvalue()).decode()
+
+
+def reset(owner_database: Database, email: str) -> bool:
+    """Remove a platform admin's second factor and recovery codes and end all their sessions.
+
+    The operator's way back when the phone and the recovery codes are both lost (ADR-0027). Run as
+    the table owner by ``qbank reset-platform-2fa``; the person must enrol again at next sign-in.
+    False when no platform admin has this email."""
+    with owner_database.transaction(TenantContext(is_platform=True)) as session:
+        user_id = session.scalar(
+            text(
+                "SELECT e.user_id FROM account_emails e JOIN platform_roles r"
+                " ON r.user_id = e.user_id WHERE e.email = :email"
+            ),
+            {"email": email.strip().lower()},
+        )
+        if user_id is None:
+            return False
+        session.execute(text("DELETE FROM user_recovery_codes WHERE user_id = :u"), {"u": user_id})
+        session.execute(text("DELETE FROM user_second_factors WHERE user_id = :u"), {"u": user_id})
+        session.execute(
+            text(
+                "UPDATE sessions SET revoked_at = now() WHERE user_id = :u AND revoked_at IS NULL"
+            ),
+            {"u": user_id},
+        )
+        record_event(
+            session,
+            action="PLATFORM_2FA_RESET",
+            entity_type="user",
+            entity_id=user_id,
+            organization_id=None,
+            actor_user_id=None,
+            actor_is_platform=True,
+        )
+    return True
+
+
+def reseal_all(
+    session: Session, keyring: Keyring, *, user_id: UUID | None = None
+) -> tuple[int, int]:
+    """Seal every stored secret again under the current master key (key rotation, ADR-0023).
+
+    Run by ``qbank rotate-ai-keys`` as the table owner, together with the AI keys. Returns
+    (resealed, already current). Raises ``KeyUnreadable`` if a secret does not open, and then the
+    caller must change nothing. ``user_id`` limits it to one person's secret (a repair, or a test
+    sharing a database with secrets sealed under other keys).
+    """
+    resealed = current = 0
+    rows = session.execute(
+        text(
+            "SELECT user_id, ciphertext, nonce, key_id FROM user_second_factors"
+            " WHERE (CAST(:only AS uuid) IS NULL OR user_id = CAST(:only AS uuid))"
+        ),
+        {"only": user_id},
+    ).all()
+    for row in rows:
+        if row.key_id == keyring.current_id:
+            current += 1
+            continue
+        context = _context(row.user_id)
+        secret = keyring.open(
+            Sealed(bytes(row.ciphertext), bytes(row.nonce), row.key_id), context=context
+        )
+        box = keyring.seal(secret, context=context)
+        session.execute(
+            text(
+                "UPDATE user_second_factors SET ciphertext = :c, nonce = :n, key_id = :k,"
+                " updated_at = now() WHERE user_id = :u"
+            ),
+            {"c": box.ciphertext, "n": box.nonce, "k": box.key_id, "u": row.user_id},
+        )
+        resealed += 1
+    return resealed, current

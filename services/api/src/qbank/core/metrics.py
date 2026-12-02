@@ -43,6 +43,11 @@ LOGIN_ATTEMPTS = Counter(
     "Sign-in attempts by method (password, google, link) and outcome; reason says why one failed.",
     ["method", "outcome", "reason"],
 )
+SECOND_FACTOR_CHECKS = Counter(
+    "qbank_second_factor_checks_total",
+    "Platform-admin second-factor checks by kind (enrol, code, recovery) and outcome.",
+    ["kind", "outcome"],
+)
 RATE_LIMITED = Counter(
     "qbank_rate_limited_total", "Requests refused by a rate limit, by limit.", ["scope"]
 )

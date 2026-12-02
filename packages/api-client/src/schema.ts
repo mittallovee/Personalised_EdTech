@@ -243,6 +243,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/2fa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where this platform admin stands with the second factor
+         * @description Usable while the second factor is still pending: it is how a platform admin finishes signing in.
+         */
+        get: operations["get_status_api_v1_auth_2fa_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/2fa/enrol": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start setting up an authenticator app
+         * @description Usable while the second factor is still pending: it is how a platform admin finishes signing in. Makes a new secret (calling it again before the first code is confirmed starts over) and returns it as text and as a QR code. Nothing is switched on until `/confirm` receives a right code.
+         */
+        post: operations["enrol_api_v1_auth_2fa_enrol_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/2fa/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Switch the second factor on with the first code
+         * @description Usable while the second factor is still pending: it is how a platform admin finishes signing in. A right code switches it on, marks this session verified and returns the 10 recovery codes, **this one time only**. Wrong codes are counted; five in a row lock the check for 15 minutes.
+         */
+        post: operations["confirm_api_v1_auth_2fa_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/2fa/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish signing in with a code or a recovery code
+         * @description Usable while the second factor is still pending: it is how a platform admin finishes signing in. Send `code` (the 6 digits) or `recovery_code` (each works once, also while the 6-digit check is locked). Five wrong 6-digit codes in a row lock that check for 15 minutes.
+         */
+        post: operations["verify_api_v1_auth_2fa_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/2fa/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a new set of recovery codes
+         * @description Replaces all the old codes, used or not, with 10 new ones, shown **this one time only**. Needs a session that has passed the second factor.
+         */
+        post: operations["new_recovery_codes_api_v1_auth_2fa_recovery_codes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit-events": {
         parameters: {
             query?: never;
@@ -3504,6 +3604,14 @@ export interface components {
             data: components["schemas"]["ConceptOut"][];
             page: components["schemas"]["PageInfo"];
         };
+        /** ConfirmEnrolmentRequest */
+        ConfirmEnrolmentRequest: {
+            /**
+             * Code
+             * @description The first 6-digit code.
+             */
+            code: string;
+        };
         /** CreateConcept */
         CreateConcept: {
             /**
@@ -3769,6 +3877,24 @@ export interface components {
             content: {
                 [key: string]: unknown;
             };
+        };
+        /** EnrolmentStart */
+        EnrolmentStart: {
+            /**
+             * Secret
+             * @description The secret as text, for typing into an authenticator app.
+             */
+            secret: string;
+            /**
+             * Otpauth Uri
+             * @description What the QR code carries.
+             */
+            otpauth_uri: string;
+            /**
+             * Qr Png Base64
+             * @description The QR code as a PNG picture, base64.
+             */
+            qr_png_base64: string;
         };
         /** ErrorField */
         ErrorField: {
@@ -4445,6 +4571,12 @@ export interface components {
             display_name: string;
             /** Is Platform Admin */
             is_platform_admin: boolean;
+            /**
+             * Second Factor
+             * @description Platform admins must pass a second factor each time they sign in (B-12). `PENDING`: signed in with the password only, so every endpoint except `/auth/2fa/*`, `/me` and sign-out answers `SECOND_FACTOR_REQUIRED`.
+             * @enum {string}
+             */
+            second_factor: "NOT_REQUIRED" | "PENDING" | "VERIFIED";
             organization: components["schemas"]["MyOrganization"] | null;
             /** Acting Organization Id */
             acting_organization_id: string | null;
@@ -5418,6 +5550,14 @@ export interface components {
              */
             migrations: "ok" | "pending" | "unknown";
         };
+        /** RecoveryCodes */
+        RecoveryCodes: {
+            /**
+             * Recovery Codes
+             * @description Shown this one time only. Each works once, in place of a 6-digit code.
+             */
+            recovery_codes: string[];
+        };
         /** RedeemLinkRequest */
         RedeemLinkRequest: {
             /**
@@ -5820,6 +5960,29 @@ export interface components {
          * @enum {string}
          */
         Scope: "PLATFORM" | "COACHING" | "PERSONAL";
+        /** SecondFactorStatus */
+        SecondFactorStatus: {
+            /**
+             * Enrolled
+             * @description An authenticator app has been set up and confirmed.
+             */
+            enrolled: boolean;
+            /**
+             * Session Verified
+             * @description This session has passed the second factor.
+             */
+            session_verified: boolean;
+            /**
+             * Recovery Remaining
+             * @description Recovery codes not used yet.
+             */
+            recovery_remaining: number;
+            /**
+             * Locked Until
+             * @description Set while too many wrong codes were entered; codes are refused until then.
+             */
+            locked_until: string | null;
+        };
         /**
          * SegmentKind
          * @enum {string}
@@ -6224,6 +6387,27 @@ export interface components {
             ok: boolean;
             /** Problems */
             problems: components["schemas"]["ProblemOut"][];
+        };
+        /** VerifyRequest */
+        VerifyRequest: {
+            /**
+             * Code
+             * @description The 6-digit code.
+             */
+            code?: string | null;
+            /**
+             * Recovery Code
+             * @description A recovery code, instead of a 6-digit code.
+             */
+            recovery_code?: string | null;
+        };
+        /** VerifyResponse */
+        VerifyResponse: {
+            /**
+             * Recovery Remaining
+             * @description Recovery codes left after this sign-in.
+             */
+            recovery_remaining: number;
         };
         /** VersionOut */
         VersionOut: {
@@ -6986,6 +7170,388 @@ export interface operations {
             };
             /** @description The request is not valid (`MALFORMED_REQUEST`) */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_status_api_v1_auth_2fa_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondFactorStatus"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a platform admin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    enrol_api_v1_auth_2fa_enrol_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrolmentStart"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a platform admin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Already set up (`SECOND_FACTOR_ALREADY_ENROLLED`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The server has no master key (`SECOND_FACTOR_UNAVAILABLE`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm_api_v1_auth_2fa_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmEnrolmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a platform admin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Nothing to confirm (`SECOND_FACTOR_NOT_STARTED`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The code is wrong (`SECOND_FACTOR_CODE_INVALID`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many wrong codes; see the Retry-After header */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The server has no master key (`SECOND_FACTOR_UNAVAILABLE`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    verify_api_v1_auth_2fa_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerifyResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a platform admin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not set up yet, or already verified */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The code is wrong (`SECOND_FACTOR_CODE_INVALID`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many wrong codes; see the Retry-After header */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The server has no master key (`SECOND_FACTOR_UNAVAILABLE`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    new_recovery_codes_api_v1_auth_2fa_recovery_codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a platform admin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not set up (`SECOND_FACTOR_NOT_ENROLLED`) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -13,7 +13,7 @@ from uuid import UUID
 from fastapi import Depends, Request, Security
 from fastapi.security import APIKeyCookie
 
-from qbank.core.errors import Unauthenticated
+from qbank.core.errors import PermissionDenied, Unauthenticated
 from qbank.core.logging import add_log_context
 from qbank.core.tenancy import TenantContext
 
@@ -42,6 +42,9 @@ class Principal:
     acting_organization_name: str | None = None
     organization_name: str | None = None
     grants: frozenset[str] = frozenset()  # faculty grants in their coaching (see core/permissions)
+    # A platform admin whose session has not yet passed the second factor (ADR-0027). Such a
+    # session may reach only the endpoints that use ``require_signed_in_principal``.
+    second_factor_pending: bool = False
 
     @property
     def tenant_context(self) -> TenantContext:
@@ -77,13 +80,30 @@ def get_optional_principal(request: Request) -> Principal | None:
     return principal
 
 
-def require_principal(
+def require_signed_in_principal(
     principal: Annotated[Principal | None, Depends(get_optional_principal)],
     _contract: Annotated[str | None, Security(_session_cookie)] = None,
 ) -> Principal:
+    """The caller, **even if** a platform admin's second factor is still pending.
+
+    Only the endpoints that let a half-signed-in admin finish signing in, ask who they are or sign
+    out use this. Everything else uses ``require_principal``, so a new endpoint is closed to such a
+    session unless someone deliberately opens it here (ADR-0027, default deny).
+    """
     if principal is None:
         raise Unauthenticated("Please sign in.")
     return principal
 
 
+def require_principal(
+    principal: Annotated[Principal, Depends(require_signed_in_principal)],
+) -> Principal:
+    if principal.second_factor_pending:
+        raise PermissionDenied(
+            "Enter your second-factor code to finish signing in.", code="SECOND_FACTOR_REQUIRED"
+        )
+    return principal
+
+
 CurrentPrincipal = Annotated[Principal, Depends(require_principal)]
+SignedInPrincipal = Annotated[Principal, Depends(require_signed_in_principal)]

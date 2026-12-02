@@ -19,6 +19,13 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `REVISION_STALE` | 412 | `If-Match` names an older revision: someone else changed it since your read; `details.current_etag` has the current one | M2 |
 | `IF_MATCH_REQUIRED` | 428 | A change to an editable resource was sent without `If-Match` (the ETag from your last read) | M2 |
 | `LINK_INVALID` | 401 | An activation or reset link is unknown, used, replaced, expired, or its membership or coaching is no longer active (one message for all cases) | M2 |
+| `SECOND_FACTOR_REQUIRED` | 403 | A platform admin signed in with the password only: every endpoint except `/me`, `/auth/2fa/*` and sign-out waits until the second factor is passed | M8 |
+| `SECOND_FACTOR_CODE_INVALID` | 422 | The 6-digit code or recovery code is wrong, already used, or from too long ago; five wrong 6-digit codes in a row lock that check for 15 minutes (then 429 with `Retry-After`) | M8 |
+| `SECOND_FACTOR_ALREADY_ENROLLED` | 409 | The authenticator app is already set up; it is never replaced from the app (the operator command removes it) | M8 |
+| `SECOND_FACTOR_NOT_STARTED` | 409 | A first code was sent before the set-up was started | M8 |
+| `SECOND_FACTOR_NOT_ENROLLED` | 409 | A code was sent, or new recovery codes asked for, before the authenticator app was set up | M8 |
+| `SECOND_FACTOR_ALREADY_VERIFIED` | 409 | This session has already passed the second factor | M8 |
+| `SECOND_FACTOR_UNAVAILABLE` | 503 | The server has no master key (`AI_KEYS_MASTER_KEY`), so the secret cannot be sealed | M8 |
 | `ALREADY_ACTIVATED` | 409 | An activation link was asked for an account that is already active: make a reset link instead | M2 |
 | `NOT_ACTIVATED` | 409 | A reset link was asked for an account that was never activated: make a new activation link instead | M2 |
 | `ACCOUNT_DISABLED` | 409 | The account is disabled, so no activation or reset link can be made for it | M2 |
