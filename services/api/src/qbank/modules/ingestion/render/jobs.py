@@ -22,7 +22,7 @@ from qbank.core.jobs import Job, JobHandler, JobRegistry, PermanentJobError
 from qbank.core.storage import AlreadyExists, Missing, Storage
 from qbank.modules.ingestion.models import IngestFile, IngestPage
 from qbank.modules.ingestion.public import RENDER_JOB
-from qbank.modules.ingestion.render import docx, images, pdf
+from qbank.modules.ingestion.render import docx, images, legacy, pdf
 from qbank.modules.ingestion.render.errors import RenderError
 from qbank.modules.ingestion.render.limits import RENDER_SECONDS
 
@@ -100,9 +100,11 @@ def _pages(
     if row.kind == "DOCX":
         return docx.read_pages(docx.open_docx(data), skip=skip)
     if row.kind == "DOC":
-        # The conversion step comes in M9 9b (ADR-0028). Until then a stored .doc (only possible
-        # with the flag on) fails with a plain reason instead of being guessed at.
-        raise RenderError("DOC_CONVERSION_UNAVAILABLE")
+        # An old Word file: checked to be one, turned into a PDF by LibreOffice in this sandbox,
+        # then read like any PDF (ADR-0028). The original stays as it was sent.
+        legacy.check_word_document(data)
+        document = pdf.open_pdf(legacy.convert_to_pdf(data))
+        return pdf.render_pages(document, skip=skip, deadline=deadline)
     one = [] if 1 in skip else [pdf.RenderedPage(1, image=images.from_bytes(data))]
     return one
 

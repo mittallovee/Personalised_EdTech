@@ -54,9 +54,13 @@ const ERRORS: Record<string, string> = {
   UNREADABLE_DOCUMENT: "The file could not be opened. It may be damaged or not what its name says.",
   UNREADABLE_PICTURE: "The picture could not be read.",
   PICTURE_TOO_LARGE: "The picture is too large to read.",
-  NOT_A_WORD_FILE: "This is not a Word (.docx) document.",
+  NOT_A_WORD_FILE: "This is not a Word document (.docx, or an old .doc).",
   DOC_CONVERSION_UNAVAILABLE:
-    "Old Word files (.doc) cannot be read yet. Save it as .docx or PDF and upload that.",
+    "Old Word files (.doc) cannot be read on this server. Save it as .docx or PDF and upload that.",
+  DOC_CONVERSION_FAILED:
+    "The old Word file could not be converted. Open it in Word, save it as .docx or PDF and upload that.",
+  DOC_CONVERSION_TIMEOUT:
+    "The old Word file took too long to convert. Save it as .docx or PDF and upload that.",
   DOCUMENT_TOO_LARGE: "The document is too large or too complicated to read.",
   PASSWORD_PROTECTED:
     "The document is password protected. Remove the password and upload it again.",

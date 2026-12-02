@@ -59,6 +59,9 @@ jobs:
         run: bash infra/scripts/lint-migrations.sh
       - name: API contract matches the code (api/openapi.json)
         run: uv run qbank export-openapi --check
+      # The tests of old Word files (.doc, M9) convert for real, so they need LibreOffice.
+      - name: Install LibreOffice (the tests of old Word files convert for real)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-writer
       - run: uv run pytest   # unit + API + integration (real PostgreSQL, incl. migrations)
 
   web:
