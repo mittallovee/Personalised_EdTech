@@ -112,6 +112,10 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `CONCEPT_MERGE_SELF` | 422 | A concept cannot be merged into itself | M10 |
 | `CONCEPT_MERGE_SUBJECT` | 422 | Concepts can only be merged within one subject of the syllabus; link them instead | M10 |
 | `CONCEPT_MERGE_ALIASES` | 409 | After the merge the target would have more than 10 aliases (its own plus the merged concept's name and aliases); remove some first | M10 |
+| `CONCEPT_LINK_RUN_ACTIVE` | 409 | A "Suggest links" run for this discipline is still going; wait for it or cancel it | M10 |
+| `CONCEPT_LINK_RUN_FINISHED` | 409 | The run has already finished (or was cancelled), so it cannot be cancelled | M10 |
+| `CONCEPT_RUN_EMPTY` | 422 | The discipline has fewer than two active concepts, so there is nothing to link | M10 |
+| `CONCEPT_RUN_TOO_LARGE` | 422 | The discipline has more than 2,000 active concepts; retire or merge some first | M10 |
 
 Feature modules add specific codes here (e.g. `QUESTION_NOT_EDITABLE`, `TWO_DECIMAL_PLACES_REQUIRED`) in the
 same pull request that introduces them.

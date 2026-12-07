@@ -22,7 +22,8 @@ The rules must hold whatever code path writes the link, so they live in the data
    - **a draft that still uses Y gets the finding `CONCEPT_MERGED` (level error)**: it cannot be sent for review, and a question already under review fails the publication checklist, until the person picks X (M10-D3). Versions already published are not re-checked;
    - the **preview** runs the very same steps inside a savepoint and rolls them back, so it shows exactly what the merge would do and refuses what it would refuse;
    - the audit event `CONCEPT_MERGED` records both ids and the counts. There is no un-merge button.
-9. **The graph is information only (M10-D8):** it does not validate questions, change tagging, or reach students.
+9. **AI proposals (C-08, M10-D5/D6, 10d; migration 0058).** "Suggest links" is a **run** (`concept_link_runs`) of **batches** of 25 concepts of one discipline (`concept_link_batches`); at most one running run per coaching and discipline (a unique partial index). The model sees concept names only, as data in a fixed frame, and answers in a locked format; every answer is checked against the batch and the coaching's own rules, and what fails is **dropped and counted by reason**, never saved. What passes is saved as `PROPOSED` (`source = AI`, `run_id`) and **used for nothing until a person approves it**; there is no "approve all". Each batch reserves budget before the call and settles or releases it after; a crash gives a dead batch's reservation back. A run is charged to the person who started it, and the estimate is shown before it starts.
+10. **The graph is information only (M10-D8):** it does not validate questions, change tagging, or reach students.
 
 ## Consequences
 - The database is the last line of defence: tests write links straight to the table (test file `test_concept_edges.py`) and show the rules hold, including the two-writer race.

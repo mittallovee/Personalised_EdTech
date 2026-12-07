@@ -1054,6 +1054,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/taxonomy/concept-link-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The latest runs of Suggest links */
+        get: operations["list_runs_api_v1_taxonomy_concept_link_runs_get"];
+        put?: never;
+        /**
+         * Suggest prerequisite links for a subject with AI (or ask what it would cost)
+         * @description Owner and admins, who may use AI. With `dry_run: true` the answer (200) is the number of concepts and batches and the most it could cost, and nothing starts. Otherwise the run starts in the background (202), is charged to your AI budget, and its proposals wait for review: nothing proposed is used until an admin approves it. Send an `Idempotency-Key` so a retry does not start a second run.
+         */
+        post: operations["start_run_api_v1_taxonomy_concept_link_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/taxonomy/concept-link-runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One run of Suggest links */
+        get: operations["get_run_api_v1_taxonomy_concept_link_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/taxonomy/concept-link-runs/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a running run
+         * @description The batch being asked finishes; the others are not started. What was proposed stays for review.
+         */
+        post: operations["cancel_run_api_v1_taxonomy_concept_link_runs__run_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/taxonomy/import-template": {
         parameters: {
             query?: never;
@@ -5033,6 +5091,91 @@ export interface components {
             data: components["schemas"]["LinkOut"][];
             page: components["schemas"]["PageInfo"];
         };
+        /** LinkRunEstimate */
+        LinkRunEstimate: {
+            /**
+             * Discipline
+             * @description The subject's name, for example Physics.
+             */
+            discipline: string;
+            /** Concepts */
+            concepts: number;
+            /** Batches */
+            batches: number;
+            /**
+             * Estimate Usd
+             * @description The most this could cost, from the model's prices and the longest answers allowed. It is an estimate: the real cost is usually lower. Null when the model has no known price.
+             */
+            estimate_usd: string | null;
+        };
+        /** LinkRunList */
+        LinkRunList: {
+            /** Data */
+            data: components["schemas"]["LinkRunOut"][];
+        };
+        /** LinkRunOut */
+        LinkRunOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Discipline */
+            discipline: string;
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+            /**
+             * Requested By
+             * Format: uuid
+             */
+            requested_by: string;
+            /**
+             * Model Id
+             * Format: uuid
+             */
+            model_id: string;
+            /**
+             * State
+             * @description RUNNING, DONE, PARTIAL, FAILED or CANCELLED.
+             */
+            state: string;
+            /** Concepts Total */
+            concepts_total: number;
+            /** Batches Total */
+            batches_total: number;
+            /** Batches Done */
+            batches_done: number;
+            /** Batches Failed */
+            batches_failed: number;
+            /** Estimate Usd */
+            estimate_usd: string | null;
+            /** Cost Usd */
+            cost_usd: string;
+            /**
+             * Proposed
+             * @description Links saved for review.
+             */
+            proposed: number;
+            /**
+             * Dropped
+             * @description Proposals not saved, by reason (UNKNOWN_ID, SELF, DUPLICATE, TOO_MANY, NOT_IN_BATCH, BAD_ENTRY, NOT_ACTIVE, EXISTS, REJECTED_BEFORE, CYCLE, LIMIT, REFUSED).
+             */
+            dropped: {
+                [key: string]: number;
+            };
+            /** Error Code */
+            error_code: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at: string | null;
+        };
         /** LiveStatus */
         LiveStatus: {
             /**
@@ -6883,6 +7026,27 @@ export interface components {
             /** Data */
             data: components["schemas"]["SourceOut"][];
             page: components["schemas"]["PageInfo"];
+        };
+        /** StartLinkRun */
+        StartLinkRun: {
+            /**
+             * Subject Id
+             * Format: uuid
+             * @description A subject; the run covers every subject of the same name (all Physics).
+             */
+            subject_id: string;
+            /**
+             * Model Id
+             * Format: uuid
+             * @description One of the coaching's AI models (Admin, AI, Models).
+             */
+            model_id: string;
+            /**
+             * Dry Run
+             * @description True answers with the estimate and starts nothing.
+             * @default false
+             */
+            dry_run: boolean;
         };
         /** StartRun */
         StartRun: {
@@ -11705,6 +11869,277 @@ export interface operations {
             };
             /** @description `If-Match` is missing (`IF_MATCH_REQUIRED`) */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_runs_api_v1_taxonomy_concept_link_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkRunList"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_run_api_v1_taxonomy_concept_link_runs_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string (e.g. a UUID). Retrying with the same key never creates twice. */
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartLinkRun"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkRunEstimate"] | components["schemas"]["LinkRunOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such run, subject or model in your coaching (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A run is already going for this subject (`CONCEPT_LINK_RUN_ACTIVE`), the model or key cannot be used (`AI_MODEL_DISABLED`, `AI_KEY_MISSING`...), or the Idempotency-Key was used for a different request (`IDEMPOTENCY_KEY_REUSED`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The subject has no active concepts (`CONCEPT_RUN_EMPTY`) or too many (`CONCEPT_RUN_TOO_LARGE`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_run_api_v1_taxonomy_concept_link_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkRunOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such run, subject or model in your coaching (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_run_api_v1_taxonomy_concept_link_runs__run_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkRunOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such run, subject or model in your coaching (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The run has already finished (`CONCEPT_LINK_RUN_FINISHED`) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,6 +1,6 @@
 # M10 Design Note: Concept graph
 
-> Status: **Approved 2026-12-07 with all recommendations (M10-D1 to D8); 10a, 10b and 10c built** (written 2026-12-07). Third milestone of Phase 2
+> Status: **Approved 2026-12-07 with all recommendations (M10-D1 to D8); 10a to 10d and the main web screens of 10e built** (written 2026-12-07). Third milestone of Phase 2
 > ([Phase 2 plan](./phase-2-plan.md), D1 to D10 accepted 2026-12-01; **D8 there already chose "redirect on read" for merging**). Needs nothing from outside and does not depend on M9.
 > Requirements: **C-07** (prerequisite graph between concepts: same subject, may cross classes, no cycles; AI-proposed, admin-reviewed),
 > **C-08** (faculty concept-graph view; open the questions linked to a concept), **C-09** (concept merge with redirect of future use; history preserved)
@@ -182,3 +182,17 @@ Six to eight PRs, as the plan said. **10h (C-05 and C-06) exists only if you say
 1. **Approve this note** (or change it) and answer **M10-D1 to M10-D8**. "Accept the recommendations" is a valid answer.
 2. **One answer I cannot guess:** do you want C-05 (AI adds a missing concept as *provisional*) and C-06 (alias matching before it does) built **now**, since they were promised in Phase 1 and never delivered (M10-D4)?
 3. Later, not before building: **a real syllabus** (your own, or the starter one) and a model key in a test coaching, so the first run of "Suggest links" is a real measurement. 10a to 10d do not wait for it.
+
+## 15. Changes found while building (for the owner to confirm)
+
+Written during 10d and 10e. Two statements in the approved note assumed that a concept belongs to a **chapter**. It does not: a concept belongs to a **subject** only (M3, C-02), and the only chapter link is through the questions tagged with it. So:
+
+| Approved text | What was built instead | Why it is the smallest change |
+|---|---|---|
+| **M10-D6 (a)**: "one call per chapter" | **One call per batch of 25 concepts** of the discipline (in name order), each call also given the full list of the discipline's concepts to choose prerequisites from. Still at most 3 prerequisites per concept, cost shown first, a failed batch does not lose the others, resumable after a crash | There is no chapter list of concepts to read. The reasons for choosing (a) over (b) and (c) are unchanged: small answers, partial failure, no dependence on tagged questions. A discipline of 279 concepts is 12 calls |
+| **M10-D5 (b)**: "per chapter with a preview" | **One link at a time** (Approve or Reject on each row of the review list); still **no "approve everything"** | The grouping unit "chapter" does not exist for concepts. The principle of D5 (every approved link is a deliberate decision) is kept. If you want chapter grouping, the review list can group by the chapter of the questions the concept is used in; say so and it becomes a 10e task |
+| §9 / §10 web: "filter by chapter" in the review list | Filter by **subject** (and by concept) | Same reason |
+
+Nothing else of the approved decisions changed. Also recorded here: a concept's name is shown to the model with its class in brackets when the discipline spans classes (`Vectors [Class 11]`), because two classes may use the same name.
+
+Also changed in 10e: the review list has **no count badge in the navigation yet** (the notification when a run finishes and the page itself are the way to find proposals); the run status and cost are shown **below** the list of proposals, next to the form that starts a run, not at the top; and the bank can be filtered by one concept (`?concept=<id>`, linked from the concept page as "Find its questions"), which also finds questions tagged with a concept merged into it.

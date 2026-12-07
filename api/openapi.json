@@ -6368,6 +6368,376 @@
         }
       }
     },
+    "/api/v1/taxonomy/concept-link-runs": {
+      "post": {
+        "tags": [
+          "taxonomy"
+        ],
+        "summary": "Suggest prerequisite links for a subject with AI (or ask what it would cost)",
+        "description": "Owner and admins, who may use AI. With `dry_run: true` the answer (200) is the number of concepts and batches and the most it could cost, and nothing starts. Otherwise the run starts in the background (202), is charged to your AI budget, and its proposals wait for review: nothing proposed is used until an admin approves it. Send an `Idempotency-Key` so a retry does not start a second run.",
+        "operationId": "start_run_api_v1_taxonomy_concept_link_runs_post",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Any unique string (e.g. a UUID). Retrying with the same key never creates twice.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Any unique string (e.g. a UUID). Retrying with the same key never creates twice."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartLinkRun"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/LinkRunEstimate"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LinkRunOut"
+                    }
+                  ],
+                  "title": "Response Start Run Api V1 Taxonomy Concept Link Runs Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not do this (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such run, subject or model in your coaching (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A run is already going for this subject (`CONCEPT_LINK_RUN_ACTIVE`), the model or key cannot be used (`AI_MODEL_DISABLED`, `AI_KEY_MISSING`...), or the Idempotency-Key was used for a different request (`IDEMPOTENCY_KEY_REUSED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The subject has no active concepts (`CONCEPT_RUN_EMPTY`) or too many (`CONCEPT_RUN_TOO_LARGE`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "taxonomy"
+        ],
+        "summary": "The latest runs of Suggest links",
+        "operationId": "list_runs_api_v1_taxonomy_concept_link_runs_get",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkRunList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not do this (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/taxonomy/concept-link-runs/{run_id}": {
+      "get": {
+        "tags": [
+          "taxonomy"
+        ],
+        "summary": "One run of Suggest links",
+        "operationId": "get_run_api_v1_taxonomy_concept_link_runs__run_id__get",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkRunOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not do this (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such run, subject or model in your coaching (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/taxonomy/concept-link-runs/{run_id}/cancel": {
+      "post": {
+        "tags": [
+          "taxonomy"
+        ],
+        "summary": "Stop a running run",
+        "description": "The batch being asked finishes; the others are not started. What was proposed stays for review.",
+        "operationId": "cancel_run_api_v1_taxonomy_concept_link_runs__run_id__cancel_post",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkRunOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not do this (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such run, subject or model in your coaching (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The run has already finished (`CONCEPT_LINK_RUN_FINISHED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/taxonomy/import-template": {
       "get": {
         "tags": [
@@ -23625,6 +23995,185 @@
         ],
         "title": "LinkPage"
       },
+      "LinkRunEstimate": {
+        "properties": {
+          "discipline": {
+            "type": "string",
+            "title": "Discipline",
+            "description": "The subject's name, for example Physics."
+          },
+          "concepts": {
+            "type": "integer",
+            "title": "Concepts"
+          },
+          "batches": {
+            "type": "integer",
+            "title": "Batches"
+          },
+          "estimate_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimate Usd",
+            "description": "The most this could cost, from the model's prices and the longest answers allowed. It is an estimate: the real cost is usually lower. Null when the model has no known price."
+          }
+        },
+        "type": "object",
+        "required": [
+          "discipline",
+          "concepts",
+          "batches",
+          "estimate_usd"
+        ],
+        "title": "LinkRunEstimate"
+      },
+      "LinkRunList": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/LinkRunOut"
+            },
+            "type": "array",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "LinkRunList"
+      },
+      "LinkRunOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "discipline": {
+            "type": "string",
+            "title": "Discipline"
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Subject Id"
+          },
+          "requested_by": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Requested By"
+          },
+          "model_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Model Id"
+          },
+          "state": {
+            "type": "string",
+            "title": "State",
+            "description": "RUNNING, DONE, PARTIAL, FAILED or CANCELLED."
+          },
+          "concepts_total": {
+            "type": "integer",
+            "title": "Concepts Total"
+          },
+          "batches_total": {
+            "type": "integer",
+            "title": "Batches Total"
+          },
+          "batches_done": {
+            "type": "integer",
+            "title": "Batches Done"
+          },
+          "batches_failed": {
+            "type": "integer",
+            "title": "Batches Failed"
+          },
+          "estimate_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimate Usd"
+          },
+          "cost_usd": {
+            "type": "string",
+            "title": "Cost Usd"
+          },
+          "proposed": {
+            "type": "integer",
+            "title": "Proposed",
+            "description": "Links saved for review."
+          },
+          "dropped": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Dropped",
+            "description": "Proposals not saved, by reason (UNKNOWN_ID, SELF, DUPLICATE, TOO_MANY, NOT_IN_BATCH, BAD_ENTRY, NOT_ACTIVE, EXISTS, REJECTED_BEFORE, CYCLE, LIMIT, REFUSED)."
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "discipline",
+          "subject_id",
+          "requested_by",
+          "model_id",
+          "state",
+          "concepts_total",
+          "batches_total",
+          "batches_done",
+          "batches_failed",
+          "estimate_usd",
+          "cost_usd",
+          "proposed",
+          "dropped",
+          "error_code",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "LinkRunOut"
+      },
       "LiveStatus": {
         "properties": {
           "status": {
@@ -27661,6 +28210,34 @@
           "page"
         ],
         "title": "SourcePage"
+      },
+      "StartLinkRun": {
+        "properties": {
+          "subject_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Subject Id",
+            "description": "A subject; the run covers every subject of the same name (all Physics)."
+          },
+          "model_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Model Id",
+            "description": "One of the coaching's AI models (Admin, AI, Models)."
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "description": "True answers with the estimate and starts nothing.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_id",
+          "model_id"
+        ],
+        "title": "StartLinkRun"
       },
       "StartRun": {
         "properties": {

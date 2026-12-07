@@ -229,6 +229,7 @@ class DemoProvider:
             "question_review": self._verify,
             "question_translation": self._translate,
             "page_questions": self._page_questions,
+            "concept_prerequisites": self._concept_prerequisites,
             "smoke": self._smoke,
         }
         make = answers.get(request.schema_name)
@@ -236,6 +237,26 @@ class DemoProvider:
             raise ProviderError(ProviderErrorKind.BAD_REQUEST)
         tokens_in, tokens_out = _tokens(request)
         return StructuredResult(make(request), tokens_in, tokens_out)
+
+    def _concept_prerequisites(self, request: StructuredRequest) -> dict[str, Any]:
+        """Made-up prerequisites for "Suggest links": every other concept to place gets the concept
+        two places before it in the list as its prerequisite. Plainly fake, always valid."""
+        blocks = _blocks(request)
+
+        def listed(name: str) -> list[str]:
+            return [line.split(" | ", 1)[0] for line in blocks.get(name, "").splitlines() if line]
+
+        everything = listed("all_concepts")
+        links = []
+        for number, concept in enumerate(listed("concepts_to_place")):
+            at = everything.index(concept) if concept in everything else 0
+            wanted = (
+                [{"id": everything[at - 2], "reason": "Demo provider: a made-up link."}]
+                if number % 2 == 0 and at >= 2
+                else []
+            )
+            links.append({"concept_id": concept, "prerequisites": wanted})
+        return {"links": links}
 
     def _page_questions(self, request: StructuredRequest) -> dict[str, Any]:
         """A page of a document, read from the page's own text so the screens have something real

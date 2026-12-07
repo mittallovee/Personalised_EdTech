@@ -250,6 +250,11 @@ _PATH = text("""
 """)
 
 
+def leads_to(session: Session, start: UUID, goal: UUID) -> bool:
+    """Whether ``goal`` can be reached from ``start`` by approved links (start before ... goal)."""
+    return session.scalar(_PATH, {"start": start, "goal": goal}) is not None
+
+
 def refuse_loop(
     session: Session,
     prerequisite_id: UUID,
