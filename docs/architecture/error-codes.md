@@ -102,6 +102,12 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `AI_PROMPT_PERSONAL_NOT_ACTIVATED` | 409 | A personal prompt is picked when running; it has no active version | M5 |
 | `AI_PROMPT_NOT_RESETTABLE` | 409 | Only a coaching's own prompt can be reset to the platform default | M5 |
 | `AI_PROMPT_NO_UPDATE` | 409 | There is no newer platform default to adopt or dismiss | M5 |
+| `CONCEPT_LINK_CYCLE` | 409 | A prerequisite link would make a loop among approved links; the message names the loop (also when approving a proposal that has become a loop) | M10 |
+| `CONCEPT_NOT_ACTIVE` | 409 | A link cannot be approved while one of its concepts is retired | M10 |
+| `CONCEPT_LINK_LIMIT` | 409 | A concept already has 30 prerequisites, or the coaching 20,000 concept links | M10 |
+| `CONCEPT_LINK_EXISTS` | 409 | The two concepts are already linked (approved) | M10 |
+| `CONCEPT_LINK_SELF` | 422 | A concept cannot be its own prerequisite | M10 |
+| `CONCEPT_LINK_DISCIPLINE` | 422 | Two concepts of different subjects (for example Physics and Mathematics) cannot be linked; the same subject of two classes can | M10 |
 
 Feature modules add specific codes here (e.g. `QUESTION_NOT_EDITABLE`, `TWO_DECIMAL_PLACES_REQUIRED`) in the
 same pull request that introduces them.

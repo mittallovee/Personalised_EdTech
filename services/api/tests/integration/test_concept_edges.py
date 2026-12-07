@@ -112,7 +112,8 @@ def test_a_chain_of_links_is_saved_and_may_cross_classes(owner_db: Database, wor
     link(owner_db, world.org, b, c)
     link(owner_db, world.org, c, world.physics_12)  # Class 11 Physics before Class 12 Physics
     with owner_db.transaction(TenantContext(organization_id=world.org)) as session:
-        assert session.scalar(select(func.count()).select_from(ConceptEdge)) == 3
+        count = select(func.count()).select_from(ConceptEdge)
+        assert session.scalar(count.where(ConceptEdge.organization_id == world.org)) == 3
 
 
 def test_a_concept_cannot_lead_to_itself_or_be_linked_twice(

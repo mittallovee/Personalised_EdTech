@@ -111,14 +111,14 @@ An admin merges concept **Y into X** (same subject node, both active, X not merg
 
 ## 9. API and web
 
-New routes, all under `/api/v1`, all following the API style guide (cursor pages, `If-Match` on changes, `Idempotency-Key` on creates, error codes added to the error list):
+New routes, all under `/api/v1` (the link routes under `/api/v1/taxonomy`, next to the concept routes), all following the API style guide (cursor pages, `If-Match` on changes, `Idempotency-Key` on creates, error codes added to the error list):
 
 | Route | Who | What |
 |---|---|---|
-| `GET /concepts/{id}/links` | everyone in the coaching | approved prerequisites and dependents of one concept, with the names; `?depth=2` for the neighbourhood picture |
-| `GET /concept-links?state=PROPOSED&subject_id=…` | admins | the review list, cursor-paged |
-| `POST /concept-links` | admins | add a link by hand (becomes `APPROVED` after the checks) |
-| `POST /concept-links/{id}/approve`, `/reject` | admins | decide; **reject also removes an approved link**: links are never deleted, so the AI does not propose it again (ADR-0030) |
+| `GET /taxonomy/concepts/{id}/links` | everyone in the coaching | approved prerequisites and dependents of one concept, with the names; `?depth=2` for the neighbourhood picture |
+| `GET /taxonomy/concept-links?state=PROPOSED&subject_id=…` | admins | the review list, cursor-paged |
+| `POST /taxonomy/concept-links` | admins | add a link by hand (becomes `APPROVED` after the checks) |
+| `POST /taxonomy/concept-links/{id}/approve`, `/reject` | admins | decide; **reject also removes an approved link**: links are never deleted, so the AI does not propose it again (ADR-0030) |
 | `POST /concept-link-runs` , `GET /concept-link-runs/{id}`, `POST …/cancel` | admins | start, watch and cancel "Suggest links" (the start answers with the estimate when `dry_run=true`) |
 | `POST /concepts/{id}/merge` | admins | merge into the concept in the body |
 | `GET /bank/concept-counts?subject_id=…` | everyone (counts only what the caller may see) | questions per concept, by state group, in the **search** module (it owns the bank table); the web does not make 279 separate calls |
