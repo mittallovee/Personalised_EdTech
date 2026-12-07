@@ -257,7 +257,7 @@ _REACHABLE_LINKS = text("""
 
 
 def _path(session: Session, start: UUID, goal: UUID) -> list[UUID] | None:
-    """The shortest way from ``start`` to ``goal`` by approved links, both ends included, or None."""
+    """The shortest way from ``start`` to ``goal`` by approved links (ends included), or None."""
     onward: dict[UUID, list[UUID]] = {}
     for before, after in session.execute(_REACHABLE_LINKS, {"start": start}):
         onward.setdefault(before, []).append(after)
