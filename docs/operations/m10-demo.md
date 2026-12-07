@@ -71,9 +71,16 @@ pnpm --filter @qbank/e2e e2e -- concept-graph      # needs the stack running; ne
 
 ## 6. Speed on a big graph
 
-(See the measurement note below; filled in from a run on the machine where this was written, **not** the server.)
+`tests/integration/test_concept_graph_scale.py` builds one made-up discipline of **3,000 concepts in 30 layers with 8,700 approved links** (each concept needs 3 of the layer before) and times four requests through the API. One run on the cloud machine where this was written (4 cores, the test database on the same machine; **not** the server, one run only, so read it as an order of magnitude):
 
-MEASUREMENTS-PLACEHOLDER
+| Request | Time |
+|---|---|
+| What a concept needs and leads to, two steps each way (the picture) | 189 ms |
+| Refusing a link that would make a loop, worst case (it has to look through the whole graph) | 531 ms |
+| Adding a fine link at the far end | 24 ms |
+| Merge preview of two concepts | 697 ms |
+
+The test fails only if one takes more than 2 seconds. **It found a real fault first:** the first version of the loop-naming query listed every way through the graph, which in a layered graph is billions of ways, and answered `500`. It now visits each concept once. The `20,000` links per coaching limit was not tried at full size.
 
 ## 7. What is not done
 

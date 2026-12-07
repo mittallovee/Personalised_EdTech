@@ -7,6 +7,7 @@ coaching's link lock, the same one the database trigger takes, so two admins can
 links past each other. Links are never deleted: "remove" is a rejection.
 """
 
+from collections import deque
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
@@ -238,21 +239,49 @@ def neighbourhood(session: Session, concept_id: UUID, depth: int) -> Neighbourho
 
 # --- Changing ---------------------------------------------------------------------------------
 
-_PATH = text("""
-    WITH RECURSIVE walk (id, path) AS (
-        SELECT CAST(:start AS uuid), ARRAY[CAST(:start AS uuid)]
-        UNION ALL
-        SELECT e.dependent_id, w.path || e.dependent_id
-          FROM concept_edges e JOIN walk w ON e.prerequisite_id = w.id
-         WHERE e.state = 'APPROVED' AND NOT e.dependent_id = ANY (w.path)
+# Every approved link that can be reached from a concept, going from prerequisite to dependent. The
+# walk keeps each concept once (UNION, not UNION ALL), so it costs the size of the graph and not the
+# number of ways through it: a layered graph has far more paths than concepts.
+_REACHABLE_LINKS = text("""
+    WITH RECURSIVE reach (id) AS (
+        SELECT CAST(:start AS uuid)
+        UNION
+        SELECT e.dependent_id
+          FROM concept_edges e JOIN reach r ON e.prerequisite_id = r.id
+         WHERE e.state = 'APPROVED'
     )
-    SELECT path FROM walk WHERE id = :goal LIMIT 1
+    SELECT e.prerequisite_id, e.dependent_id
+      FROM concept_edges e
+     WHERE e.state = 'APPROVED' AND e.prerequisite_id IN (SELECT id FROM reach)
 """)
+
+
+def _path(session: Session, start: UUID, goal: UUID) -> list[UUID] | None:
+    """The shortest way from ``start`` to ``goal`` by approved links, both ends included, or None."""
+    onward: dict[UUID, list[UUID]] = {}
+    for before, after in session.execute(_REACHABLE_LINKS, {"start": start}):
+        onward.setdefault(before, []).append(after)
+    came_from: dict[UUID, UUID | None] = {start: None}
+    waiting = deque([start])
+    while waiting:
+        here = waiting.popleft()
+        if here == goal:
+            way: list[UUID] = []
+            step: UUID | None = here
+            while step is not None:
+                way.append(step)
+                step = came_from[step]
+            return way[::-1]
+        for there in onward.get(here, ()):
+            if there not in came_from:
+                came_from[there] = here
+                waiting.append(there)
+    return None
 
 
 def leads_to(session: Session, start: UUID, goal: UUID) -> bool:
     """Whether ``goal`` can be reached from ``start`` by approved links (start before ... goal)."""
-    return session.scalar(_PATH, {"start": start, "goal": goal}) is not None
+    return _path(session, start, goal) is not None
 
 
 def refuse_loop(
@@ -263,7 +292,7 @@ def refuse_loop(
     what: str = "This link would make a loop",
 ) -> None:
     """If the dependent already leads to the prerequisite, say which way round the loop goes."""
-    path = session.scalar(_PATH, {"start": dependent_id, "goal": prerequisite_id})
+    path = _path(session, dependent_id, prerequisite_id)
     if path is None:
         return
     names = {c.id: c.name for c in session.scalars(select(Concept).where(Concept.id.in_(path)))}
