@@ -234,13 +234,13 @@ once a baseline exists; a target missed is reported, not hidden.
 
 | ADR | When | Subject |
 |---|---|---|
-| 0026 | M9 | Legacy Word and equation conversion in the sandbox (amends 0024) |
+| 0028, 0029 | M9 | Legacy Word conversion in the sandbox (amends 0024); equations converted by our own converter (planned as 0026) |
 | 0027 | M8 | Platform-admin two-factor and recovery rules |
 | 0030 | M10 | Concept graph: edges, cycle rule, merge by redirect (was planned as 0028; 0028 and 0029 went to M9) |
-| 0029 | M11 | Embeddings: pgvector, provider operation, dimensions, tenant rules |
-| 0030 | M12 | Diagram output format and sanitising (after the spike) |
-| 0031 | M13 | SMS/OTP provider, limits, cost cap |
-| 0032 | M13 | One-time dataset copy: what is copied, consent, audit |
+| 0031 | M11 | Embeddings: pgvector, provider operation, dimensions, tenant rules |
+| 0032 | M12 | Diagram output format and sanitising (after the spike) |
+| 0033 | M13 | SMS/OTP provider, limits, cost cap |
+| 0034 | M13 | One-time dataset copy: what is copied, consent, audit |
 
 ## 11. Decisions for you
 

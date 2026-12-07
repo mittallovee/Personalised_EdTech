@@ -6,7 +6,7 @@
 > **C-08** (faculty concept-graph view; open the questions linked to a concept), **C-09** (concept merge with redirect of future use; history preserved)
 > · ADRs 0002 (modular monolith), 0005 (tenant isolation), 0016, 0020 (frozen revisions), 0023 (AI keys) · **new ADR-0030 (to be written in 10a): concept graph: edges, the cycle rule, merge by redirect**
 > (the Phase 2 plan called it 0028; 0028 and 0029 went to M9, 0027 to M8)
-> Not in M10: AI-added provisional concepts and AI alias matching (C-05, C-06: see §3 M10-D4, they were never built), anything for students (learning paths, "you should revise X first"),
+> Not in M10: AI-added provisional concepts and AI alias matching (C-05, C-06: see §4 M10-D4, they were never built), anything for students (learning paths, "you should revise X first"),
 > using the graph to validate or tag questions, a picture of the whole graph at once, re-tagging old questions.
 >
 > Terms: a **concept** is one idea a question is about ("Newton's second law"); each belongs to one subject of the syllabus (C-02). A **prerequisite link** (an *edge*) says
