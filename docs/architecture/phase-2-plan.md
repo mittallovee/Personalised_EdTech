@@ -2,7 +2,8 @@
 
 > Status: **Decisions D1 to D10 accepted by the owner on 2026-12-01 (all as recommended).** Planning only: **nothing in this plan is built yet.**
 > First milestone: [M8 design note](./m8-design-note.md) (approved by the owner on 2026-12-01; the second-factor and AI-quality parts are built).
-> Second milestone: [M9 design note](./m9-design-note.md) (**draft, awaiting the owner's approval**).
+> Second milestone: [M9 design note](./m9-design-note.md) (approved 2026-12-02; built, not yet run on real papers).
+> Third milestone: [M10 design note](./m10-design-note.md) (**draft, awaiting the owner's approval**).
 > Follows Phase 1 sign-off ([phase-1-signoff.md](../operations/phase-1-signoff.md)). Phase plan row:
 > [02-phase-plan.md](../product/02-phase-plan.md) §2. Requirements: the 17 rows marked P2 in
 > [01-requirements.md](../product/01-requirements.md), plus the "tuned in P2" half of G-05.
@@ -235,7 +236,7 @@ once a baseline exists; a target missed is reported, not hidden.
 |---|---|---|
 | 0026 | M9 | Legacy Word and equation conversion in the sandbox (amends 0024) |
 | 0027 | M8 | Platform-admin two-factor and recovery rules |
-| 0028 | M10 | Concept graph: edges, cycle rule, merge by redirect |
+| 0030 | M10 | Concept graph: edges, cycle rule, merge by redirect (was planned as 0028; 0028 and 0029 went to M9) |
 | 0029 | M11 | Embeddings: pgvector, provider operation, dimensions, tenant rules |
 | 0030 | M12 | Diagram output format and sanitising (after the spike) |
 | 0031 | M13 | SMS/OTP provider, limits, cost cap |
