@@ -34,3 +34,4 @@ Status values: `Proposed` → `Accepted` (owner approved) → `Superseded by ADR
 | [0027](./0027-platform-admin-two-factor.md) | Platform admins sign in with a second factor (TOTP), recovered by one-time codes or an operator command (B-12) | **Accepted** |
 | [0028](./0028-legacy-word-files-converted-in-the-sandbox.md) | Old Word files (`.doc`) are converted to PDF by LibreOffice, only inside the sandbox, behind a flag (G-02) | **Accepted** |
 | [0029](./0029-equations-converted-by-our-own-small-converter.md) | Equations from Word and the web are converted to LaTeX by our own small converter, after a 43-equation evaluation (D-06) | **Accepted** |
+| [0030](./0030-concept-graph-edges-cycle-rule-merge-by-redirect.md) | Concept graph: prerequisite links, a loop-free rule kept by the database, and merge by redirect (C-07, C-08, C-09) | **Accepted** |

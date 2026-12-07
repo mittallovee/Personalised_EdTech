@@ -141,6 +141,31 @@ class ConceptAlias(Base):
     alias_key: Mapped[str] = mapped_column(String(400), primary_key=True)
 
 
+class ConceptEdge(Base):
+    """ "Learn ``prerequisite_id`` before ``dependent_id``" (migration 0056, C-07, ADR-0030).
+
+    The database refuses a loop among approved links, two concepts of different disciplines, a
+    retired concept and too many links; links are never deleted (a removed one is rejected, so the
+    AI does not propose it again).
+    """
+
+    __tablename__ = "concept_edges"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=new_id)
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"))
+    prerequisite_id: Mapped[UUID]
+    dependent_id: Mapped[UUID]
+    state: Mapped[str] = mapped_column(String(10), default="PROPOSED")  # PROPOSED/APPROVED/REJECTED
+    source: Mapped[str] = mapped_column(String(6))  # AI or PERSON
+    reason: Mapped[str] = mapped_column(String(300), default="")
+    run_id: Mapped[UUID | None]
+    decided_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revision: Mapped[int] = mapped_column(default=1)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class CatalogueImport(Base):
     """A syllabus import the admin has previewed: the checked rows, kept until applied."""
 

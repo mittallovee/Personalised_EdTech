@@ -1,6 +1,6 @@
 # M10 Design Note: Concept graph
 
-> Status: **Draft, awaiting the owner's approval** (written 2026-12-07). Third milestone of Phase 2
+> Status: **Approved 2026-12-07 with all recommendations (M10-D1 to D8); 10a built** (written 2026-12-07). Third milestone of Phase 2
 > ([Phase 2 plan](./phase-2-plan.md), D1 to D10 accepted 2026-12-01; **D8 there already chose "redirect on read" for merging**). Needs nothing from outside and does not depend on M9.
 > Requirements: **C-07** (prerequisite graph between concepts: same subject, may cross classes, no cycles; AI-proposed, admin-reviewed),
 > **C-08** (faculty concept-graph view; open the questions linked to a concept), **C-09** (concept merge with redirect of future use; history preserved)
@@ -118,7 +118,7 @@ New routes, all under `/api/v1`, all following the API style guide (cursor pages
 | `GET /concepts/{id}/links` | everyone in the coaching | approved prerequisites and dependents of one concept, with the names; `?depth=2` for the neighbourhood picture |
 | `GET /concept-links?state=PROPOSED&subject_id=…` | admins | the review list, cursor-paged |
 | `POST /concept-links` | admins | add a link by hand (becomes `APPROVED` after the checks) |
-| `POST /concept-links/{id}/approve`, `/reject`, `DELETE` | admins | decide, or remove an approved link |
+| `POST /concept-links/{id}/approve`, `/reject` | admins | decide; **reject also removes an approved link**: links are never deleted, so the AI does not propose it again (ADR-0030) |
 | `POST /concept-link-runs` , `GET /concept-link-runs/{id}`, `POST …/cancel` | admins | start, watch and cancel "Suggest links" (the start answers with the estimate when `dry_run=true`) |
 | `POST /concepts/{id}/merge` | admins | merge into the concept in the body |
 | `GET /bank/concept-counts?subject_id=…` | everyone (counts only what the caller may see) | questions per concept, by state group, in the **search** module (it owns the bank table); the web does not make 279 separate calls |
