@@ -10,6 +10,7 @@ from qbank.modules.taxonomy.catalogues import LANGUAGE_TAGS
 
 NodeKind = Literal["CLASS", "SUBJECT", "CHAPTER", "TOPIC", "SUBTOPIC"]
 NodeState = Literal["ACTIVE", "DEPRECATED"]
+ConceptState = Literal["ACTIVE", "DEPRECATED", "MERGED"]
 
 
 def no_control_characters(text: str) -> str:
@@ -180,7 +181,12 @@ class ConceptOut(BaseModel):
     name: str
     labels: dict[str, str]
     aliases: list[str] = Field(description="In alphabetical order.")
-    state: NodeState = Field(description="DEPRECATED concepts cannot be chosen for new questions.")
+    state: ConceptState = Field(
+        description="DEPRECATED and MERGED concepts cannot be chosen for new questions."
+    )
+    merged_into_id: UUID | None = Field(
+        description="For a MERGED concept, the concept it was merged into (use that one instead)."
+    )
     revision: int
     created_at: datetime
     updated_at: datetime

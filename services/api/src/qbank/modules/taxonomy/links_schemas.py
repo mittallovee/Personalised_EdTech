@@ -7,7 +7,7 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from qbank.core.pagination import PageInfo
-from qbank.modules.taxonomy.schemas import NodeState, no_control_characters
+from qbank.modules.taxonomy.schemas import ConceptOut, NodeState, no_control_characters
 
 LinkState = Literal["PROPOSED", "APPROVED", "REJECTED"]
 LinkSource = Literal["AI", "PERSON"]
@@ -67,3 +67,26 @@ class Neighbourhood(BaseModel):
     nodes: list[ConceptRef] = Field(description="The concept itself and every concept in `edges`.")
     edges: list[NeighbourEdge]
     truncated: bool = Field(description="True when more links exist than were returned.")
+
+
+class MergeConcept(BaseModel):
+    target_id: UUID = Field(description="The concept to merge into: it stays, the other redirects.")
+
+
+class MergeReport(BaseModel):
+    """What a merge does (or did). Sent as a preview first, so nobody merges blind."""
+
+    source_id: UUID
+    source_name: str
+    target_id: UUID
+    target_name: str
+    aliases_added: list[str] = Field(description="The merged concept's name and aliases.")
+    links_moved: int
+    links_dropped: int = Field(description="Links that would be duplicates or links to itself.")
+    redirected_before: int = Field(description="Earlier merges that now point at the target.")
+    questions_tagged: int = Field(description="Questions that carry the merged concept (a number).")
+
+
+class MergeResult(BaseModel):
+    concept: ConceptOut = Field(description="The merged concept, now redirecting to the target.")
+    report: MergeReport

@@ -108,6 +108,10 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `CONCEPT_LINK_EXISTS` | 409 | The two concepts are already linked (approved) | M10 |
 | `CONCEPT_LINK_SELF` | 422 | A concept cannot be its own prerequisite | M10 |
 | `CONCEPT_LINK_DISCIPLINE` | 422 | Two concepts of different subjects (for example Physics and Mathematics) cannot be linked; the same subject of two classes can | M10 |
+| `CONCEPT_MERGED` | 409 | The concept was merged into another and can no longer be changed, retired, merged again or merged into (its name and links are now the target's) | M10 |
+| `CONCEPT_MERGE_SELF` | 422 | A concept cannot be merged into itself | M10 |
+| `CONCEPT_MERGE_SUBJECT` | 422 | Concepts can only be merged within one subject of the syllabus; link them instead | M10 |
+| `CONCEPT_MERGE_ALIASES` | 409 | After the merge the target would have more than 10 aliases (its own plus the merged concept's name and aliases); remove some first | M10 |
 
 Feature modules add specific codes here (e.g. `QUESTION_NOT_EDITABLE`, `TWO_DECIMAL_PLACES_REQUIRED`) in the
 same pull request that introduces them.

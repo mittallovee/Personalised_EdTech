@@ -6109,6 +6109,265 @@
         }
       }
     },
+    "/api/v1/taxonomy/concepts/{concept_id}/merge-preview": {
+      "post": {
+        "tags": [
+          "taxonomy"
+        ],
+        "summary": "What merging this concept into another would do (changes nothing)",
+        "description": "Owner and admins. Runs the merge and undoes it, so it also refuses what the merge would refuse: a loop among prerequisite links, for example.",
+        "operationId": "preview_merge_api_v1_taxonomy_concepts__concept_id__merge_preview_post",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "concept_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Concept Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeConcept"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not do this (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such link or concept in your coaching (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "One of the concepts is retired (`CONCEPT_NOT_ACTIVE`) or already merged (`CONCEPT_MERGED`), the target would have more than 10 aliases (`CONCEPT_MERGE_ALIASES`), or moving the links would make a loop (`CONCEPT_LINK_CYCLE`) or pass a limit (`CONCEPT_LINK_LIMIT`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A concept cannot be merged into itself (`CONCEPT_MERGE_SELF`), or the two are in different subjects (`CONCEPT_MERGE_SUBJECT`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/taxonomy/concepts/{concept_id}/merge": {
+      "post": {
+        "tags": [
+          "taxonomy"
+        ],
+        "summary": "Merge this concept into another",
+        "description": "Owner and admins; send the ETag of the concept being merged in `If-Match`. The concept stays (as `MERGED`, pointing at the target); its name and aliases become aliases of the target, its links move, and saved question versions are not changed. There is no undo button: see the M10 demo notes.",
+        "operationId": "merge_concept_api_v1_taxonomy_concepts__concept_id__merge_post",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "concept_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Concept Id"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The ETag from your last read, e.g. \"rev-3\". Required; a newer revision gives 412.",
+              "title": "If-Match"
+            },
+            "description": "The ETag from your last read, e.g. \"rev-3\". Required; a newer revision gives 412."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeConcept"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not do this (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such link or concept in your coaching (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "One of the concepts is retired (`CONCEPT_NOT_ACTIVE`) or already merged (`CONCEPT_MERGED`), the target would have more than 10 aliases (`CONCEPT_MERGE_ALIASES`), or moving the links would make a loop (`CONCEPT_LINK_CYCLE`) or pass a limit (`CONCEPT_LINK_LIMIT`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Changed by someone else since you read it (`REVISION_STALE`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A concept cannot be merged into itself (`CONCEPT_MERGE_SELF`), or the two are in different subjects (`CONCEPT_MERGE_SUBJECT`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`If-Match` is missing (`IF_MATCH_REQUIRED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/taxonomy/import-template": {
       "get": {
         "tags": [
@@ -20874,10 +21133,24 @@
             "type": "string",
             "enum": [
               "ACTIVE",
-              "DEPRECATED"
+              "DEPRECATED",
+              "MERGED"
             ],
             "title": "State",
-            "description": "DEPRECATED concepts cannot be chosen for new questions."
+            "description": "DEPRECATED and MERGED concepts cannot be chosen for new questions."
+          },
+          "merged_into_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merged Into Id",
+            "description": "For a MERGED concept, the concept it was merged into (use that one instead)."
           },
           "revision": {
             "type": "integer",
@@ -20902,6 +21175,7 @@
           "labels",
           "aliases",
           "state",
+          "merged_into_id",
           "revision",
           "created_at",
           "updated_at"
@@ -23682,6 +23956,101 @@
           "page"
         ],
         "title": "MemberPage"
+      },
+      "MergeConcept": {
+        "properties": {
+          "target_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target Id",
+            "description": "The concept to merge into: it stays, the other redirects."
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_id"
+        ],
+        "title": "MergeConcept"
+      },
+      "MergeReport": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Id"
+          },
+          "source_name": {
+            "type": "string",
+            "title": "Source Name"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target Id"
+          },
+          "target_name": {
+            "type": "string",
+            "title": "Target Name"
+          },
+          "aliases_added": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Aliases Added",
+            "description": "The merged concept's name and aliases."
+          },
+          "links_moved": {
+            "type": "integer",
+            "title": "Links Moved"
+          },
+          "links_dropped": {
+            "type": "integer",
+            "title": "Links Dropped",
+            "description": "Links that would be duplicates or links to itself."
+          },
+          "redirected_before": {
+            "type": "integer",
+            "title": "Redirected Before",
+            "description": "Earlier merges that now point at the target."
+          },
+          "questions_tagged": {
+            "type": "integer",
+            "title": "Questions Tagged",
+            "description": "Questions that carry the merged concept (a number)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_id",
+          "source_name",
+          "target_id",
+          "target_name",
+          "aliases_added",
+          "links_moved",
+          "links_dropped",
+          "redirected_before",
+          "questions_tagged"
+        ],
+        "title": "MergeReport",
+        "description": "What a merge does (or did). Sent as a preview first, so nobody merges blind."
+      },
+      "MergeResult": {
+        "properties": {
+          "concept": {
+            "$ref": "#/components/schemas/ConceptOut",
+            "description": "The merged concept, now redirecting to the target."
+          },
+          "report": {
+            "$ref": "#/components/schemas/MergeReport"
+          }
+        },
+        "type": "object",
+        "required": [
+          "concept",
+          "report"
+        ],
+        "title": "MergeResult"
       },
       "Mode": {
         "type": "string",

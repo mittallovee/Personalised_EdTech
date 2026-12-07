@@ -9,7 +9,7 @@ test checks that the two agree for every state and role.
 """
 
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -35,6 +35,7 @@ from qbank.core.codes import normalize_code
 from qbank.core.errors import AppError, MalformedRequest, NotFound
 from qbank.core.permissions import Action, is_allowed, may_access_all_drafts, require
 from qbank.modules.search.models import BankRow, BankWord
+from qbank.modules.taxonomy.public import with_merged
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,6 +121,14 @@ def _conditions(principal: Principal, filters: BankFilters) -> list[ColumnElemen
     return found
 
 
+def _widened(session: Session, filters: BankFilters) -> BankFilters:
+    """A filter on concept X also finds what is tagged with a concept merged into X (C-09), and a
+    filter on a merged concept finds the same. The widening is the taxonomy module's to say."""
+    if not filters.concept_ids:
+        return filters
+    return replace(filters, concept_ids=tuple(sorted(with_merged(session, filters.concept_ids))))
+
+
 def list_bank(
     session: Session,
     principal: Principal,
@@ -132,7 +141,7 @@ def list_bank(
     number of questions that match the same filters and visibility, so the number on the screen is
     the number of matches."""
     require(principal, Action.CREATE_QUESTIONS)
-    where = _conditions(principal, filters)
+    where = _conditions(principal, _widened(session, filters))
     total = session.scalar(select(func.count()).select_from(BankRow).where(*where)) or 0
     query = select(BankRow).where(*where)
     if after is not None:
@@ -209,7 +218,7 @@ def search_bank(
     if not words:
         raise MalformedRequest("Type a word or two to search for.")
     shown = min(limit, SEARCH_MAX)
-    where = _conditions(principal, filters)
+    where = _conditions(principal, _widened(session, filters))
     # Both settings last until the transaction ends. A bound value, never text built into the query.
     session.execute(
         text(

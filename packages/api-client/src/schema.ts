@@ -1014,6 +1014,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/taxonomy/concepts/{concept_id}/merge-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What merging this concept into another would do (changes nothing)
+         * @description Owner and admins. Runs the merge and undoes it, so it also refuses what the merge would refuse: a loop among prerequisite links, for example.
+         */
+        post: operations["preview_merge_api_v1_taxonomy_concepts__concept_id__merge_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/taxonomy/concepts/{concept_id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge this concept into another
+         * @description Owner and admins; send the ETag of the concept being merged in `If-Match`. The concept stays (as `MERGED`, pointing at the target); its name and aliases become aliases of the target, its links move, and saved question versions are not changed. There is no undo button: see the M10 demo notes.
+         */
+        post: operations["merge_concept_api_v1_taxonomy_concepts__concept_id__merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/taxonomy/import-template": {
         parameters: {
             query?: never;
@@ -3825,10 +3865,15 @@ export interface components {
             aliases: string[];
             /**
              * State
-             * @description DEPRECATED concepts cannot be chosen for new questions.
+             * @description DEPRECATED and MERGED concepts cannot be chosen for new questions.
              * @enum {string}
              */
-            state: "ACTIVE" | "DEPRECATED";
+            state: "ACTIVE" | "DEPRECATED" | "MERGED";
+            /**
+             * Merged Into Id
+             * @description For a MERGED concept, the concept it was merged into (use that one instead).
+             */
+            merged_into_id: string | null;
             /** Revision */
             revision: number;
             /**
@@ -5137,6 +5182,63 @@ export interface components {
             /** Data */
             data: components["schemas"]["MemberOut"][];
             page: components["schemas"]["PageInfo"];
+        };
+        /** MergeConcept */
+        MergeConcept: {
+            /**
+             * Target Id
+             * Format: uuid
+             * @description The concept to merge into: it stays, the other redirects.
+             */
+            target_id: string;
+        };
+        /**
+         * MergeReport
+         * @description What a merge does (or did). Sent as a preview first, so nobody merges blind.
+         */
+        MergeReport: {
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Source Name */
+            source_name: string;
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            /** Target Name */
+            target_name: string;
+            /**
+             * Aliases Added
+             * @description The merged concept's name and aliases.
+             */
+            aliases_added: string[];
+            /** Links Moved */
+            links_moved: number;
+            /**
+             * Links Dropped
+             * @description Links that would be duplicates or links to itself.
+             */
+            links_dropped: number;
+            /**
+             * Redirected Before
+             * @description Earlier merges that now point at the target.
+             */
+            redirected_before: number;
+            /**
+             * Questions Tagged
+             * @description Questions that carry the merged concept (a number).
+             */
+            questions_tagged: number;
+        };
+        /** MergeResult */
+        MergeResult: {
+            /** @description The merged concept, now redirecting to the target. */
+            concept: components["schemas"]["ConceptOut"];
+            report: components["schemas"]["MergeReport"];
         };
         /**
          * Mode
@@ -11413,6 +11515,187 @@ export interface operations {
             };
             /** @description Changed by someone else since you read it (`REVISION_STALE`) */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `If-Match` is missing (`IF_MATCH_REQUIRED`) */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    preview_merge_api_v1_taxonomy_concepts__concept_id__merge_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                concept_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeConcept"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeReport"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such link or concept in your coaching (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description One of the concepts is retired (`CONCEPT_NOT_ACTIVE`) or already merged (`CONCEPT_MERGED`), the target would have more than 10 aliases (`CONCEPT_MERGE_ALIASES`), or moving the links would make a loop (`CONCEPT_LINK_CYCLE`) or pass a limit (`CONCEPT_LINK_LIMIT`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A concept cannot be merged into itself (`CONCEPT_MERGE_SELF`), or the two are in different subjects (`CONCEPT_MERGE_SUBJECT`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    merge_concept_api_v1_taxonomy_concepts__concept_id__merge_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The ETag from your last read, e.g. "rev-3". Required; a newer revision gives 412. */
+                "If-Match"?: string | null;
+            };
+            path: {
+                concept_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeConcept"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeResult"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such link or concept in your coaching (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description One of the concepts is retired (`CONCEPT_NOT_ACTIVE`) or already merged (`CONCEPT_MERGED`), the target would have more than 10 aliases (`CONCEPT_MERGE_ALIASES`), or moving the links would make a loop (`CONCEPT_LINK_CYCLE`) or pass a limit (`CONCEPT_LINK_LIMIT`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Changed by someone else since you read it (`REVISION_STALE`) */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A concept cannot be merged into itself (`CONCEPT_MERGE_SELF`), or the two are in different subjects (`CONCEPT_MERGE_SUBJECT`) */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

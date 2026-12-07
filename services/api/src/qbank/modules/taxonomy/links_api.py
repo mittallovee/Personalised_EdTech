@@ -15,13 +15,18 @@ from qbank.core.etag import IfMatchHeader, etag
 from qbank.core.idempotency import IdempotencyKeyHeader
 from qbank.core.pagination import DEFAULT_LIMIT, MAX_LIMIT, PageInfo
 from qbank.core.permissions import Action, require
+from qbank.modules.taxonomy import concepts as concept_service
 from qbank.modules.taxonomy import links as service
+from qbank.modules.taxonomy import merge as merge_service
 from qbank.modules.taxonomy.cursors import MAX_CURSOR_LENGTH, decode_cursor
 from qbank.modules.taxonomy.links_schemas import (
     CreateLink,
     LinkOut,
     LinkPage,
     LinkState,
+    MergeConcept,
+    MergeReport,
+    MergeResult,
     Neighbourhood,
 )
 
@@ -199,3 +204,69 @@ def reject_link(
     if_match: Annotated[str | None, IfMatchHeader] = None,
 ) -> LinkOut:
     return _decide(link_id, "REJECTED", principal, request, response, database, if_match)
+
+
+_MERGE_REFUSALS: dict[int | str, dict[str, Any]] = {
+    409: {
+        "description": "One of the concepts is retired (`CONCEPT_NOT_ACTIVE`) or already merged"
+        " (`CONCEPT_MERGED`), the target would have more than 10 aliases"
+        " (`CONCEPT_MERGE_ALIASES`), or moving the links would make a loop"
+        " (`CONCEPT_LINK_CYCLE`) or pass a limit (`CONCEPT_LINK_LIMIT`)"
+    },
+    422: {
+        "description": "A concept cannot be merged into itself (`CONCEPT_MERGE_SELF`), or the two"
+        " are in different subjects (`CONCEPT_MERGE_SUBJECT`)"
+    },
+}
+
+
+@router.post(
+    "/concepts/{concept_id}/merge-preview",
+    summary="What merging this concept into another would do (changes nothing)",
+    description=(
+        "Owner and admins. Runs the merge and undoes it, so it also refuses what the merge would"
+        " refuse: a loop among prerequisite links, for example."
+    ),
+    responses={**_DENIED, **_NOT_FOUND, **_MERGE_REFUSALS},
+)
+def preview_merge(
+    concept_id: UUID,
+    body: MergeConcept,
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+) -> MergeReport:
+    with database.transaction(principal.tenant_context) as session:
+        return merge_service.preview_merge(session, principal, concept_id, body.target_id)
+
+
+@router.post(
+    "/concepts/{concept_id}/merge",
+    summary="Merge this concept into another",
+    description=(
+        "Owner and admins; send the ETag of the concept being merged in `If-Match`. The concept"
+        " stays (as `MERGED`, pointing at the target); its name and aliases become aliases of the"
+        " target, its links move, and saved question versions are not changed. There is no undo"
+        " button: see the M10 demo notes."
+    ),
+    responses={**_DENIED, **_NOT_FOUND, **_STALE, **_MERGE_REFUSALS},
+)
+def merge_concept(
+    concept_id: UUID,
+    body: MergeConcept,
+    principal: CurrentPrincipal,
+    request: Request,
+    response: Response,
+    database: Annotated[Database, Depends(get_database)],
+    if_match: Annotated[str | None, IfMatchHeader] = None,
+) -> MergeResult:
+    with database.transaction(principal.tenant_context) as session:
+        source, report = merge_service.merge_concept(
+            session,
+            principal,
+            concept_id,
+            body.target_id,
+            if_match=if_match,
+            request_id=request.state.request_id,
+        )
+        response.headers["ETag"] = etag(source.revision)
+        return MergeResult(concept=concept_service.describe(session, [source])[0], report=report)

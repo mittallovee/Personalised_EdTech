@@ -101,7 +101,8 @@ class Concept(Base):
     subject_kind: Mapped[str] = mapped_column(String(20), default="SUBJECT")
     name: Mapped[str] = mapped_column(String(200))  # the English name
     name_key: Mapped[str] = mapped_column(String(400))  # unique within the subject
-    state: Mapped[str] = mapped_column(String(20), default="ACTIVE")
+    state: Mapped[str] = mapped_column(String(20), default="ACTIVE")  # ACTIVE, DEPRECATED, MERGED
+    merged_into_id: Mapped[UUID | None]  # set exactly when MERGED: where reads are sent (ADR-0030)
     revision: Mapped[int] = mapped_column(default=1)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

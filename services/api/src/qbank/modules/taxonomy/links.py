@@ -250,14 +250,20 @@ _PATH = text("""
 """)
 
 
-def _refuse_loop(session: Session, prerequisite_id: UUID, dependent_id: UUID) -> None:
+def refuse_loop(
+    session: Session,
+    prerequisite_id: UUID,
+    dependent_id: UUID,
+    *,
+    what: str = "This link would make a loop",
+) -> None:
     """If the dependent already leads to the prerequisite, say which way round the loop goes."""
     path = session.scalar(_PATH, {"start": dependent_id, "goal": prerequisite_id})
     if path is None:
         return
     names = {c.id: c.name for c in session.scalars(select(Concept).where(Concept.id.in_(path)))}
     loop = " → ".join(names.get(i, "?") for i in [prerequisite_id, *path])
-    raise Conflict(f"This link would make a loop: {loop}.", code="CONCEPT_LINK_CYCLE")
+    raise Conflict(f"{what}: {loop}.", code="CONCEPT_LINK_CYCLE")
 
 
 def _check_can_approve(session: Session, edge: ConceptEdge) -> None:
@@ -270,7 +276,7 @@ def _check_can_approve(session: Session, edge: ConceptEdge) -> None:
             "Both concepts must be active (not retired) to approve a link.",
             code="CONCEPT_NOT_ACTIVE",
         )
-    _refuse_loop(session, edge.prerequisite_id, edge.dependent_id)
+    refuse_loop(session, edge.prerequisite_id, edge.dependent_id)
 
 
 def _snapshot(edge: ConceptEdge) -> dict[str, Any]:
