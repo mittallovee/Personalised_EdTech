@@ -35,7 +35,7 @@ from qbank.core.codes import normalize_code
 from qbank.core.errors import AppError, MalformedRequest, NotFound
 from qbank.core.permissions import Action, is_allowed, may_access_all_drafts, require
 from qbank.modules.search.models import BankRow, BankWord
-from qbank.modules.taxonomy.public import with_merged
+from qbank.modules.taxonomy.public import redirects, with_merged
 
 
 @dataclass(frozen=True, slots=True)
@@ -152,6 +152,38 @@ def list_bank(
         )
     )
     return BankPage(rows=found[:limit], has_more=len(found) > limit, total=total)
+
+
+def concept_counts(session: Session, principal: Principal, subject_id: UUID) -> dict[UUID, int]:
+    """How many questions the caller may see carry each concept of a subject (the main concept or
+    any other). A concept merged into another is counted under that one, and a question that
+    carries both is counted once, so the number is the one the bank shows when filtered by it.
+    A concept with no question is left out."""
+    require(principal, Action.CREATE_QUESTIONS)
+    where = _conditions(principal, BankFilters(subject_ids=(subject_id,)))
+    tags = select(func.unnest(BankRow.concept_ids).label("concept_id")).where(*where).subquery()
+    raw = {
+        concept_id: int(count)
+        for concept_id, count in session.execute(
+            select(tags.c.concept_id, func.count()).group_by(tags.c.concept_id)
+        )
+    }
+    moved = redirects(session, raw)
+    counts = {concept_id: n for concept_id, n in raw.items() if concept_id not in moved}
+    sources: dict[UUID, list[UUID]] = {}
+    for merged, target in moved.items():
+        sources.setdefault(target, []).append(merged)
+    for target, merged_ids in sources.items():
+        together = [target, *merged_ids]
+        counts[target] = int(
+            session.scalar(
+                select(func.count())
+                .select_from(BankRow)
+                .where(*where, BankRow.concept_ids.overlap(together))
+            )
+            or 0
+        )
+    return counts
 
 
 def find_by_code(session: Session, principal: Principal, typed_code: str) -> BankRow:

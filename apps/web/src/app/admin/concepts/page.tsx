@@ -163,6 +163,28 @@ function SubjectConcepts({
   const [notice, setNotice] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [newAliases, setNewAliases] = useState("");
+  // How many questions carry each concept (the bank's own count, so it agrees with "Find its
+  // questions"). A person who may not open the bank simply sees no numbers.
+  const [counts, setCounts] = useState<Record<string, number> | null>(null);
+  const [countsVersion, setCountsVersion] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const { data } = await api().GET("/api/v1/bank/concept-counts", {
+          params: { query: { subject_id: subjectId } },
+        });
+        if (!cancelled && data) {
+          setCounts(Object.fromEntries(data.data.map((c) => [c.concept_id, c.questions])));
+        }
+      } catch {
+        // The numbers are a convenience; the page works without them.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [subjectId, countsVersion]);
 
   const fetchPage = useCallback(
     (cursor: string | null) =>
@@ -297,6 +319,7 @@ function SubjectConcepts({
             <ConceptItem
               key={concept.id}
               concept={concept}
+              questions={counts ? (counts[concept.id] ?? 0) : null}
               languages={languages}
               canManage={canManage}
               panel={open?.id === concept.id ? open.panel : null}
@@ -310,6 +333,7 @@ function SubjectConcepts({
               onMerged={() => {
                 closePanelOf(concept.id);
                 setNotice(`${concept.name} was merged.`);
+                setCountsVersion((v) => v + 1);
                 void list.reload();
               }}
               onSave={(body) => void save(concept, body)}
@@ -376,6 +400,7 @@ function SubjectConcepts({
 
 function ConceptItem({
   concept,
+  questions,
   languages,
   canManage,
   panel,
@@ -389,6 +414,8 @@ function ConceptItem({
   onRestore,
 }: {
   concept: Concept;
+  /** How many questions carry it, or null when the number is not known. */
+  questions: number | null;
   languages: Language[];
   canManage: boolean;
   panel: "edit" | "retire" | "links" | null;
@@ -422,6 +449,11 @@ function ConceptItem({
             <span className="ml-2 rounded bg-zinc-200 px-2 py-0.5 text-xs dark:bg-zinc-800">
               Merged into another concept
             </span>
+          )}
+          {questions !== null && (
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              {questions} {questions === 1 ? "question" : "questions"}
+            </p>
           )}
           {shown && <p className="text-sm text-zinc-600 dark:text-zinc-400">{shown}</p>}
           {concept.aliases.length > 0 && (

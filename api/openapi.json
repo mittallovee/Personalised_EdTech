@@ -13340,6 +13340,85 @@
         }
       }
     },
+    "/api/v1/bank/concept-counts": {
+      "get": {
+        "tags": [
+          "bank"
+        ],
+        "summary": "How many questions carry each concept of a subject (C-07)",
+        "description": "Counts only questions you may see, the same ones the bank lists for the filter `concept_id`: a concept merged into another is counted under that one. Archived questions are not counted. One call per subject, so a screen does not ask once per concept.",
+        "operationId": "concept_counts_api_v1_bank_concept_counts_get",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Subject Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConceptCounts"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You may not use the bank (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/review/queue": {
       "get": {
         "tags": [
@@ -21467,6 +21546,49 @@
           "new_role"
         ],
         "title": "ChangeRole"
+      },
+      "ConceptCount": {
+        "properties": {
+          "concept_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Concept Id"
+          },
+          "questions": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "concept_id",
+          "questions"
+        ],
+        "title": "ConceptCount"
+      },
+      "ConceptCounts": {
+        "properties": {
+          "subject_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Subject Id"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ConceptCount"
+            },
+            "type": "array",
+            "title": "Data",
+            "description": "Only concepts that have at least one question you may see. A concept merged into another is counted under that one, and a question is counted once."
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_id",
+          "data"
+        ],
+        "title": "ConceptCounts"
       },
       "ConceptOut": {
         "properties": {

@@ -196,3 +196,5 @@ Written during 10d and 10e. Two statements in the approved note assumed that a c
 Nothing else of the approved decisions changed. Also recorded here: a concept's name is shown to the model with its class in brackets when the discipline spans classes (`Vectors [Class 11]`), because two classes may use the same name.
 
 Also changed in 10e: the review list has **no count badge in the navigation yet** (the notification when a run finishes and the page itself are the way to find proposals); the run status and cost are shown **below** the list of proposals, next to the form that starts a run, not at the top; and the bank can be filtered by one concept (`?concept=<id>`, linked from the concept page as "Find its questions"), which also finds questions tagged with a concept merged into it.
+
+`GET /bank/concept-counts` gives **one total per concept**, not the "by state group" split of §9: the concept page shows a single number, and a split can be added when a screen needs it.

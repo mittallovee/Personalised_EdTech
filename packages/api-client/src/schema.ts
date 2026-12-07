@@ -2131,6 +2131,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bank/concept-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many questions carry each concept of a subject (C-07)
+         * @description Counts only questions you may see, the same ones the bank lists for the filter `concept_id`: a concept merged into another is counted under that one. Archived questions are not counted. One call per subject, so a screen does not ask once per concept.
+         */
+        get: operations["concept_counts_api_v1_bank_concept_counts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/review/queue": {
         parameters: {
             query?: never;
@@ -3897,6 +3917,29 @@ export interface components {
              * @enum {string}
              */
             new_role: "ADMIN" | "FACULTY";
+        };
+        /** ConceptCount */
+        ConceptCount: {
+            /**
+             * Concept Id
+             * Format: uuid
+             */
+            concept_id: string;
+            /** Questions */
+            questions: number;
+        };
+        /** ConceptCounts */
+        ConceptCounts: {
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+            /**
+             * Data
+             * @description Only concepts that have at least one question you may see. A concept merged into another is counted under that one, and a question is counted once.
+             */
+            data: components["schemas"]["ConceptCount"][];
         };
         /** ConceptOut */
         ConceptOut: {
@@ -16428,6 +16471,64 @@ export interface operations {
             };
             /** @description Not a code (`INVALID_CODE`) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    concept_counts_api_v1_bank_concept_counts_get: {
+        parameters: {
+            query: {
+                subject_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConceptCounts"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description You may not use the bank (`PERMISSION_DENIED`) */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -370,6 +370,50 @@ def test_saved_questions_keep_their_concept_and_the_bank_follows_the_redirect(
         assert {row["question_id"] for row in page["data"]} == {on_old["id"], on_keep["id"]}
 
 
+def test_counts_per_concept_follow_the_merge_and_count_a_question_once(
+    client: TestClient,
+    admin: dict[str, str],
+    team: dict[str, Member],
+    catalogue: Catalogue,
+    owner_db: Database,
+) -> None:
+    keep, old = concept(client, admin, catalogue, "Keep"), concept(client, admin, catalogue, "Old")
+    other = concept(client, admin, catalogue, "Other")
+    concept(client, admin, catalogue, "Nobody uses this")
+    author = sign_in(client, team["faculty"].email)
+    tagged(client, author, catalogue, old["id"])
+    tagged(client, author, catalogue, old["id"])
+    tagged(client, author, catalogue, keep["id"])
+    tagged(client, author, catalogue, other["id"])
+    both = ready_for(catalogue)  # a question with Keep as main concept and Old as another one
+    both["metadata"]["primary_concept_id"] = keep["id"]
+    both["metadata"]["secondary_concept_ids"] = [old["id"]]
+    made = client.post(QUESTIONS, json={"content": both}, headers=author)
+    assert made.status_code == 201, made.text
+
+    def counts(headers: dict[str, str], subject: UUID | None = None) -> dict[str, int]:
+        asked = subject or catalogue.subject_id
+        got = client.get(
+            "/api/v1/bank/concept-counts", params={"subject_id": str(asked)}, headers=headers
+        )
+        assert got.status_code == 200, got.text
+        return {row["concept_id"]: row["questions"] for row in got.json()["data"]}
+
+    # The author reads their own drafts, so all of them are counted.
+    assert counts(author) == {keep["id"]: 2, old["id"]: 3, other["id"]: 1}
+    admin = sign_in(client, team["admin"].email)
+    assert merge(client, admin, old, keep["id"]).status_code == 200
+    author = sign_in(client, team["faculty"].email)
+    # Keep and Old together: 4 questions, the one that has both counted once. Old is not listed.
+    assert counts(author) == {keep["id"]: 4, other["id"]: 1}
+    # The bank, asked for Keep, lists the same four.
+    page = client.get(BANK, params={"concept_id": keep["id"]}, headers=author).json()
+    assert page["total"] == 4
+    # Another coaching sees nothing of this one's subject.
+    stranger = sign_in(client, make_member(owner_db, "ADMIN").email)
+    assert counts(stranger) == {}
+
+
 # --- Who may, and whose; and the database's own rules --------------------------------------------
 
 

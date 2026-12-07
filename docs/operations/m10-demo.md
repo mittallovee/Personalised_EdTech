@@ -47,7 +47,7 @@ What the AI sees: **concept names only** (with the class in brackets when a disc
 
 ## 3. Find the questions of a concept
 
-On the **Concepts** page, **Find its questions** opens **Questions** filtered by that concept. The filter also finds questions tagged with a concept that was merged into it (and the line above the results says so). **Show all** removes the filter.
+Each concept on the **Concepts** page shows **how many questions carry it** (only the questions you may see; a concept merged into another is counted under that one, and a question that has both is counted once), from `GET /api/v1/bank/concept-counts`. **Find its questions** opens **Questions** filtered by that concept. The filter also finds questions tagged with a concept that was merged into it (and the line above the results says so). **Show all** removes the filter.
 
 ## 4. Merge two concepts (C-09): **there is no undo button**
 
@@ -79,6 +79,5 @@ MEASUREMENTS-PLACEHOLDER
 
 - **A real syllabus and a real model key**, so the first run of "Suggest links" is a real measurement (design note §13, item 3).
 - **A count badge** in the navigation for links waiting for review (the notification and the page are the way in for now).
-- **`GET /bank/concept-counts`** (how many questions each concept has, for the concept page) is in the design but **not built**: the concept page has a link to the bank instead of a count.
 - **C-05 / C-06** (the AI adds a missing concept as provisional; alias matching first) wait for the owner's answer to M10-D4.
 - A merge **undo**; approving a whole run's proposals at once (deliberately not built).

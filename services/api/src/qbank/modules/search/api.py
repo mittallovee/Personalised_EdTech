@@ -13,7 +13,7 @@ from qbank.core.pagination import DEFAULT_LIMIT, MAX_LIMIT, PageInfo, decode_cur
 from qbank.core.ratelimit import SlidingWindowLimiter
 from qbank.modules.search import service
 from qbank.modules.search.models import BankRow
-from qbank.modules.search.schemas import BankItem, BankPage
+from qbank.modules.search.schemas import BankItem, BankPage, ConceptCount, ConceptCounts
 
 router = APIRouter(prefix="/api/v1/bank", tags=["bank"])
 
@@ -212,3 +212,25 @@ def get_by_code(
 ) -> BankItem:
     with database.transaction(principal.tenant_context) as session:
         return _item(service.find_by_code(session, principal, code))
+
+
+@router.get(
+    "/concept-counts",
+    summary="How many questions carry each concept of a subject (C-07)",
+    description="Counts only questions you may see, the same ones the bank lists for the filter"
+    " `concept_id`: a concept merged into another is counted under that one. Archived questions"
+    " are not counted. One call per subject, so a screen does not ask once per concept.",
+    responses=_DENIED,
+)
+def concept_counts(
+    subject_id: UUID,
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+) -> ConceptCounts:
+    with database.transaction(principal.tenant_context) as session:
+        found = service.concept_counts(session, principal, subject_id)
+    ordered = sorted(found.items(), key=lambda item: (-item[1], str(item[0])))
+    return ConceptCounts(
+        subject_id=subject_id,
+        data=[ConceptCount(concept_id=concept, questions=n) for concept, n in ordered],
+    )

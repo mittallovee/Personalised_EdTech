@@ -58,3 +58,16 @@ class BankPage(BaseModel):
         description="A search (`q`) matched more questions than it shows: narrow it with a more"
         " specific word or a filter. Always false for the plain list, which has pages.",
     )
+
+
+class ConceptCount(BaseModel):
+    concept_id: UUID
+    questions: int = Field(ge=1)
+
+
+class ConceptCounts(BaseModel):
+    subject_id: UUID
+    data: list[ConceptCount] = Field(
+        description="Only concepts that have at least one question you may see. A concept merged"
+        " into another is counted under that one, and a question is counted once."
+    )
