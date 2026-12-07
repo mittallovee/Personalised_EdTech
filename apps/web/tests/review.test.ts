@@ -160,6 +160,27 @@ group("notifications", () => {
     expect(describe(note("INGEST_EXTRACTED", {})).href).toBeNull();
   });
 
+  it("say how many concept links were suggested, and lead to the review page", () => {
+    const done = describe(
+      note("CONCEPT_LINKS_SUGGESTED", {
+        run_id: "r1",
+        state: "DONE",
+        proposed: 4,
+        batches_failed: 0,
+      }),
+    );
+    expect(done.title).toBe("Concept links were suggested: 4 links to review");
+    expect(done.href).toBe("/admin/concept-links");
+    expect(done.detail).toBe("Nothing is used until you approve it.");
+    const one = describe(
+      note("CONCEPT_LINKS_SUGGESTED", { state: "PARTIAL", proposed: 1, batches_failed: 2 }),
+    );
+    expect(one.title).toBe("Concept links were suggested: 1 link to review");
+    expect(one.detail).toContain("2 requests to the AI failed");
+    const failed = describe(note("CONCEPT_LINKS_SUGGESTED", { state: "FAILED" }));
+    expect(failed.title).toBe("Suggesting concept links did not finish");
+  });
+
   it("never fail on facts they do not expect", () => {
     const odd = describe(note("SOMETHING_NEW", { code: 5, question_id: ["x"] }));
     expect(odd.title).toBe("An update about a question");

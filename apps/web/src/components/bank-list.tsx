@@ -12,6 +12,7 @@ import {
   MAX_WORDS,
   NO_FILTERS,
   bankQuery,
+  conceptFromSearch,
   countLine,
   isFiltered,
   type BankFilters,
@@ -109,7 +110,13 @@ function CodeBox() {
  * may see, how many match and how a search is ranked all come from the API.
  */
 export function BankList({ myId }: { myId: string }) {
-  const [filters, setFilters] = useState<BankFilters>(NO_FILTERS);
+  // A link from a concept ("Find its questions") arrives as ?concept=<id>. The bank only renders
+  // once the person is known, in the browser, so the address is there to read.
+  const [filters, setFilters] = useState<BankFilters>(() => ({
+    ...NO_FILTERS,
+    concept: typeof window === "undefined" ? "" : conceptFromSearch(window.location.search),
+  }));
+  const [conceptName, setConceptName] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
   const [items, setItems] = useState<Item[]>([]);
   const [total, setTotal] = useState<number | null>(null);
@@ -142,6 +149,23 @@ export function BankList({ myId }: { myId: string }) {
     filters.chapter ? `topics:${filters.chapter}` : null,
     useMemo(() => nodes("TOPIC", filters.chapter || null), [filters.chapter]),
   );
+
+  // The name of the concept being filtered by, to show beside the filters.
+  useEffect(() => {
+    if (!filters.concept) return;
+    let cancelled = false;
+    api()
+      .GET("/api/v1/taxonomy/concepts/{concept_id}", {
+        params: { path: { concept_id: filters.concept } },
+      })
+      .then(({ data }) => {
+        if (!cancelled) setConceptName(data ? data.name : null);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [filters.concept]);
 
   const load = useCallback(
     async (cursor: string | null) => {
@@ -210,6 +234,18 @@ export function BankList({ myId }: { myId: string }) {
           placeholder={'Words, "a phrase", or -leave-out'}
         />
       </label>
+
+      {filters.concept && (
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          <span>
+            Only questions tagged with <strong>{conceptName ?? "this concept"}</strong> (or a
+            concept merged into it).
+          </span>
+          <button type="button" className={BUTTON} onClick={() => set({ concept: "" })}>
+            Show all
+          </button>
+        </p>
+      )}
 
       <fieldset className="flex flex-wrap items-end gap-3 text-sm">
         <legend className="sr-only">Filters</legend>

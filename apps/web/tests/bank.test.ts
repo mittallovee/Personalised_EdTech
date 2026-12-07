@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_WORDS, NO_FILTERS, bankQuery, countLine, isFiltered } from "../src/lib/bank";
+import {
+  MAX_WORDS,
+  NO_FILTERS,
+  bankQuery,
+  conceptFromSearch,
+  countLine,
+  isFiltered,
+} from "../src/lib/bank";
 
 describe("bankQuery", () => {
   it("asks for the newest 50 when nothing is chosen, and pages with the cursor", () => {
@@ -72,5 +79,22 @@ describe("countLine", () => {
     expect(countLine(3, true, false)).toBe("3 questions match");
     expect(countLine(1, true, false)).toBe("1 question matches");
     expect(countLine(100, true, true)).toMatch(/^The best 100 matches are shown/);
+  });
+});
+
+describe("filtering the bank by a concept", () => {
+  const id = "0191b0a0-1c2d-7e3f-8a4b-5c6d7e8f9a0b";
+
+  it("asks for the concept, and counts as a filter", () => {
+    const filters = { ...NO_FILTERS, concept: id };
+    expect(bankQuery(filters, "me", null)).toEqual({ limit: 50, concept_id: [id] });
+    expect(isFiltered(filters)).toBe(true);
+  });
+
+  it("reads the concept from the address, only when it is an id", () => {
+    expect(conceptFromSearch(`?concept=${id}`)).toBe(id);
+    expect(conceptFromSearch("")).toBe("");
+    expect(conceptFromSearch("?concept=not-an-id")).toBe("");
+    expect(conceptFromSearch(`?other=1&concept=${id}`)).toBe(id);
   });
 });

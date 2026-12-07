@@ -1,13 +1,16 @@
 "use client";
 
 import type { components } from "@qbank/api-client";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { AppShell } from "@/components/app-shell";
+import { ConceptLinks } from "@/components/concept-links";
 import { ConfirmPanel } from "@/components/confirm-panel";
 import { StatusNotice } from "@/components/status-notice";
 import { api, ifMatch } from "@/lib/api";
-import { canManageCatalogues, type Language, type Node } from "@/lib/syllabus";
+import { loadSubjects, type Subject } from "@/lib/subjects";
+import { canManageCatalogues, type Language } from "@/lib/syllabus";
 import { useAdd, useCatalogueList, useChanges, STALE } from "@/lib/use-catalogue";
 import { useMe } from "@/lib/use-me";
 
@@ -31,32 +34,6 @@ function parseAliases(text: string): string[] {
   return [...seen];
 }
 
-type Subject = { id: string; label: string };
-
-/** One page of the items of one kind. */
-async function nodePage(
-  kind: "CLASS" | "SUBJECT",
-  cursor: string | null,
-): Promise<{ items: Node[]; next: string | null }> {
-  const result = await api().GET("/api/v1/taxonomy/nodes", {
-    params: { query: { kind, limit: 100, ...(cursor ? { cursor } : {}) } },
-  });
-  if (!result.data) throw new Error("could not list the syllabus");
-  return { items: result.data.data, next: result.data.page.next_cursor ?? null };
-}
-
-/** Every item of one kind, page by page. */
-async function listNodes(kind: "CLASS" | "SUBJECT"): Promise<Node[]> {
-  const all: Node[] = [];
-  let cursor: string | null = null;
-  do {
-    const page: { items: Node[]; next: string | null } = await nodePage(kind, cursor);
-    all.push(...page.items);
-    cursor = page.next;
-  } while (cursor);
-  return all;
-}
-
 /**
  * Concepts (C-02, C-03): the ideas questions are tagged with ("Newton's second law"), kept per
  * subject, each with a name, names in other languages and aliases (other ways people search for
@@ -74,13 +51,7 @@ export default function ConceptsPage() {
   useEffect(() => {
     void (async () => {
       try {
-        const classes = new Map((await listNodes("CLASS")).map((c) => [c.id, c.name]));
-        const found: Subject[] = (await listNodes("SUBJECT"))
-          .filter((s) => s.state === "ACTIVE")
-          .map((s) => ({
-            id: s.id,
-            label: `${classes.get(s.parent_id ?? "") ?? "Class"} › ${s.name}`,
-          }));
+        const found = await loadSubjects();
         setSubjects(found);
       } catch {
         setSubjectsError("Could not load the subjects. Check your connection and reload.");
@@ -188,7 +159,7 @@ function SubjectConcepts({
 }) {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState<{ id: string; panel: "edit" | "retire" } | null>(null);
+  const [open, setOpen] = useState<{ id: string; panel: "edit" | "retire" | "links" } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [newAliases, setNewAliases] = useState("");
@@ -336,6 +307,11 @@ function SubjectConcepts({
                 changes.setItemError(null);
                 setOpen(panel ? { id: concept.id, panel } : null);
               }}
+              onMerged={() => {
+                closePanelOf(concept.id);
+                setNotice(`${concept.name} was merged.`);
+                void list.reload();
+              }}
               onSave={(body) => void save(concept, body)}
               onRetire={() => void setRetired(concept, true)}
               onRestore={() => void setRetired(concept, false)}
@@ -407,6 +383,7 @@ function ConceptItem({
   locked,
   error,
   onOpenPanel,
+  onMerged,
   onSave,
   onRetire,
   onRestore,
@@ -414,16 +391,18 @@ function ConceptItem({
   concept: Concept;
   languages: Language[];
   canManage: boolean;
-  panel: "edit" | "retire" | null;
+  panel: "edit" | "retire" | "links" | null;
   busy: boolean;
   locked: boolean;
   error: string | null;
-  onOpenPanel: (panel: "edit" | "retire" | null) => void;
+  onOpenPanel: (panel: "edit" | "retire" | "links" | null) => void;
+  onMerged: () => void;
   onSave: (body: components["schemas"]["UpdateConcept"]) => void;
   onRetire: () => void;
   onRestore: () => void;
 }) {
   const retired = concept.state === "DEPRECATED";
+  const merged = concept.state === "MERGED";
   const shown = Object.entries(concept.labels)
     .map(([tag, label]) => `${languages.find((l) => l.tag === tag)?.english_name ?? tag}: ${label}`)
     .join(" · ");
@@ -431,12 +410,17 @@ function ConceptItem({
     <li className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <span className={`font-medium ${retired ? "text-zinc-500 line-through" : ""}`}>
+          <span className={`font-medium ${retired || merged ? "text-zinc-500 line-through" : ""}`}>
             {concept.name}
           </span>
           {retired && (
             <span className="ml-2 rounded bg-zinc-200 px-2 py-0.5 text-xs dark:bg-zinc-800">
               Retired
+            </span>
+          )}
+          {merged && (
+            <span className="ml-2 rounded bg-zinc-200 px-2 py-0.5 text-xs dark:bg-zinc-800">
+              Merged into another concept
             </span>
           )}
           {shown && <p className="text-sm text-zinc-600 dark:text-zinc-400">{shown}</p>}
@@ -447,12 +431,26 @@ function ConceptItem({
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          {canManage && !retired && panel !== "edit" && (
+          {!merged && (
+            <Link
+              href={`/questions?concept=${concept.id}`}
+              className={BUTTON}
+              aria-label={`Find the questions tagged ${concept.name}`}
+            >
+              Find its questions
+            </Link>
+          )}
+          {canManage && !retired && !merged && panel !== "links" && (
+            <button type="button" onClick={() => onOpenPanel("links")} className={BUTTON}>
+              Links
+            </button>
+          )}
+          {canManage && !retired && !merged && panel !== "edit" && (
             <button type="button" onClick={() => onOpenPanel("edit")} className={BUTTON}>
               Edit
             </button>
           )}
-          {canManage && !retired && panel !== "retire" && (
+          {canManage && !retired && !merged && panel !== "retire" && (
             <button type="button" onClick={() => onOpenPanel("retire")} className={BUTTON}>
               Retire
             </button>
@@ -475,6 +473,14 @@ function ConceptItem({
           onSave={onSave}
           onCancel={() => onOpenPanel(null)}
         />
+      )}
+      {panel === "links" && (
+        <>
+          <ConceptLinks concept={concept} onChanged={onMerged} />
+          <button type="button" onClick={() => onOpenPanel(null)} className={`${BUTTON} mt-3`}>
+            Close
+          </button>
+        </>
       )}
       {panel === "retire" && (
         <ConfirmPanel

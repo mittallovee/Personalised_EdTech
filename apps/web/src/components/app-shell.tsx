@@ -50,6 +50,7 @@ export type Page =
   | "passages"
   | "syllabus"
   | "concepts"
+  | "concept-links"
   | "exams-sources"
   | "import"
   | "answer-limits"
@@ -211,6 +212,17 @@ export function AppShell({
                   className={`${ITEM} ${current === "concepts" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
                 >
                   Concepts
+                </Link>
+              </li>
+            )}
+            {showsSyllabus(me) && (
+              <li>
+                <Link
+                  href="/admin/concept-links"
+                  aria-current={current === "concept-links" ? "page" : undefined}
+                  className={`${ITEM} ${current === "concept-links" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+                >
+                  Concept links
                 </Link>
               </li>
             )}
