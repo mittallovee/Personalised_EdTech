@@ -3,7 +3,8 @@
 > Status: **Decisions D1 to D10 accepted by the owner on 2026-12-01 (all as recommended).** Planning only: **nothing in this plan is built yet.**
 > First milestone: [M8 design note](./m8-design-note.md) (approved by the owner on 2026-12-01; the second-factor and AI-quality parts are built).
 > Second milestone: [M9 design note](./m9-design-note.md) (approved 2026-12-02; built, not yet run on real papers).
-> Third milestone: [M10 design note](./m10-design-note.md) (**draft, awaiting the owner's approval**).
+> Third milestone: [M10 design note](./m10-design-note.md) (approved 2026-12-07; built, not yet run on a real syllabus or model).
+> Fourth milestone: [M11 design note](./m11-design-note.md) (**draft, awaiting the owner's approval**).
 > Follows Phase 1 sign-off ([phase-1-signoff.md](../operations/phase-1-signoff.md)). Phase plan row:
 > [02-phase-plan.md](../product/02-phase-plan.md) §2. Requirements: the 17 rows marked P2 in
 > [01-requirements.md](../product/01-requirements.md), plus the "tuned in P2" half of G-05.
