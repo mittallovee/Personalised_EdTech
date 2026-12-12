@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { api, errorMessage } from "@/lib/api";
 import {
+  awaitedRunEnded,
   droppedText,
   estimateText,
   progressText,
@@ -40,7 +41,8 @@ export function LinkRuns({ subjectId, onFinished }: { subjectId: string; onFinis
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const working = useRef(false);
-  const wasRunning = useRef(false);
+  // A run was started here, or seen going, and its proposals have not been read yet.
+  const awaiting = useRef(false);
 
   const loadRuns = useCallback(async () => {
     try {
@@ -74,17 +76,17 @@ export function LinkRuns({ subjectId, onFinished }: { subjectId: string; onFinis
   // A run that is still going is read again until it ends; then the review list is refreshed.
   const running = runs.some((r) => r.state === "RUNNING");
   useEffect(() => {
-    if (!running) {
-      if (wasRunning.current) {
-        wasRunning.current = false;
-        onFinished();
-      }
-      return;
-    }
-    wasRunning.current = true;
+    if (!running) return;
+    awaiting.current = true;
     const timer = setInterval(() => void loadRuns(), POLL_MS);
     return () => clearInterval(timer);
-  }, [running, loadRuns, onFinished]);
+  }, [running, loadRuns]);
+
+  useEffect(() => {
+    if (!awaitedRunEnded(awaiting.current, runs)) return;
+    awaiting.current = false;
+    onFinished();
+  }, [runs, onFinished]);
 
   /** One request at a time: a second press while one is out does nothing. */
   async function ask(dryRun: boolean) {
@@ -107,6 +109,7 @@ export function LinkRuns({ subjectId, onFinished }: { subjectId: string; onFinis
         setEstimate(data as LinkRunEstimate);
       } else {
         setEstimate(null);
+        awaiting.current = true;
         await loadRuns();
       }
     } catch {

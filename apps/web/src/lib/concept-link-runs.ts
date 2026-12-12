@@ -37,6 +37,11 @@ const STATE: Record<string, string> = {
 
 export const runState = (state: string): string => STATE[state] ?? state;
 
+/** Whether the run this screen is waiting for is over, so the proposals should be read again.
+ * A short run can be over the first time it is read. */
+export const awaitedRunEnded = (awaiting: boolean, runs: LinkRun[]): boolean =>
+  awaiting && !runs.some((run) => run.state === "RUNNING");
+
 /** A dollar amount as the cost screens show it: "$0.0015", "$0.250", or "unknown". */
 export function dollars(value: string | null): string {
   if (value === null) return "unknown";

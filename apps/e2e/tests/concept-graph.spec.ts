@@ -84,7 +84,7 @@ test("concepts are linked, a loop is refused, suggestions are reviewed and a con
   const suggest = owner.getByRole("region", { name: "Suggest links" });
   await suggest.getByLabel("Model").selectOption({ label: "Demo large (OPENAI)" });
   await suggest.getByRole("button", { name: "Check the cost" }).click();
-  await expect(suggest.getByRole("status")).toContainText("requests to the AI");
+  await expect(suggest.getByRole("status")).toContainText("1 request to the AI");
   await suggest.getByRole("button", { name: "Start" }).click();
   const runs = suggest.getByRole("list", { name: "Recent runs" });
   await expect(runs).toContainText("Finished", { timeout: 120_000 }); // the job worker

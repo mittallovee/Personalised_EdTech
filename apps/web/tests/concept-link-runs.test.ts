@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  awaitedRunEnded,
   dollars,
   droppedText,
   estimateText,
@@ -45,5 +46,18 @@ describe("the words of a Suggest links run", () => {
     const run = { batches_total: 5, batches_done: 2, batches_failed: 0 } as LinkRun;
     expect(progressText(run)).toBe("2 of 5 requests done");
     expect(progressText({ ...run, batches_failed: 1 })).toBe("2 of 5 requests done, 1 failed");
+  });
+});
+
+describe("when the list of proposed links is read again", () => {
+  const run = (state: string) => ({ state }) as LinkRun;
+
+  it("reads it for a run that was over before it was ever seen running", () => {
+    expect(awaitedRunEnded(true, [run("DONE")])).toBe(true);
+  });
+
+  it("waits while the run is going, and ignores old runs nobody is waiting for", () => {
+    expect(awaitedRunEnded(true, [run("RUNNING"), run("DONE")])).toBe(false);
+    expect(awaitedRunEnded(false, [run("DONE")])).toBe(false);
   });
 });
