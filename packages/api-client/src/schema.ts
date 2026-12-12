@@ -1913,6 +1913,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bank/trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Past papers: chapter and concept weight per year (Q-04)
+         * @description Counts the published past-year questions of one exam in this coaching's bank, by year, chapter and main concept. One language is counted at a time, so a translation is not counted twice. It reflects only the past papers the bank holds.
+         */
+        get: operations["past_paper_trends_api_v1_bank_trends_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/review/queue": {
         parameters: {
             query?: never;
@@ -6279,6 +6299,63 @@ export interface components {
              * @description The source has published a newer version since this was translated (D-13).
              */
             source_updated: boolean;
+        };
+        /** TrendCount */
+        TrendCount: {
+            /** Year */
+            year: number;
+            /** Questions */
+            questions: number;
+        };
+        /** TrendWeight */
+        TrendWeight: {
+            /**
+             * Id
+             * @description Null for the questions with no such label.
+             */
+            id: string | null;
+            /** Name */
+            name: string | null;
+            /**
+             * Counts
+             * @description Only the years in which it appeared.
+             */
+            counts: components["schemas"]["TrendCount"][];
+        };
+        /** TrendYear */
+        TrendYear: {
+            /** Year */
+            year: number;
+            /**
+             * Questions
+             * @description Past-year questions of that year counted here.
+             */
+            questions: number;
+        };
+        /** TrendsOut */
+        TrendsOut: {
+            /** Years */
+            years: components["schemas"]["TrendYear"][];
+            /**
+             * Chapters
+             * @description The heaviest first.
+             */
+            chapters: components["schemas"]["TrendWeight"][];
+            /**
+             * Concepts
+             * @description By main concept, the heaviest first.
+             */
+            concepts: components["schemas"]["TrendWeight"][];
+            /**
+             * Language
+             * @description The one language counted.
+             */
+            language: string | null;
+            /**
+             * Languages
+             * @description Every language these past papers are stored in.
+             */
+            languages: string[];
         };
         /** UnreadCount */
         UnreadCount: {
@@ -14511,6 +14588,66 @@ export interface operations {
             };
             /** @description Not a code (`INVALID_CODE`) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    past_paper_trends_api_v1_bank_trends_get: {
+        parameters: {
+            query: {
+                exam_id: string;
+                subject_id?: string | null;
+                language?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrendsOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description You may not use the bank (`PERMISSION_DENIED`) */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
