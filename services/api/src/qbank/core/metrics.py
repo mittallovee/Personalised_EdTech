@@ -46,6 +46,11 @@ LOGIN_ATTEMPTS = Counter(
 RATE_LIMITED = Counter(
     "qbank_rate_limited_total", "Requests refused by a rate limit, by limit.", ["scope"]
 )
+BULK_ITEMS = Counter(
+    "qbank_bulk_items_total",
+    "Questions handled by a bulk action, by action and outcome (previews not counted).",
+    ["action", "outcome"],
+)
 IMPORT_EVENTS = Counter(
     "qbank_import_events_total",
     "Syllabus import uploads and applies, per coaching, by event.",
