@@ -3,7 +3,7 @@
 #   - TCP 5432 to the database, and
 #   - HTTPS (a CONNECT proxy, port 8888) to this coaching bucket's S3 address and nothing else.
 # It runs as nobody, with a read-only filesystem and no extra privileges (see compose.aws.yaml).
-FROM alpine:3.22
+FROM alpine:3.25
 RUN apk add --no-cache socat tinyproxy
 COPY infra/docker/gate-entrypoint.sh /gate-entrypoint.sh
 RUN chmod 555 /gate-entrypoint.sh
