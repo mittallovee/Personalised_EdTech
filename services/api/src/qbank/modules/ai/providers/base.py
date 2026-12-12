@@ -6,12 +6,13 @@ and an error it raises never contains the key or any text of the request or the 
 """
 
 import base64
+from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
 from typing import Any, Protocol, runtime_checkable
 
-from qbank.modules.ai.names import Provider
+from qbank.modules.ai.names import ModelKind, Provider
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +28,7 @@ class ModelInfo:
     # (unknown), and an admin can add them as an overlay (H-17). Never a float.
     price_in_per_mtok: Decimal | None = None
     price_out_per_mtok: Decimal | None = None
+    kind: ModelKind = ModelKind.CHAT
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,6 +112,48 @@ class AIProvider(Protocol):
     def list_models(self, api_key: str) -> list[ModelInfo]: ...
 
     def generate_structured(self, api_key: str, request: StructuredRequest) -> StructuredResult: ...
+
+
+@dataclass(frozen=True, slots=True)
+class EmbeddingResult:
+    """One vector per text, in the order the texts were given."""
+
+    vectors: tuple[tuple[float, ...], ...]
+    tokens_in: int | None
+    cost_usd: Decimal | None = None
+
+
+@runtime_checkable
+class Embedder(Protocol):
+    """What an adapter adds when its provider offers embeddings (M11, ADR-0031)."""
+
+    def embed(
+        self, api_key: str, *, model_id: str, texts: Sequence[str], dimensions: int
+    ) -> EmbeddingResult: ...
+
+
+_LARGEST_NUMBER = 65504  # the most a half-precision column can hold
+
+
+def checked_vectors(
+    vectors: object, *, count: int, dimensions: int
+) -> tuple[tuple[float, ...], ...]:
+    """A provider's vectors, if they are what was asked for: ``count`` lists of ``dimensions``
+    numbers, none all zeros. Anything else is unusable output."""
+    unusable = ProviderError(ProviderErrorKind.BAD_OUTPUT)
+    if not isinstance(vectors, list | tuple) or len(vectors) != count:
+        raise unusable
+    checked: list[tuple[float, ...]] = []
+    for vector in vectors:
+        if not isinstance(vector, list | tuple) or len(vector) != dimensions:
+            raise unusable
+        # The range test also refuses NaN, infinity and integers too large to be a float.
+        if not all(type(x) in (int, float) and abs(x) <= _LARGEST_NUMBER for x in vector):
+            raise unusable
+        if not any(vector):
+            raise unusable
+        checked.append(tuple(float(x) for x in vector))
+    return tuple(checked)
 
 
 class BatchState(StrEnum):

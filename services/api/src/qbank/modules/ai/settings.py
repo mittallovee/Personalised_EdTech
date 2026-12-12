@@ -27,7 +27,7 @@ from qbank.core.etag import etag, require_if_match
 from qbank.core.permissions import Action, require
 from qbank.modules.ai import catalogue
 from qbank.modules.ai.models import AiBudget, AiModel, AiSettings, OperationSetting
-from qbank.modules.ai.names import Mode, Operation
+from qbank.modules.ai.names import Mode, ModelKind, Operation
 from qbank.modules.audit.public import record_event
 from qbank.modules.organizations.public import find_active_membership
 
@@ -224,6 +224,12 @@ def usable_model(session: Session, organization_id: UUID, model_id: UUID) -> AiM
         raise Conflict(
             f"{model.display_name} is not enabled. Enable it under the models first.",
             code="AI_MODEL_NOT_ENABLED",
+        )
+    if catalogue.effective(model).kind is not ModelKind.CHAT:
+        raise Conflict(
+            f"{model.display_name} is an embedding model, so it cannot do this. Choose another"
+            " model.",
+            code="AI_MODEL_NOT_CHAT",
         )
     if catalogue.effective(model).supports_json is False:
         raise Conflict(

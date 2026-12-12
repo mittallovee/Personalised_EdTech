@@ -87,8 +87,9 @@ def test_a_translation_keeps_the_structure_and_marks_the_words(demo: World) -> N
 
 def test_the_demo_models_are_listed_with_prices() -> None:
     models = {m.model_id: m for m in DemoProvider().list_models("any-key")}
-    assert set(models) == {"demo-small", "demo-large"}
-    assert all(m.supports_json and m.price_in_per_mtok is not None for m in models.values())
+    assert set(models) == {"demo-small", "demo-large", "demo-embedding"}
+    assert all(m.price_in_per_mtok is not None for m in models.values())
+    assert all(m.supports_json for name, m in models.items() if name != "demo-embedding")
 
 
 def test_the_demo_is_refused_outside_local_development() -> None:

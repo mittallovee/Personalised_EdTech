@@ -6011,6 +6011,13 @@ export interface components {
              */
             economy: boolean;
         };
+        /**
+         * ModelKind
+         * @description What a model is for: answering (``CHAT``) or turning text into numbers that can be compared
+         *     (``EMBEDDING``, M11, ADR-0031).
+         * @enum {string}
+         */
+        ModelKind: "CHAT" | "EMBEDDING";
         /** ModelOut */
         ModelOut: {
             /**
@@ -6030,6 +6037,8 @@ export interface components {
              * @description False when the provider's list no longer includes it; it cannot be enabled.
              */
             available: boolean;
+            /** @description Effective: `CHAT` answers questions, `EMBEDDING` is only for Find similar. */
+            kind: components["schemas"]["ModelKind"];
             /**
              * Supports Vision
              * @description Effective: the overlay, else the provider's.
@@ -6405,6 +6414,7 @@ export interface components {
          *     provider's value counts again.
          */
         OverlayIn: {
+            kind?: components["schemas"]["ModelKind"] | null;
             /** Supports Vision */
             supports_vision?: boolean | null;
             /** Supports Json */
@@ -6423,6 +6433,7 @@ export interface components {
          * @description What the admin entered; null where nothing was entered (the provider's value counts).
          */
         OverlayOut: {
+            kind: components["schemas"]["ModelKind"] | null;
             /** Supports Vision */
             supports_vision: boolean | null;
             /** Supports Json */
@@ -18566,6 +18577,7 @@ export interface operations {
                 provider?: components["schemas"]["Provider"] | null;
                 enabled?: boolean | null;
                 available?: boolean | null;
+                kind?: components["schemas"]["ModelKind"] | null;
             };
             header?: never;
             path?: never;

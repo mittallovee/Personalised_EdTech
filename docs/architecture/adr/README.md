@@ -35,3 +35,4 @@ Status values: `Proposed` → `Accepted` (owner approved) → `Superseded by ADR
 | [0028](./0028-legacy-word-files-converted-in-the-sandbox.md) | Old Word files (`.doc`) are converted to PDF by LibreOffice, only inside the sandbox, behind a flag (G-02) | **Accepted** |
 | [0029](./0029-equations-converted-by-our-own-small-converter.md) | Equations from Word and the web are converted to LaTeX by our own small converter, after a 43-equation evaluation (D-06) | **Accepted** |
 | [0030](./0030-concept-graph-edges-cycle-rule-merge-by-redirect.md) | Concept graph: prerequisite links, a loop-free rule kept by the database, and merge by redirect (C-07, C-08, C-09) | **Accepted** |
+| [0031](./0031-embeddings-with-pgvector.md) | Embeddings: pgvector in the same database, the coaching's own key, and embedding models kept apart from the ones that answer (F-04, H-11) | **Accepted** |

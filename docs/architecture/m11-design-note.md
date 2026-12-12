@@ -1,6 +1,6 @@
 # M11 Design Note: Find similar and variants
 
-> Status: **Approved by the owner on 2026-12-12, with all the recommendations (M11-D1 to D10). Nothing is built yet.** (written 2026-12-08). Fourth milestone of Phase 2
+> Status: **Approved by the owner on 2026-12-12, with all the recommendations (M11-D1 to D10). Built so far: 11a.** (written 2026-12-08). Fourth milestone of Phase 2
 > ([Phase 2 plan](./phase-2-plan.md), D1 to D10 accepted 2026-12-01; **D3 there: keep the `t4g.small` server until M11 measures; D4: the coaching's own key, a smaller embedding, exact search first**).
 > Requirements: **F-04** (semantic "find similar" search, P2), **H-11** (AI variant generation: count, mixed target type and difficulty, instructions, keeps the primary concept, P2)
 > · ADRs 0002 (modular monolith), 0004 and 0008 (they already planned pgvector for Phase 2), 0005 (tenant isolation), 0020 (frozen revisions), 0023 (AI keys)
@@ -65,7 +65,7 @@ Both reuse what exists: the AI operations, the coaching's own keys, the cost sho
 **0062: operations, model kind, link kind (widening only).** Idempotent and lint-friendly: `NOT VALID` then `VALIDATE` in an `autocommit_block`, as in M10.
 
 - `ai_operation_settings.operation` and `ai_runs.operation` allow `EMBED` and `VARIANTS` (the old check dropped and a wider one added; existing rows are valid under both).
-- `ai_models` gains `kind text NOT NULL DEFAULT 'CHAT' CHECK (kind IN ('CHAT','EMBEDDING'))` and `dimensions integer NULL` (the sizes an embedding model can return; null for chat models). The model refresh sets `kind` from the provider's list (OpenAI: names with `embedding`; Google: models that support `embedContent`); an admin's overlay can correct it.
+- `ai_models` gains `kind text NOT NULL DEFAULT 'CHAT' CHECK (kind IN ('CHAT','EMBEDDING'))` and the admin's `overlay_kind`. (A `dimensions` column was planned; no provider's list says which sizes a model can return, so it is left out, see ADR-0031.) The model refresh sets `kind` from the provider's list (OpenAI: names with `embedding`; Google: models that support `embedContent`); an admin's overlay can correct it.
 - `question_links.kind` allows `'VARIANT'`.
 
 **0063: the embeddings table** (and the extension). `CREATE EXTENSION IF NOT EXISTS vector` runs as the owner role (the same way `pg_trgm` was added in 0030). New tenant table **`question_embeddings`**, row-level security **forced**, a policy on `organization_id`, and the table is added to the tenant-isolation test:
