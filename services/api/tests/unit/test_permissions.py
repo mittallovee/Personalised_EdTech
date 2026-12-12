@@ -62,6 +62,7 @@ TABLE = {
     Action.ARCHIVE_ANY_QUESTION: (False, True, True, False, True),
     Action.USE_ASSETS: (True, True, True, False, True),
     Action.MANAGE_ANSWER_RULES: (False, True, True, False, True),
+    Action.MANAGE_REVIEW_SETTINGS: (False, True, True, False, True),
     Action.USE_NOTIFICATIONS: (True, True, True, False, True),
     Action.MANAGE_AI_SETTINGS: (False, True, True, False, True),
     Action.USE_AI: (True, True, True, False, True),

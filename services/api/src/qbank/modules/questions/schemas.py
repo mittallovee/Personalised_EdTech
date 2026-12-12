@@ -265,6 +265,22 @@ class SaveAnswerRules(BaseModel):
     )
 
 
+class ReviewSettingsOut(BaseModel):
+    revision: int = Field(description="Also the ETag; 0 until the coaching first saves.")
+    reviewer_must_differ: bool = Field(
+        description="On: the person who sent a version for review may not pass QC on it or"
+        " approve it (E-03). Off until an Owner or admin turns it on."
+    )
+    can_qc: int = Field(description="Active members who may pass QC (Owner and admins included).")
+    can_approve: int = Field(description="Active members who may approve (the same way).")
+
+
+class SaveReviewSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reviewer_must_differ: bool = Field(description="Turn the rule on or off.")
+
+
 class ReturnIn(BaseModel):
     """Why a question goes back to its author (E-06). The note is plain text."""
 

@@ -237,6 +237,18 @@ class AnswerRuleSettings(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class ReviewSettings(Base):
+    """A coaching's review rules (migration 0048, E-03): one row per coaching, made on save."""
+
+    __tablename__ = "review_settings"
+
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), primary_key=True)
+    reviewer_must_differ: Mapped[bool] = mapped_column(default=False)
+    revision: Mapped[int] = mapped_column(default=1)  # the ETag
+    updated_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class QuestionLink(Base):
     """A translated question's link to its source (migration 0041, M5 design note §4, D-13).
 
