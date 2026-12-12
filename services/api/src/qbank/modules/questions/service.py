@@ -8,6 +8,7 @@ refused. Findings are computed from the content on every read and never stored.
 import copy
 import hashlib
 import json
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -19,7 +20,7 @@ from sqlalchemy.orm import Session, aliased
 from qbank.core.auth import Principal
 from qbank.core.codes import normalize_code, reserve_code
 from qbank.core.errors import Conflict, NotFound, PermissionDenied, ValidationFailed
-from qbank.core.etag import require_flow_if_match, require_if_match
+from qbank.core.etag import etag, require_flow_if_match, require_if_match
 from qbank.core.idempotency import claim
 from qbank.core.ids import new_id
 from qbank.core.permissions import (
@@ -50,6 +51,7 @@ from qbank.modules.questions.domain.workflow_access import is_barred_reviewer, m
 from qbank.modules.questions.duplicates import require_no_duplicate_blockers
 from qbank.modules.questions.findings import Finding, Level
 from qbank.modules.questions.image_checks import check_images, image_ids
+from qbank.modules.questions.label_patch import patched_content
 from qbank.modules.questions.label_snapshot import label_ids, snapshot_labels
 from qbank.modules.questions.limits import effective_rules, exam_of
 from qbank.modules.questions.models import (
@@ -417,6 +419,67 @@ def save_working_revision(
     _record_pictures(session, revision)
     sync_bank(session, master)
     return QuestionView(master, version, revision, _findings(session, content, rules))
+
+
+def set_labels(
+    session: Session,
+    principal: Principal,
+    question_id: UUID,
+    labels: Mapping[str, object],
+    *,
+    add_concepts: Sequence[str] = (),
+    request_id: str | None,
+    rules: Rules = DEFAULT_RULES,
+) -> bool:
+    """Change some labels of the working copy, leaving the rest of the content as it is (D-17).
+
+    No ``If-Match``: the change is applied to whatever is there, under the row lock, so nobody's
+    edit is lost. Refused if it would add a mistake to the labels (mistakes already there do not
+    block it). Audited, unlike autosave. False if the labels were already so.
+    """
+    require(principal, Action.CREATE_QUESTIONS)
+    master, _, revision = _lock_for_change(session, principal, question_id)
+    content = patched_content(revision.content, labels, add_concepts=add_concepts)
+    if content == revision.content:
+        return False
+    check_storable(content, rules)
+    before = {(f.path, f.code) for f in _findings(session, revision.content, rules)}
+    new_errors = [
+        f
+        for f in _findings(session, content, rules)
+        if f.level == Level.ERROR and (f.path, f.code) not in before
+    ]
+    if new_errors:
+        raise ValidationFailed(new_errors[0].message, code=new_errors[0].code)
+    revision.content = content
+    revision.author_id = principal.user_id
+    revision.revision += 1
+    revision.updated_at = datetime.now(UTC)
+    session.flush()
+    _record_pictures(session, revision)
+    sync_bank(session, master)
+    changed = {*labels, *(["secondary_concept_ids"] if add_concepts else [])}
+    record_event(
+        session,
+        action="QUESTION_LABELS_CHANGED",
+        entity_type=ENTITY_TYPE,
+        entity_id=master.id,
+        organization_id=master.organization_id,
+        actor_user_id=principal.user_id,
+        actor_is_platform=principal.acting_organization_id is not None,
+        request_id=request_id,
+        after={
+            "code": master.code,
+            "labels": sorted(changed),
+        },
+    )
+    return True
+
+
+def working_etag(session: Session, principal: Principal, question_id: UUID) -> str:
+    """The ETag of the working copy, for a bulk preview to say what it looked at."""
+    require(principal, Action.CREATE_QUESTIONS)
+    return etag(_lock(session, principal, question_id)[2].revision)
 
 
 def content_hash(content: dict[str, Any]) -> str:
