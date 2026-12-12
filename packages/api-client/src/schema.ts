@@ -1973,6 +1973,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bank/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where the bank is thin: published questions by concept, difficulty and format (Q-02)
+         * @description One subject, by main concept, one language at a time.
+         */
+        get: operations["coverage_map_api_v1_bank_coverage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/review/queue": {
         parameters: {
             query?: never;
@@ -3822,6 +3842,50 @@ export interface components {
             /** Data */
             data: components["schemas"]["ConceptOut"][];
             page: components["schemas"]["PageInfo"];
+        };
+        /** CoverageCell */
+        CoverageCell: {
+            /**
+             * Concept Id
+             * Format: uuid
+             */
+            concept_id: string;
+            /** Difficulty */
+            difficulty: number | null;
+            /** Question Type */
+            question_type: string | null;
+            /** Questions */
+            questions: number;
+        };
+        /** CoverageConcept */
+        CoverageConcept: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** CoverageOut */
+        CoverageOut: {
+            /**
+             * Concepts
+             * @description Every active concept of the subject, by name, with or without questions.
+             */
+            concepts: components["schemas"]["CoverageConcept"][];
+            /**
+             * Cells
+             * @description Only the combinations that have questions.
+             */
+            cells: components["schemas"]["CoverageCell"][];
+            /**
+             * Language
+             * @description The one language counted.
+             */
+            language: string | null;
+            /** Languages */
+            languages: string[];
         };
         /** CreateConcept */
         CreateConcept: {
@@ -15033,6 +15097,74 @@ export interface operations {
             };
             /** @description You may not use the bank (`PERMISSION_DENIED`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    coverage_map_api_v1_bank_coverage_get: {
+        parameters: {
+            query: {
+                subject_id: string;
+                language?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverageOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description You may not use the bank (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such subject */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
