@@ -2033,6 +2033,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/review/reviewers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reviewers: their subjects and how fast they decide (Q-07)
+         * @description Owner and admins. Everyone with a subject or a review step in the last 30 days.
+         */
+        get: operations["get_reviewers_api_v1_review_reviewers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/review/reviewers/{user_id}/subjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose whose review items go to this member (Q-07)
+         * @description Owner and admins. Narrows their "my subjects" view; it gives no permission.
+         */
+        put: operations["put_subjects_api_v1_review_reviewers__user_id__subjects_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/keys": {
         parameters: {
             query?: never;
@@ -5857,6 +5897,12 @@ export interface components {
              * @default false
              */
             review_barred: boolean;
+            /**
+             * Overdue
+             * @description It has waited more than 3 days at this step (Q-07).
+             * @default false
+             */
+            overdue: boolean;
         };
         /** QueuePage */
         QueuePage: {
@@ -5986,6 +6032,39 @@ export interface components {
              * @description Active members who may approve (the same way).
              */
             can_approve: number;
+        };
+        /** ReviewerOut */
+        ReviewerOut: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Subject Ids */
+            subject_ids: string[];
+            /**
+             * Decisions
+             * @description Review steps taken in the last 30 days.
+             */
+            decisions: number;
+            /**
+             * Median Hours
+             * @description The middle time from an item starting to wait to this person deciding it.
+             */
+            median_hours: number | null;
+        };
+        /** ReviewerSubjectsIn */
+        ReviewerSubjectsIn: {
+            /**
+             * Subject Ids
+             * @description Empty takes them all away.
+             */
+            subject_ids: string[];
+        };
+        /** ReviewersOut */
+        ReviewersOut: {
+            /** Data */
+            data: components["schemas"]["ReviewerOut"][];
         };
         /** RevisionList */
         RevisionList: {
@@ -15194,6 +15273,8 @@ export interface operations {
                 language?: string | null;
                 /** @description Only what has waited at least this many days. */
                 older_than_days?: number | null;
+                /** @description Only your own subjects; everything if you have none (Q-07). */
+                mine?: boolean;
                 limit?: number;
                 cursor?: string | null;
             };
@@ -15279,6 +15360,122 @@ export interface operations {
             };
             /** @description You hold no review grant (`PERMISSION_DENIED`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_reviewers_api_v1_review_reviewers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewersOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_subjects_api_v1_review_reviewers__user_id__subjects_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewerSubjectsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such member or subject */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

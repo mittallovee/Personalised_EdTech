@@ -12615,6 +12615,18 @@
             "description": "Only what has waited at least this many days."
           },
           {
+            "name": "mine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only your own subjects; everything if you have none (Q-07).",
+              "default": false,
+              "title": "Mine"
+            },
+            "description": "Only your own subjects; everything if you have none (Q-07)."
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -12753,6 +12765,156 @@
             "sessionCookie": []
           }
         ]
+      }
+    },
+    "/api/v1/review/reviewers": {
+      "get": {
+        "tags": [
+          "review"
+        ],
+        "summary": "Reviewers: their subjects and how fast they decide (Q-07)",
+        "description": "Owner and admins. Everyone with a subject or a review step in the last 30 days.",
+        "operationId": "get_reviewers_api_v1_review_reviewers_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewersOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the Owner and admins",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/review/reviewers/{user_id}/subjects": {
+      "put": {
+        "tags": [
+          "review"
+        ],
+        "summary": "Choose whose review items go to this member (Q-07)",
+        "description": "Owner and admins. Narrows their \"my subjects\" view; it gives no permission.",
+        "operationId": "put_subjects_api_v1_review_reviewers__user_id__subjects_put",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewerSubjectsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the Owner and admins",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such member or subject",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/ai/keys": {
@@ -25107,6 +25269,12 @@
             "title": "Review Barred",
             "description": "You sent this version in and the coaching requires someone else to review it (E-03), so you may not pass QC on it or approve it.",
             "default": false
+          },
+          "overdue": {
+            "type": "boolean",
+            "title": "Overdue",
+            "description": "It has waited more than 3 days at this step (Q-07).",
+            "default": false
           }
         },
         "type": "object",
@@ -25384,6 +25552,85 @@
           "can_approve"
         ],
         "title": "ReviewSettingsOut"
+      },
+      "ReviewerOut": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "subject_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Subject Ids"
+          },
+          "decisions": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Decisions",
+            "description": "Review steps taken in the last 30 days."
+          },
+          "median_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Hours",
+            "description": "The middle time from an item starting to wait to this person deciding it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "subject_ids",
+          "decisions",
+          "median_hours"
+        ],
+        "title": "ReviewerOut"
+      },
+      "ReviewerSubjectsIn": {
+        "properties": {
+          "subject_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Subject Ids",
+            "description": "Empty takes them all away."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "subject_ids"
+        ],
+        "title": "ReviewerSubjectsIn"
+      },
+      "ReviewersOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewerOut"
+            },
+            "type": "array",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "ReviewersOut"
       },
       "RevisionList": {
         "properties": {

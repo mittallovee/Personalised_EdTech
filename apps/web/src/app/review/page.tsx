@@ -58,9 +58,10 @@ type Filters = {
   chapter: string;
   language: string;
   age: number | null;
+  mine: boolean;
 };
 
-const NO_FILTERS: Filters = { subject: "", chapter: "", language: "", age: null };
+const NO_FILTERS: Filters = { subject: "", chapter: "", language: "", age: null, mine: false };
 
 function nodes(kind: "SUBJECT" | "CHAPTER", parent: string | null) {
   return (cursor: string | null) =>
@@ -112,6 +113,7 @@ function Queue() {
                 ...(filters.chapter ? { chapter_id: filters.chapter } : {}),
                 ...(filters.language ? { language: filters.language } : {}),
                 ...(filters.age !== null ? { older_than_days: filters.age } : {}),
+                ...(filters.mine ? { mine: true } : {}),
                 ...(cursor ? { cursor } : {}),
               },
             },
@@ -240,6 +242,14 @@ function Queue() {
             ))}
           </select>
         </label>
+        <label className="flex items-center gap-1 py-1">
+          <input
+            type="checkbox"
+            checked={filters.mine}
+            onChange={(e) => setFilters({ ...filters, mine: e.target.checked })}
+          />
+          My subjects only
+        </label>
         <button
           type="button"
           className={BUTTON}
@@ -298,7 +308,14 @@ function Queue() {
                   {row.subject_id ? (subjectName.get(row.subject_id) ?? "—") : "—"}
                 </td>
                 <td className="py-2 pr-3">{row.language ?? "—"}</td>
-                <td className="py-2 pr-3">{waited(row.waiting_since)}</td>
+                <td className="py-2 pr-3">
+                  {waited(row.waiting_since)}
+                  {row.overdue && (
+                    <span className="ml-2 rounded bg-amber-100 px-1 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                      waiting too long
+                    </span>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
