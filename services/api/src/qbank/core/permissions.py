@@ -46,6 +46,8 @@ class Action(StrEnum):
     CREATE_QUESTIONS = "CREATE_QUESTIONS"
     # Archive or restore a question someone else wrote (faculty may do it for their own).
     ARCHIVE_ANY_QUESTION = "ARCHIVE_ANY_QUESTION"
+    # Download published questions with their answers as a file (Q-06).
+    EXPORT_QUESTIONS = "EXPORT_QUESTIONS"
     # Upload a picture for a question, and see the coaching's pictures (M3, D-07).
     USE_ASSETS = "USE_ASSETS"
     # Read and change the answer limits of the coaching (M3, D-03).
@@ -81,6 +83,7 @@ _ROLES_ALLOWED: dict[Action, frozenset[Role]] = {
     Action.MANAGE_CATALOGUES: _ADMINS,
     Action.CREATE_QUESTIONS: _EVERYONE,
     Action.ARCHIVE_ANY_QUESTION: _ADMINS,
+    Action.EXPORT_QUESTIONS: _ADMINS,
     Action.USE_ASSETS: _EVERYONE,
     Action.MANAGE_ANSWER_RULES: _ADMINS,
     Action.MANAGE_REVIEW_SETTINGS: _ADMINS,
