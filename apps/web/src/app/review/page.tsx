@@ -5,12 +5,14 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AppShell } from "@/components/app-shell";
+import { Disagreements } from "@/components/disagreements";
 import { api, errorMessage } from "@/lib/api";
 import { formatLabel } from "@/lib/question-content";
 import { AGE_CHOICES, QUEUE_TABS, waited, type QueueCounts, type QueueState } from "@/lib/review";
 import { useAll } from "@/lib/use-all";
 import { NETWORK } from "@/lib/use-catalogue";
 import { useMe } from "@/lib/use-me";
+import { REVIEW_BARRED_NOTE } from "@/lib/workflow";
 
 type Row = components["schemas"]["QueueItem"];
 type Node = components["schemas"]["NodeOut"];
@@ -46,6 +48,7 @@ export default function ReviewPage() {
         </p>
       )}
       <Queue />
+      <Disagreements />
     </AppShell>
   );
 }
@@ -55,9 +58,10 @@ type Filters = {
   chapter: string;
   language: string;
   age: number | null;
+  mine: boolean;
 };
 
-const NO_FILTERS: Filters = { subject: "", chapter: "", language: "", age: null };
+const NO_FILTERS: Filters = { subject: "", chapter: "", language: "", age: null, mine: false };
 
 function nodes(kind: "SUBJECT" | "CHAPTER", parent: string | null) {
   return (cursor: string | null) =>
@@ -109,6 +113,7 @@ function Queue() {
                 ...(filters.chapter ? { chapter_id: filters.chapter } : {}),
                 ...(filters.language ? { language: filters.language } : {}),
                 ...(filters.age !== null ? { older_than_days: filters.age } : {}),
+                ...(filters.mine ? { mine: true } : {}),
                 ...(cursor ? { cursor } : {}),
               },
             },
@@ -237,6 +242,14 @@ function Queue() {
             ))}
           </select>
         </label>
+        <label className="flex items-center gap-1 py-1">
+          <input
+            type="checkbox"
+            checked={filters.mine}
+            onChange={(e) => setFilters({ ...filters, mine: e.target.checked })}
+          />
+          My subjects only
+        </label>
         <button
           type="button"
           className={BUTTON}
@@ -286,13 +299,23 @@ function Queue() {
                       correction, version {row.version_number}
                     </span>
                   )}
+                  {row.review_barred && (
+                    <p className="text-xs text-zinc-600 dark:text-zinc-400">{REVIEW_BARRED_NOTE}</p>
+                  )}
                 </td>
                 <td className="py-2 pr-3">{formatLabel(row.question_type ?? undefined)}</td>
                 <td className="py-2 pr-3">
                   {row.subject_id ? (subjectName.get(row.subject_id) ?? "—") : "—"}
                 </td>
                 <td className="py-2 pr-3">{row.language ?? "—"}</td>
-                <td className="py-2 pr-3">{waited(row.waiting_since)}</td>
+                <td className="py-2 pr-3">
+                  {waited(row.waiting_since)}
+                  {row.overdue && (
+                    <span className="ml-2 rounded bg-amber-100 px-1 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                      waiting too long
+                    </span>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

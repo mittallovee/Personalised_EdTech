@@ -243,6 +243,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/2fa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where this platform admin stands with the second factor
+         * @description Usable while the second factor is still pending: it is how a platform admin finishes signing in.
+         */
+        get: operations["get_status_api_v1_auth_2fa_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/2fa/enrol": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start setting up an authenticator app
+         * @description Usable while the second factor is still pending: it is how a platform admin finishes signing in. Makes a new secret (calling it again before the first code is confirmed starts over) and returns it as text and as a QR code. Nothing is switched on until `/confirm` receives a right code.
+         */
+        post: operations["enrol_api_v1_auth_2fa_enrol_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/2fa/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Switch the second factor on with the first code
+         * @description Usable while the second factor is still pending: it is how a platform admin finishes signing in. A right code switches it on, marks this session verified and returns the 10 recovery codes, **this one time only**. Wrong codes are counted; five in a row lock the check for 15 minutes.
+         */
+        post: operations["confirm_api_v1_auth_2fa_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/2fa/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish signing in with a code or a recovery code
+         * @description Usable while the second factor is still pending: it is how a platform admin finishes signing in. Send `code` (the 6 digits) or `recovery_code` (each works once, also while the 6-digit check is locked). Five wrong 6-digit codes in a row lock that check for 15 minutes.
+         */
+        post: operations["verify_api_v1_auth_2fa_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/2fa/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a new set of recovery codes
+         * @description Replaces all the old codes, used or not, with 10 new ones, shown **this one time only**. Needs a session that has passed the second factor.
+         */
+        post: operations["new_recovery_codes_api_v1_auth_2fa_recovery_codes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit-events": {
         parameters: {
             query?: never;
@@ -830,6 +930,188 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/taxonomy/concepts/{concept_id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a concept needs first and what needs it (approved links)
+         * @description `depth=1` gives the direct links; `depth=2` also the links of those concepts, for the neighbourhood picture. Proposed and rejected links are not shown here.
+         */
+        get: operations["concept_links_api_v1_taxonomy_concepts__concept_id__links_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/taxonomy/concept-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Concept links, oldest first (the review list)
+         * @description Owner and admins. Filter by `state` (`PROPOSED` for the review list), by `subject_id` (either end is in that subject) or by `concept_id` (either end is that concept).
+         */
+        get: operations["list_links_api_v1_taxonomy_concept_links_get"];
+        put?: never;
+        /**
+         * Link two concepts by hand
+         * @description Owner and admins. The link is approved at once if the rules allow: both concepts active and of the same subject, no loop. A pair that was proposed or rejected before is approved (re-opened). Send an `Idempotency-Key` so a retry returns the same link.
+         */
+        post: operations["add_link_api_v1_taxonomy_concept_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/taxonomy/concept-links/{link_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a proposed (or rejected) link
+         * @description Send the ETag you last read in `If-Match`. Asking for the state it has does nothing.
+         */
+        post: operations["approve_link_api_v1_taxonomy_concept_links__link_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/taxonomy/concept-links/{link_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a proposed link, or remove an approved one
+         * @description Links are never deleted: a rejected link stays, so the AI does not propose it again. It can be approved again by hand.
+         */
+        post: operations["reject_link_api_v1_taxonomy_concept_links__link_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/taxonomy/concepts/{concept_id}/merge-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What merging this concept into another would do (changes nothing)
+         * @description Owner and admins. Runs the merge and undoes it, so it also refuses what the merge would refuse: a loop among prerequisite links, for example.
+         */
+        post: operations["preview_merge_api_v1_taxonomy_concepts__concept_id__merge_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/taxonomy/concepts/{concept_id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge this concept into another
+         * @description Owner and admins; send the ETag of the concept being merged in `If-Match`. The concept stays (`merged_into_id` set); its name and aliases become aliases of the target, its links move, and saved question versions are not changed. There is no undo button: see the M10 demo notes.
+         */
+        post: operations["merge_concept_api_v1_taxonomy_concepts__concept_id__merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/taxonomy/concept-link-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The latest runs of Suggest links */
+        get: operations["list_runs_api_v1_taxonomy_concept_link_runs_get"];
+        put?: never;
+        /**
+         * Suggest prerequisite links for a subject with AI (or ask what it would cost)
+         * @description Owner and admins, who may use AI. With `dry_run: true` the answer (200) is the number of concepts and batches and the most it could cost, and nothing starts. Otherwise the run starts in the background (202), is charged to your AI budget, and its proposals wait for review: nothing proposed is used until an admin approves it. Send an `Idempotency-Key` so a retry does not start a second run.
+         */
+        post: operations["start_run_api_v1_taxonomy_concept_link_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/taxonomy/concept-link-runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One run of Suggest links */
+        get: operations["get_run_api_v1_taxonomy_concept_link_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/taxonomy/concept-link-runs/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a running run
+         * @description The batch being asked finishes; the others are not started. What was proposed stays for review.
+         */
+        post: operations["cancel_run_api_v1_taxonomy_concept_link_runs__run_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/taxonomy/import-template": {
         parameters: {
             query?: never;
@@ -1131,6 +1413,106 @@ export interface paths {
         put?: never;
         /** Bring a retired source back */
         post: operations["restore_source_api_v1_sources__source_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/bulk/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set labels on many questions
+         * @description Changes only the labels sent, on up to 100 working copies; `if_match` is not needed. A published question is skipped. A change that would add a mistake to a question's labels is refused for that question. Use `dry_run=true` for a preview.
+         */
+        post: operations["bulk_label_questions_api_v1_questions_bulk_labels_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/bulk/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send many questions for review
+         * @description Each item needs `if_match`; a preview without it returns the `etag` to send. Up to 100 questions; each is done or refused on its own, exactly as the single action would. Use `dry_run=true` for a preview.
+         */
+        post: operations["bulk_submit_questions_api_v1_questions_bulk_submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/bulk/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive many questions
+         * @description Its author or an admin only. Up to 100 questions; each is done or refused on its own, exactly as the single action would. Use `dry_run=true` for a preview.
+         */
+        post: operations["bulk_archive_questions_api_v1_questions_bulk_archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/bulk/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore many archived questions
+         * @description Its author or an admin only. Up to 100 questions; each is done or refused on its own, exactly as the single action would. Use `dry_run=true` for a preview.
+         */
+        post: operations["bulk_restore_questions_api_v1_questions_bulk_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/export/qbg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Published questions as HTML with native MathML, for QBG (Q-06)
+         * @description Owner and admins. Each question is followed by its solution. All or nothing: if any question cannot be written faithfully, nothing is, and every reason is listed.
+         */
+        post: operations["export_qbg_api_v1_questions_export_qbg_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1709,6 +2091,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The review rules of the coaching
+         * @description Owner and admins. Whether the reviewer must differ from the person who sent a question in (E-03), and how many active members can pass QC and approve. The ETag is for the save.
+         */
+        get: operations["get_review_settings_api_v1_settings_review_get"];
+        /**
+         * Change the review rules of the coaching
+         * @description Owner and admins. With `reviewer_must_differ` on, the person who sent a version for review may not pass QC on it or approve it (`REVIEWER_IS_AUTHOR`); they may still withdraw it. Send the ETag you last read in `If-Match` (`"rev-0"` before the first save). Turning it on is refused while fewer than two people can pass QC or fewer than two can approve, since nothing could then be published (`REVIEW_SETTING_WOULD_BLOCK`, with the counts in `details`). Turning it off is always allowed. The change is written to the audit log.
+         */
+        put: operations["save_review_settings_api_v1_settings_review_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/{question_id}/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A question's template (Q-08) */
+        get: operations["get_template_api_v1_questions__question_id__template_get"];
+        /**
+         * Save the value ranges and answer formula of a template (Q-08)
+         * @description The question's text holds `[[name]]` where a value goes, and may use `[[answer]]` in the solution.
+         */
+        put: operations["put_template_api_v1_questions__question_id__template_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/{question_id}/template/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview or make versions of a template (Q-08) */
+        post: operations["make_versions_api_v1_questions__question_id__template_versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equations/from-mathml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn a pasted MathML equation into LaTeX
+         * @description Anyone who may write questions. Stateless: nothing is saved. The result is a suggestion for the equation box; a person checks it. An equation with a part we do not convert is refused whole (`MATHML_NOT_SUPPORTED`), never guessed.
+         */
+        post: operations["from_mathml_api_v1_equations_from_mathml_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications": {
         parameters: {
             query?: never;
@@ -1829,6 +2293,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bank/trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Past papers: chapter and concept weight per year (Q-04)
+         * @description Counts the published past-year questions of one exam in this coaching's bank, by year, chapter and main concept. One language is counted at a time, so a translation is not counted twice. It reflects only the past papers the bank holds.
+         */
+        get: operations["past_paper_trends_api_v1_bank_trends_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where the bank is thin: published questions by concept, difficulty and format (Q-02)
+         * @description One subject, by main concept, one language at a time.
+         */
+        get: operations["coverage_map_api_v1_bank_coverage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank/concept-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many questions carry each concept of a subject (C-07)
+         * @description Counts only questions you may see, the same ones the bank lists for the filter `concept_id`: a concept merged into another is counted under that one. Archived questions are not counted. One call per subject, so a screen does not ask once per concept.
+         */
+        get: operations["concept_counts_api_v1_bank_concept_counts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/review/queue": {
         parameters: {
             query?: never;
@@ -1862,6 +2386,46 @@ export interface paths {
          */
         get: operations["get_counts_api_v1_review_queue_counts_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/review/reviewers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reviewers: their subjects and how fast they decide (Q-07)
+         * @description Owner and admins. Everyone with a subject or a review step in the last 30 days.
+         */
+        get: operations["get_reviewers_api_v1_review_reviewers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/review/reviewers/{user_id}/subjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose whose review items go to this member (Q-07)
+         * @description Owner and admins. Narrows their "my subjects" view; it gives no permission.
+         */
+        put: operations["put_subjects_api_v1_review_reviewers__user_id__subjects_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2135,6 +2699,26 @@ export interface paths {
          * @description Owner and admins. Adds an entry (positive or negative dollars) to this month; the ledger is never edited, so a mistake is corrected by another adjustment. Written to the audit log. Returns the member's new standing.
          */
         post: operations["adjust_usage_api_v1_ai_usage_adjustments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Is the AI helping? Outcomes by operation, model and prompt (H-16)
+         * @description For the Owner and admins. Counts and shares of finished runs in a date range (India time; the last 30 days when left out), grouped by operation, model and prompt version. Test runs, cancelled runs and runs that have not finished are left out and counted separately. **Applied**: of the runs that suggested a change a person must apply (solve, verify, translate), how many were applied. **Kept as is**: of the fields the AI wrote (tagging fills labels at once, an applied solve writes the answer and the solution), how many are unchanged in the revision first sent for review. A row with fewer than 20 runs is marked `too_few`. Never any question text.
+         */
+        get: operations["get_quality_api_v1_ai_quality_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2541,6 +3125,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/questions/{question_id}/answer-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Have two models solve a question and compare with its key (Q-01)
+         * @description Costs two solve runs. Neither model sees the stored answer, nothing in the question changes, and a disagreement is listed for reviewers until one closes it.
+         */
+        post: operations["create_check_api_v1_questions__question_id__answer_checks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/answer-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Answers that disagree with the key and are not closed (Q-01)
+         * @description For people who may see the review queue. The newest 100.
+         */
+        get: operations["list_checks_api_v1_answer_checks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/answer-checks/{check_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a disagreement after looking at it (Q-01) */
+        post: operations["resolve_check_api_v1_answer_checks__check_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/features": {
         parameters: {
             query?: never;
@@ -2840,6 +3481,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ingest/candidates/{candidate_id}/use-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use the answer key's answer for this question (G-07)
+         * @description Copies the matched key line's answer (and, with `include_solution`, its solution) into the candidate, after the same checks as a typed answer. Only for a candidate whose match is `MATCHED` or `CONFLICT` (then you choose the key over what the page printed), that is still open, and whose key line you may see. A key that numbers the options 1 to 4 is read as A to D. Send the `revision` as the ETag.
+         */
+        post: operations["use_key_api_v1_ingest_candidates__candidate_id__use_key_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingest/files/{file_id}/use-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use the key's answer wherever it is clear (G-07)
+         * @description For the open questions of a document's newest reading: where the match is clear and the page printed no answer, copy the key's answer in. **`dry_run` is true unless you send false**, so the first call is a preview. Every question is listed, with the reason it was left when it was (a conflict, an unclear match, an answer the page already printed).
+         */
+        post: operations["use_keys_api_v1_ingest_files__file_id__use_keys_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ingest/candidates/{candidate_id}/same-as": {
         parameters: {
             query?: never;
@@ -2935,6 +3616,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ingest/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The papers and the files that belong to each (G-07)
+         * @description Each group is one paper with its answer key and solutions, found from the titles the AI read on the pages and the role of each file (`PAPER`, `KEY`, `SOLUTIONS`, `MIXED`, `OTHER`), with the reason. Groups with at least one file you may see; a file you may not see is only counted. A file with no title on its pages is in no group. Newest first, at most 200.
+         */
+        get: operations["list_groups_api_v1_ingest_groups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingest/files/{file_id}/group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put a file in a group, with a role (G-07)
+         * @description Give `group_id` of one of your groups, or `new_group_label` to make a new group for the file (also the way to take a file out of a group). The choice is a person's and stays: the AI never moves a file a person has placed. Faculty can use only their own files and groups made of their own files.
+         */
+        put: operations["place_file_api_v1_ingest_files__file_id__group_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingest/groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename a group */
+        patch: operations["rename_group_api_v1_ingest_groups__group_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3012,6 +3750,52 @@ export interface components {
              * @description Why, e.g. the invoice it follows.
              */
             note: string;
+        };
+        /** AnswerCheckOut */
+        AnswerCheckOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Question Id
+             * Format: uuid
+             */
+            question_id: string;
+            /**
+             * Outcome
+             * @description `AGREES`, `DISAGREES` or `UNFINISHED` (a model failed).
+             */
+            outcome: string;
+            /**
+             * Key
+             * @description The stored answer when it was checked.
+             */
+            key: {
+                [key: string]: unknown;
+            };
+            /** Answers */
+            answers: components["schemas"]["ModelAnswer"][];
+            /**
+             * Question Changed
+             * @description The question was edited after this check.
+             */
+            question_changed: boolean;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Resolution Note */
+            resolution_note: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AnswerChecksOut */
+        AnswerChecksOut: {
+            /** Data */
+            data: components["schemas"]["AnswerCheckOut"][];
         };
         /** AnswerRulesOut */
         AnswerRulesOut: {
@@ -3305,6 +4089,67 @@ export interface components {
             /** Data */
             data: components["schemas"]["BudgetOut"][];
         };
+        /** BulkActionIn */
+        BulkActionIn: {
+            /** Items */
+            items: components["schemas"]["BulkItemIn"][];
+        };
+        /** BulkActionOut */
+        BulkActionOut: {
+            /** Dry Run */
+            dry_run: boolean;
+            /** Ok */
+            ok: number;
+            /** Skipped */
+            skipped: number;
+            /** Failed */
+            failed: number;
+            /**
+             * Results
+             * @description One per item, in the order sent
+             */
+            results: components["schemas"]["BulkItemOut"][];
+        };
+        /** BulkItemIn */
+        BulkItemIn: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * If Match
+             * @description The working revision's ETag (`rev-N`); submit needs it.
+             */
+            if_match?: string | null;
+        };
+        /** BulkItemOut */
+        BulkItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            outcome: components["schemas"]["Outcome"];
+            /**
+             * Reason
+             * @description The error code the single action would have given
+             */
+            reason: string | null;
+            /** Message */
+            message: string | null;
+            /**
+             * Etag
+             * @description Submit only: the working copy looked at; send it as `if_match` to submit it.
+             */
+            etag: string | null;
+        };
+        /** BulkLabelsIn */
+        BulkLabelsIn: {
+            /** Items */
+            items: components["schemas"]["BulkItemIn"][];
+            labels: components["schemas"]["LabelPatchIn"];
+        };
         /** CandidateDuplicateOut */
         CandidateDuplicateOut: {
             /**
@@ -3402,6 +4247,29 @@ export interface components {
              * @description Send as the ETag to change the content.
              */
             revision: number;
+            /**
+             * Printed Number
+             * @description The number the page printed beside the question, as text.
+             */
+            printed_number: string | null;
+            /**
+             * Section
+             * @description The section or subject heading it sat under.
+             */
+            section: string | null;
+            /**
+             * Pairing
+             * @description How it matched a line of the paper's answer key or solutions: `MATCHED`, or `CONFLICT` (the key disagrees with itself or with the page), `AMBIGUOUS` (the number is printed twice) or `NONE`. A suggestion only: nothing is written into the question.
+             * @enum {string}
+             */
+            pairing: "NONE" | "MATCHED" | "CONFLICT" | "AMBIGUOUS";
+            /**
+             * Pairing Note
+             * @description Why, in a sentence, when it is not a clean match.
+             */
+            pairing_note: string | null;
+            /** @description The key line it matched, with where it was read. */
+            key: components["schemas"]["KeyLineOut"] | null;
         };
         /** CandidatesOut */
         CandidatesOut: {
@@ -3456,6 +4324,40 @@ export interface components {
              */
             new_role: "ADMIN" | "FACULTY";
         };
+        /** CheckRequest */
+        CheckRequest: {
+            /**
+             * Model Ids
+             * @description Two different enabled models.
+             */
+            model_ids: [
+                string,
+                string
+            ];
+        };
+        /** ConceptCount */
+        ConceptCount: {
+            /**
+             * Concept Id
+             * Format: uuid
+             */
+            concept_id: string;
+            /** Questions */
+            questions: number;
+        };
+        /** ConceptCounts */
+        ConceptCounts: {
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+            /**
+             * Data
+             * @description Only concepts that have at least one question you may see. A concept merged into another is counted under that one, and a question is counted once.
+             */
+            data: components["schemas"]["ConceptCount"][];
+        };
         /** ConceptOut */
         ConceptOut: {
             /**
@@ -3481,10 +4383,15 @@ export interface components {
             aliases: string[];
             /**
              * State
-             * @description DEPRECATED concepts cannot be chosen for new questions.
+             * @description DEPRECATED concepts cannot be chosen for new questions. A concept that was merged into another also reads DEPRECATED here; `merged_into_id` tells them apart.
              * @enum {string}
              */
             state: "ACTIVE" | "DEPRECATED";
+            /**
+             * Merged Into Id
+             * @description Set only for a concept merged into another: use that one instead. Null for every other concept.
+             */
+            merged_into_id: string | null;
             /** Revision */
             revision: number;
             /**
@@ -3503,6 +4410,79 @@ export interface components {
             /** Data */
             data: components["schemas"]["ConceptOut"][];
             page: components["schemas"]["PageInfo"];
+        };
+        /** ConceptRef */
+        ConceptRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+            /**
+             * State
+             * @description DEPRECATED concepts keep their links, shown greyed.
+             * @enum {string}
+             */
+            state: "ACTIVE" | "DEPRECATED";
+        };
+        /** ConfirmEnrolmentRequest */
+        ConfirmEnrolmentRequest: {
+            /**
+             * Code
+             * @description The first 6-digit code.
+             */
+            code: string;
+        };
+        /** CoverageCell */
+        CoverageCell: {
+            /**
+             * Concept Id
+             * Format: uuid
+             */
+            concept_id: string;
+            /** Difficulty */
+            difficulty: number | null;
+            /** Question Type */
+            question_type: string | null;
+            /** Questions */
+            questions: number;
+        };
+        /** CoverageConcept */
+        CoverageConcept: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** CoverageOut */
+        CoverageOut: {
+            /**
+             * Concepts
+             * @description Every active concept of the subject, by name, with or without questions.
+             */
+            concepts: components["schemas"]["CoverageConcept"][];
+            /**
+             * Cells
+             * @description Only the combinations that have questions.
+             */
+            cells: components["schemas"]["CoverageCell"][];
+            /**
+             * Language
+             * @description The one language counted.
+             */
+            language: string | null;
+            /** Languages */
+            languages: string[];
         };
         /** CreateConcept */
         CreateConcept: {
@@ -3542,6 +4522,27 @@ export interface components {
              * @example JEEM
              */
             short_code?: string | null;
+        };
+        /** CreateLink */
+        CreateLink: {
+            /**
+             * Prerequisite Id
+             * Format: uuid
+             * @description The concept to learn first.
+             */
+            prerequisite_id: string;
+            /**
+             * Dependent Id
+             * Format: uuid
+             * @description The concept that needs it.
+             */
+            dependent_id: string;
+            /**
+             * Reason
+             * @description Why, in one line (optional).
+             * @default
+             */
+            reason: string;
         };
         /** CreateNode */
         CreateNode: {
@@ -3770,6 +4771,24 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** EnrolmentStart */
+        EnrolmentStart: {
+            /**
+             * Secret
+             * @description The secret as text, for typing into an authenticator app.
+             */
+            secret: string;
+            /**
+             * Otpauth Uri
+             * @description What the QR code carries.
+             */
+            otpauth_uri: string;
+            /**
+             * Qr Png Base64
+             * @description The QR code as a PNG picture, base64.
+             */
+            qr_png_base64: string;
+        };
         /** ErrorField */
         ErrorField: {
             /** Path */
@@ -3847,6 +4866,14 @@ export interface components {
             data: components["schemas"]["ExamOut"][];
             page: components["schemas"]["PageInfo"];
         };
+        /** ExportIn */
+        ExportIn: {
+            /**
+             * Question Ids
+             * @description In this order.
+             */
+            question_ids: string[];
+        };
         /** FeatureFlagsOut */
         FeatureFlagsOut: {
             /**
@@ -3883,6 +4910,22 @@ export interface components {
              * @description Plain words for the author; the wording may change.
              */
             message: string;
+        };
+        /** GenerateIn */
+        GenerateIn: {
+            /** Count */
+            count: number;
+            /**
+             * Seed
+             * @description The same seed gives the same versions.
+             */
+            seed: number;
+            /**
+             * Create
+             * @description Make drafts; otherwise only preview.
+             * @default false
+             */
+            create: boolean;
         };
         /** GlossaryEntryOut */
         GlossaryEntryOut: {
@@ -3953,6 +4996,13 @@ export interface components {
         GoldenSetIn: {
             /** Name */
             name: string;
+            /**
+             * Kind
+             * @description What the pages are: the report is given per kind, so handwriting is never averaged with printed papers.
+             * @default PRINTED
+             * @enum {string}
+             */
+            kind: "PRINTED" | "SCANNED" | "PHOTO" | "HANDWRITTEN" | "OTHER";
         };
         /** GoldenSetOut */
         GoldenSetOut: {
@@ -3963,6 +5013,11 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "PRINTED" | "SCANNED" | "PHOTO" | "HANDWRITTEN" | "OTHER";
             /**
              * Cases
              * @description How many questions are in the key.
@@ -4046,6 +5101,85 @@ export interface components {
          * @enum {string}
          */
         Grant: "QC" | "APPROVE" | "PUBLISH" | "EDIT_OTHERS" | "MANAGE_AI_PROMPTS";
+        /** GroupFileOut */
+        GroupFileOut: {
+            /**
+             * File Id
+             * Format: uuid
+             */
+            file_id: string;
+            /** File Name */
+            file_name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "PDF" | "DOCX" | "JPEG" | "PNG" | "WEBP" | "HEIC";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "UPLOADED" | "RENDERING" | "READY" | "EXTRACTING" | "DONE" | "PARTIAL" | "FAILED" | "CANCELLED";
+            /**
+             * Uploaded By
+             * Format: uuid
+             */
+            uploaded_by: string;
+            /**
+             * Role
+             * @description What the file is in this paper: its questions, its answer key, its solutions, a mix, or something else.
+             * @enum {string}
+             */
+            role: "PAPER" | "KEY" | "SOLUTIONS" | "MIXED" | "OTHER";
+            /**
+             * Source
+             * @description Who decided the place: the AI from what the pages say, or a person (final).
+             * @enum {string}
+             */
+            source: "AI" | "PERSON";
+            /**
+             * Evidence
+             * @description Why, in a sentence: what the pages were.
+             */
+            evidence: string | null;
+        };
+        /** GroupOut */
+        GroupOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "AI" | "PERSON";
+            /**
+             * Files
+             * @description The files of this group that you may see.
+             */
+            files: components["schemas"]["GroupFileOut"][];
+            /**
+             * Hidden Files
+             * @description How many more files the group holds that you may not see (never named).
+             */
+            hidden_files: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** @description How the paper's questions matched the key, over the files you may see. */
+            pairing: components["schemas"]["PairingSummaryOut"];
+        };
+        /** GroupsOut */
+        GroupsOut: {
+            /** Data */
+            data: components["schemas"]["GroupOut"][];
+        };
         /** HistoryEntry */
         HistoryEntry: {
             /** @description What happened: the start of the question, a saved checkpoint, a review step, the start of a correction, archive or restore. */
@@ -4201,6 +5335,11 @@ export interface components {
              * @enum {string}
              */
             kind: "PDF" | "DOCX" | "JPEG" | "PNG" | "WEBP" | "HEIC";
+            /**
+             * Legacy Word
+             * @description True for an old Word `.doc` file; its `kind` reads `DOCX` (a Word document).
+             */
+            legacy_word: boolean;
             /** Byte Size */
             byte_size: number;
             /**
@@ -4346,6 +5485,74 @@ export interface components {
             /** Email */
             email: string;
         };
+        /** KeyLineOut */
+        KeyLineOut: {
+            /**
+             * Entry Id
+             * Format: uuid
+             */
+            entry_id: string;
+            /**
+             * File Id
+             * Format: uuid
+             */
+            file_id: string;
+            /** File Name */
+            file_name: string;
+            /** Page No */
+            page_no: number;
+            /** Number */
+            number: string;
+            /** Section */
+            section: string | null;
+            /**
+             * Answer Text
+             * @description The answer as the key prints it.
+             */
+            answer_text: string | null;
+            /** Solution Text */
+            solution_text: string | null;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "HIGH" | "MEDIUM" | "LOW";
+        };
+        /** KeyUseOut */
+        KeyUseOut: {
+            /** Dry Run */
+            dry_run: boolean;
+            /** Applied */
+            applied: number;
+            /** Would Apply */
+            would_apply: number;
+            /** Skipped */
+            skipped: number;
+            /** Data */
+            data: components["schemas"]["KeyUseResult"][];
+        };
+        /** KeyUseResult */
+        KeyUseResult: {
+            /**
+             * Candidate Id
+             * Format: uuid
+             */
+            candidate_id: string;
+            /** Page No */
+            page_no: number;
+            /** Printed Number */
+            printed_number: string | null;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "APPLIED" | "WOULD_APPLY" | "SKIPPED";
+            /**
+             * Reason
+             * @description Why a question was left: `CONFLICT`, `AMBIGUOUS`, `NONE` (a person looks at these), `PAGE_HAS_ITS_OWN_ANSWER`, `KEY_NOT_VISIBLE`, `KEY_ANSWER_UNREADABLE`.
+             */
+            reason: string | null;
+        };
         /** KeysOut */
         KeysOut: {
             /**
@@ -4355,6 +5562,52 @@ export interface components {
             encryption_ready: boolean;
             /** Data */
             data: components["schemas"]["ProviderKeyOut"][];
+        };
+        /**
+         * LabelPatchIn
+         * @description Only the labels sent are changed; `null` removes one.
+         */
+        LabelPatchIn: {
+            /** Class Id */
+            class_id?: string | null;
+            /** Subject Id */
+            subject_id?: string | null;
+            /** Chapter Id */
+            chapter_id?: string | null;
+            /** Topic Id */
+            topic_id?: string | null;
+            /** Subtopic Id */
+            subtopic_id?: string | null;
+            /** Primary Concept Id */
+            primary_concept_id?: string | null;
+            /** Secondary Concept Ids */
+            secondary_concept_ids?: string[] | null;
+            /**
+             * Secondary Concepts Mode
+             * @default replace
+             * @enum {string}
+             */
+            secondary_concepts_mode: "add" | "replace";
+            /** Difficulty */
+            difficulty?: number | null;
+            /** Bloom Level */
+            bloom_level?: ("REMEMBER" | "UNDERSTAND" | "APPLY" | "ANALYZE" | "EVALUATE" | "CREATE") | null;
+            /** Is Pyq */
+            is_pyq?: boolean | null;
+            /** Exam Id */
+            exam_id?: string | null;
+            /** Exam Year */
+            exam_year?: number | null;
+            /** Exam Date */
+            exam_date?: string | null;
+            /** Exam Shift */
+            exam_shift?: string | null;
+            /** Paper Code */
+            paper_code?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+            /** Source Note */
+            source_note?: string | null;
         };
         /** LanguageOut */
         LanguageOut: {
@@ -4368,11 +5621,140 @@ export interface components {
             /** Native Name */
             native_name: string;
         };
+        /** LatexOut */
+        LatexOut: {
+            /** Latex */
+            latex: string;
+        };
         /**
          * Level
          * @enum {string}
          */
         Level: "error" | "incomplete" | "warning";
+        /** LinkOut */
+        LinkOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            prerequisite: components["schemas"]["ConceptRef"];
+            dependent: components["schemas"]["ConceptRef"];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "PROPOSED" | "APPROVED" | "REJECTED";
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "AI" | "PERSON";
+            /** Reason */
+            reason: string;
+            /** Decided By */
+            decided_by: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Revision */
+            revision: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** LinkPage */
+        LinkPage: {
+            /** Data */
+            data: components["schemas"]["LinkOut"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /** LinkRunEstimate */
+        LinkRunEstimate: {
+            /**
+             * Discipline
+             * @description The subject's name, for example Physics.
+             */
+            discipline: string;
+            /** Concepts */
+            concepts: number;
+            /** Batches */
+            batches: number;
+            /**
+             * Estimate Usd
+             * @description The most this could cost, from the model's prices and the longest answers allowed. It is an estimate: the real cost is usually lower. Null when the model has no known price.
+             */
+            estimate_usd: string | null;
+        };
+        /** LinkRunList */
+        LinkRunList: {
+            /** Data */
+            data: components["schemas"]["LinkRunOut"][];
+        };
+        /** LinkRunOut */
+        LinkRunOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Discipline */
+            discipline: string;
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+            /**
+             * Requested By
+             * Format: uuid
+             */
+            requested_by: string;
+            /**
+             * Model Id
+             * Format: uuid
+             */
+            model_id: string;
+            /**
+             * State
+             * @description RUNNING, DONE, PARTIAL, FAILED or CANCELLED.
+             */
+            state: string;
+            /** Concepts Total */
+            concepts_total: number;
+            /** Batches Total */
+            batches_total: number;
+            /** Batches Done */
+            batches_done: number;
+            /** Batches Failed */
+            batches_failed: number;
+            /** Estimate Usd */
+            estimate_usd: string | null;
+            /** Cost Usd */
+            cost_usd: string;
+            /**
+             * Proposed
+             * @description Links saved for review.
+             */
+            proposed: number;
+            /**
+             * Dropped
+             * @description Proposals not saved, by reason (UNKNOWN_ID, SELF, DUPLICATE, TOO_MANY, NOT_IN_BATCH, BAD_ENTRY, NOT_ACTIVE, EXISTS, REJECTED_BEFORE, CYCLE, LIMIT, REFUSED).
+             */
+            dropped: {
+                [key: string]: number;
+            };
+            /** Error Code */
+            error_code: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at: string | null;
+        };
         /** LiveStatus */
         LiveStatus: {
             /**
@@ -4434,6 +5816,11 @@ export interface components {
              */
             updated: number;
         };
+        /** MathmlIn */
+        MathmlIn: {
+            /** Mathml */
+            mathml: string;
+        };
         /** Me */
         Me: {
             /**
@@ -4445,6 +5832,12 @@ export interface components {
             display_name: string;
             /** Is Platform Admin */
             is_platform_admin: boolean;
+            /**
+             * Second Factor
+             * @description Platform admins must pass a second factor each time they sign in (B-12). `PENDING`: signed in with the password only, so every endpoint except `/auth/2fa/*`, `/me` and sign-out answers `SECOND_FACTOR_REQUIRED`.
+             * @enum {string}
+             */
+            second_factor: "NOT_REQUIRED" | "PENDING" | "VERIFIED";
             organization: components["schemas"]["MyOrganization"] | null;
             /** Acting Organization Id */
             acting_organization_id: string | null;
@@ -4512,12 +5905,86 @@ export interface components {
             data: components["schemas"]["MemberOut"][];
             page: components["schemas"]["PageInfo"];
         };
+        /** MergeConcept */
+        MergeConcept: {
+            /**
+             * Target Id
+             * Format: uuid
+             * @description The concept to merge into: it stays, the other redirects.
+             */
+            target_id: string;
+        };
+        /**
+         * MergeReport
+         * @description What a merge does (or did). Sent as a preview first, so nobody merges blind.
+         */
+        MergeReport: {
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Source Name */
+            source_name: string;
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            /** Target Name */
+            target_name: string;
+            /**
+             * Aliases Added
+             * @description The merged concept's name and aliases.
+             */
+            aliases_added: string[];
+            /** Links Moved */
+            links_moved: number;
+            /**
+             * Links Dropped
+             * @description Links that would be duplicates or links to itself.
+             */
+            links_dropped: number;
+            /**
+             * Redirected Before
+             * @description Earlier merges that now point at the target.
+             */
+            redirected_before: number;
+            /**
+             * Questions Tagged
+             * @description Questions that carry the merged concept (a number).
+             */
+            questions_tagged: number;
+        };
+        /** MergeResult */
+        MergeResult: {
+            /** @description The merged concept, now redirecting to the target. */
+            concept: components["schemas"]["ConceptOut"];
+            report: components["schemas"]["MergeReport"];
+        };
         /**
          * Mode
          * @description Now runs at once; Economy is a batch run at the provider's lower price, finished later.
          * @enum {string}
          */
         Mode: "NOW" | "ECONOMY";
+        /** ModelAnswer */
+        ModelAnswer: {
+            /** Model */
+            model: string;
+            /**
+             * Answer
+             * @description Null when the run failed.
+             */
+            answer: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Agrees
+             * @description With the stored key. Null when there is no answer.
+             */
+            agrees: boolean | null;
+        };
         /** ModelChoiceOut */
         ModelChoiceOut: {
             /**
@@ -4647,6 +6114,56 @@ export interface components {
              */
             grants: string[];
         };
+        /** NeighbourEdge */
+        NeighbourEdge: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Prerequisite Id
+             * Format: uuid
+             */
+            prerequisite_id: string;
+            /**
+             * Dependent Id
+             * Format: uuid
+             */
+            dependent_id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "AI" | "PERSON";
+        };
+        /**
+         * Neighbourhood
+         * @description What a concept leads to and needs, by approved links, up to ``depth`` steps each way.
+         */
+        Neighbourhood: {
+            /**
+             * Concept Id
+             * Format: uuid
+             */
+            concept_id: string;
+            /** Depth */
+            depth: number;
+            /**
+             * Nodes
+             * @description The concept itself and every concept in `edges`.
+             */
+            nodes: components["schemas"]["ConceptRef"][];
+            /** Edges */
+            edges: components["schemas"]["NeighbourEdge"][];
+            /**
+             * Truncated
+             * @description True when more links exist than were returned.
+             */
+            truncated: boolean;
+        };
         /** NewOwner */
         NewOwner: {
             /**
@@ -4741,6 +6258,68 @@ export interface components {
             data: components["schemas"]["NotificationOut"][];
             page: components["schemas"]["PageInfo"];
         };
+        /** NumericTemplateIn */
+        NumericTemplateIn: {
+            /** Variables */
+            variables: components["schemas"]["NumericVariable"][];
+            /**
+             * Formula
+             * @description For example `u + a * t`.
+             */
+            formula: string;
+        };
+        /** NumericTemplateOut */
+        NumericTemplateOut: {
+            template: components["schemas"]["NumericTemplateIn"] | null;
+        };
+        /** NumericVariable */
+        NumericVariable: {
+            /** Name */
+            name: string;
+            /**
+             * Minimum
+             * @description A decimal number as text.
+             */
+            minimum: string;
+            /**
+             * Maximum
+             * @description A decimal number as text.
+             */
+            maximum: string;
+            /**
+             * Step
+             * @description A decimal number as text.
+             */
+            step: string;
+        };
+        /** NumericVersionOut */
+        NumericVersionOut: {
+            /** Values */
+            values: {
+                [key: string]: string;
+            };
+            /** Answer */
+            answer: string;
+            /** Stem */
+            stem: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Question Id
+             * @description Set when a draft was made.
+             */
+            question_id: string | null;
+            /** Code */
+            code: string | null;
+        };
+        /** NumericVersionsOut */
+        NumericVersionsOut: {
+            /**
+             * Versions
+             * @description Fewer than asked if the ranges run out.
+             */
+            versions: components["schemas"]["NumericVersionOut"][];
+        };
         /**
          * Op
          * @enum {string}
@@ -4816,6 +6395,11 @@ export interface components {
             page: components["schemas"]["PageInfo"];
         };
         /**
+         * Outcome
+         * @enum {string}
+         */
+        Outcome: "OK" | "SKIPPED" | "FAILED";
+        /**
          * OverlayIn
          * @description Only what is sent changes. A value of `null` removes the admin's entry for that fact, so the
          *     provider's value counts again.
@@ -4867,6 +6451,24 @@ export interface components {
             next_cursor: string | null;
             /** Has More */
             has_more: boolean;
+        };
+        /** PairingSummaryOut */
+        PairingSummaryOut: {
+            /** Questions */
+            questions: number;
+            /** Matched */
+            matched: number;
+            /** Conflict */
+            conflict: number;
+            /** Ambiguous */
+            ambiguous: number;
+            /** None */
+            none: number;
+            /**
+             * Unmatched Key Lines
+             * @description Key or solution lines no question was matched to (at most 100): never dropped.
+             */
+            unmatched_key_lines: components["schemas"]["KeyLineOut"][];
         };
         /** PassageCheckpointOut */
         PassageCheckpointOut: {
@@ -5159,6 +6761,24 @@ export interface components {
             /** Display Name */
             display_name: string | null;
         };
+        /** PlaceFile */
+        PlaceFile: {
+            /**
+             * Group Id
+             * @description An existing group to put the file in...
+             */
+            group_id?: string | null;
+            /**
+             * New Group Label
+             * @description ...or the name of a new group made for it (also how to take a file out of a group: give it a group of its own).
+             */
+            new_group_label?: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "PAPER" | "KEY" | "SOLUTIONS" | "MIXED" | "OTHER";
+        };
         /** ProblemOut */
         ProblemOut: {
             /** Code */
@@ -5221,6 +6841,118 @@ export interface components {
              */
             last_error: string | null;
         };
+        /** QualityOut */
+        QualityOut: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Data */
+            data: components["schemas"]["QualityRowOut"][];
+            /**
+             * Test Runs
+             * @description Runs left out because they were tests.
+             */
+            test_runs: number;
+            /**
+             * Cancelled Runs
+             * @description Runs left out because they were cancelled.
+             */
+            cancelled_runs: number;
+            /**
+             * Unfinished Runs
+             * @description Runs left out because they had not finished.
+             */
+            unfinished_runs: number;
+            /**
+             * Truncated
+             * @description More runs than the 5,000 the table reads: narrow the dates to see them all.
+             */
+            truncated: boolean;
+        };
+        /** QualityRowOut */
+        QualityRowOut: {
+            operation: components["schemas"]["Operation"];
+            /**
+             * Model
+             * @description The model that answered; empty when none did.
+             */
+            model: string | null;
+            /**
+             * Prompt Name
+             * @description The prompt's name; empty for a one-off prompt.
+             */
+            prompt_name: string | null;
+            /**
+             * Prompt Version
+             * @description The prompt's version number, if it has one.
+             */
+            prompt_version: number | null;
+            /**
+             * Prompt Source
+             * @description ONE_OFF, PERSONAL, COACHING or PLATFORM.
+             */
+            prompt_source: string;
+            /**
+             * Runs
+             * @description Finished runs counted: succeeded and failed.
+             */
+            runs: number;
+            /** Succeeded */
+            succeeded: number;
+            /** Failed */
+            failed: number;
+            /**
+             * Success Percent
+             * @description Succeeded out of finished, in whole percent.
+             */
+            success_percent: number | null;
+            /**
+             * Offered
+             * @description Succeeded runs that suggested a change a person must apply (solve, verify, translate).
+             */
+            offered: number;
+            /**
+             * Applied
+             * @description Of those, how many a person applied.
+             */
+            applied: number;
+            /** Applied Percent */
+            applied_percent: number | null;
+            /**
+             * Fields Checked
+             * @description Fields the AI wrote (labels, or answer and solution) in applied runs whose question was later sent for review.
+             */
+            fields_checked: number;
+            /**
+             * Fields Kept
+             * @description Of those, how many are unchanged in what was sent in.
+             */
+            fields_kept: number;
+            /** Kept Percent */
+            kept_percent: number | null;
+            /**
+             * Median Cost Usd
+             * @description Typical cost of a run in US dollars.
+             */
+            median_cost_usd: string | null;
+            /**
+             * Median Seconds
+             * @description Typical time of a run, in seconds.
+             */
+            median_seconds: string | null;
+            /**
+             * Too Few
+             * @description Fewer than 20 runs: the shares mean little.
+             */
+            too_few: boolean;
+        };
         /** QuestionOut */
         QuestionOut: {
             /**
@@ -5252,6 +6984,12 @@ export interface components {
              * @description The steps you may take now. The screen shows exactly these.
              */
             allowed_steps: components["schemas"]["Step"][];
+            /**
+             * Review Barred
+             * @description You sent this version in and the coaching requires someone else to review it (E-03): that is why passing QC and approving are not among your steps.
+             * @default false
+             */
+            review_barred: boolean;
             /**
              * Review Revision Id
              * @description The frozen revision under review, shown instead of the working copy; null while the question is a draft or returned.
@@ -5386,6 +7124,18 @@ export interface components {
              * @description When it entered its present state.
              */
             waiting_since: string;
+            /**
+             * Review Barred
+             * @description You sent this version in and the coaching requires someone else to review it (E-03), so you may not pass QC on it or approve it.
+             * @default false
+             */
+            review_barred: boolean;
+            /**
+             * Overdue
+             * @description It has waited more than 3 days at this step (Q-07).
+             * @default false
+             */
+            overdue: boolean;
         };
         /** QueuePage */
         QueuePage: {
@@ -5417,6 +7167,14 @@ export interface components {
              * @enum {string}
              */
             migrations: "ok" | "pending" | "unknown";
+        };
+        /** RecoveryCodes */
+        RecoveryCodes: {
+            /**
+             * Recovery Codes
+             * @description Shown this one time only. Each works once, in place of a 6-digit code.
+             */
+            recovery_codes: string[];
         };
         /** RedeemLinkRequest */
         RedeemLinkRequest: {
@@ -5457,6 +7215,16 @@ export interface components {
              */
             expected_role: "OWNER" | "ADMIN" | "FACULTY";
         };
+        /** RenameGroup */
+        RenameGroup: {
+            /** Label */
+            label: string;
+        };
+        /** ResolveCheck */
+        ResolveCheck: {
+            /** Note */
+            note: string;
+        };
         /** ResolveRun */
         ResolveRun: {
             /**
@@ -5488,6 +7256,62 @@ export interface components {
          * @enum {string}
          */
         ReturnReason: "ANSWER_WRONG" | "STATEMENT_UNCLEAR" | "OPTIONS_FLAWED" | "SOLUTION_WRONG" | "LABELS_WRONG" | "DIFFICULTY_OR_BLOOM_WRONG" | "DUPLICATE" | "FORMATTING" | "OTHER";
+        /** ReviewSettingsOut */
+        ReviewSettingsOut: {
+            /**
+             * Revision
+             * @description Also the ETag; 0 until the coaching first saves.
+             */
+            revision: number;
+            /**
+             * Reviewer Must Differ
+             * @description On: the person who sent a version for review may not pass QC on it or approve it (E-03). Off until an Owner or admin turns it on.
+             */
+            reviewer_must_differ: boolean;
+            /**
+             * Can Qc
+             * @description Active members who may pass QC (Owner and admins included).
+             */
+            can_qc: number;
+            /**
+             * Can Approve
+             * @description Active members who may approve (the same way).
+             */
+            can_approve: number;
+        };
+        /** ReviewerOut */
+        ReviewerOut: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Subject Ids */
+            subject_ids: string[];
+            /**
+             * Decisions
+             * @description Review steps taken in the last 30 days.
+             */
+            decisions: number;
+            /**
+             * Median Hours
+             * @description The middle time from an item starting to wait to this person deciding it.
+             */
+            median_hours: number | null;
+        };
+        /** ReviewerSubjectsIn */
+        ReviewerSubjectsIn: {
+            /**
+             * Subject Ids
+             * @description Empty takes them all away.
+             */
+            subject_ids: string[];
+        };
+        /** ReviewersOut */
+        ReviewersOut: {
+            /** Data */
+            data: components["schemas"]["ReviewerOut"][];
+        };
         /** RevisionList */
         RevisionList: {
             /** Data */
@@ -5769,6 +7593,14 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** SaveReviewSettings */
+        SaveReviewSettings: {
+            /**
+             * Reviewer Must Differ
+             * @description Turn the rule on or off.
+             */
+            reviewer_must_differ: boolean;
+        };
         /** SaveSettings */
         SaveSettings: {
             /**
@@ -5820,6 +7652,29 @@ export interface components {
          * @enum {string}
          */
         Scope: "PLATFORM" | "COACHING" | "PERSONAL";
+        /** SecondFactorStatus */
+        SecondFactorStatus: {
+            /**
+             * Enrolled
+             * @description An authenticator app has been set up and confirmed.
+             */
+            enrolled: boolean;
+            /**
+             * Session Verified
+             * @description This session has passed the second factor.
+             */
+            session_verified: boolean;
+            /**
+             * Recovery Remaining
+             * @description Recovery codes not used yet.
+             */
+            recovery_remaining: number;
+            /**
+             * Locked Until
+             * @description Set while too many wrong codes were entered; codes are refused until then.
+             */
+            locked_until: string | null;
+        };
         /**
          * SegmentKind
          * @enum {string}
@@ -5921,6 +7776,27 @@ export interface components {
             /** Data */
             data: components["schemas"]["SourceOut"][];
             page: components["schemas"]["PageInfo"];
+        };
+        /** StartLinkRun */
+        StartLinkRun: {
+            /**
+             * Subject Id
+             * Format: uuid
+             * @description A subject; the run covers every subject of the same name (all Physics).
+             */
+            subject_id: string;
+            /**
+             * Model Id
+             * Format: uuid
+             * @description One of the coaching's AI models (Admin, AI, Models).
+             */
+            model_id: string;
+            /**
+             * Dry Run
+             * @description True answers with the estimate and starts nothing.
+             * @default false
+             */
+            dry_run: boolean;
         };
         /** StartRun */
         StartRun: {
@@ -6098,6 +7974,63 @@ export interface components {
              */
             source_updated: boolean;
         };
+        /** TrendCount */
+        TrendCount: {
+            /** Year */
+            year: number;
+            /** Questions */
+            questions: number;
+        };
+        /** TrendWeight */
+        TrendWeight: {
+            /**
+             * Id
+             * @description Null for the questions with no such label.
+             */
+            id: string | null;
+            /** Name */
+            name: string | null;
+            /**
+             * Counts
+             * @description Only the years in which it appeared.
+             */
+            counts: components["schemas"]["TrendCount"][];
+        };
+        /** TrendYear */
+        TrendYear: {
+            /** Year */
+            year: number;
+            /**
+             * Questions
+             * @description Past-year questions of that year counted here.
+             */
+            questions: number;
+        };
+        /** TrendsOut */
+        TrendsOut: {
+            /** Years */
+            years: components["schemas"]["TrendYear"][];
+            /**
+             * Chapters
+             * @description The heaviest first.
+             */
+            chapters: components["schemas"]["TrendWeight"][];
+            /**
+             * Concepts
+             * @description By main concept, the heaviest first.
+             */
+            concepts: components["schemas"]["TrendWeight"][];
+            /**
+             * Language
+             * @description The one language counted.
+             */
+            language: string | null;
+            /**
+             * Languages
+             * @description Every language these past papers are stored in.
+             */
+            languages: string[];
+        };
         /** UnreadCount */
         UnreadCount: {
             /** Count */
@@ -6212,6 +8145,29 @@ export interface components {
              */
             state: "NO_LIMIT" | "OK" | "WARNING" | "REACHED" | "OFF";
         };
+        /** UseKey */
+        UseKey: {
+            /**
+             * Include Solution
+             * @description Also copy the key's solution into the question.
+             * @default false
+             */
+            include_solution: boolean;
+        };
+        /** UseKeysIn */
+        UseKeysIn: {
+            /**
+             * Dry Run
+             * @description True (the default) only says what would change. Send false to do it.
+             * @default true
+             */
+            dry_run: boolean;
+            /**
+             * Include Solution
+             * @default false
+             */
+            include_solution: boolean;
+        };
         /** ValidateIn */
         ValidateIn: {
             operation: components["schemas"]["Operation"];
@@ -6224,6 +8180,27 @@ export interface components {
             ok: boolean;
             /** Problems */
             problems: components["schemas"]["ProblemOut"][];
+        };
+        /** VerifyRequest */
+        VerifyRequest: {
+            /**
+             * Code
+             * @description The 6-digit code.
+             */
+            code?: string | null;
+            /**
+             * Recovery Code
+             * @description A recovery code, instead of a 6-digit code.
+             */
+            recovery_code?: string | null;
+        };
+        /** VerifyResponse */
+        VerifyResponse: {
+            /**
+             * Recovery Remaining
+             * @description Recovery codes left after this sign-in.
+             */
+            recovery_remaining: number;
         };
         /** VersionOut */
         VersionOut: {
@@ -6986,6 +8963,388 @@ export interface operations {
             };
             /** @description The request is not valid (`MALFORMED_REQUEST`) */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_status_api_v1_auth_2fa_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondFactorStatus"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a platform admin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    enrol_api_v1_auth_2fa_enrol_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrolmentStart"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a platform admin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Already set up (`SECOND_FACTOR_ALREADY_ENROLLED`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The server has no master key (`SECOND_FACTOR_UNAVAILABLE`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm_api_v1_auth_2fa_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmEnrolmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a platform admin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Nothing to confirm (`SECOND_FACTOR_NOT_STARTED`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The code is wrong (`SECOND_FACTOR_CODE_INVALID`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many wrong codes; see the Retry-After header */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The server has no master key (`SECOND_FACTOR_UNAVAILABLE`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    verify_api_v1_auth_2fa_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerifyResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a platform admin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not set up yet, or already verified */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The code is wrong (`SECOND_FACTOR_CODE_INVALID`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many wrong codes; see the Retry-After header */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The server has no master key (`SECOND_FACTOR_UNAVAILABLE`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    new_recovery_codes_api_v1_auth_2fa_recovery_codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a platform admin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not set up (`SECOND_FACTOR_NOT_ENROLLED`) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9757,6 +12116,855 @@ export interface operations {
             };
         };
     };
+    concept_links_api_v1_taxonomy_concepts__concept_id__links_get: {
+        parameters: {
+            query?: {
+                depth?: number;
+            };
+            header?: never;
+            path: {
+                concept_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Neighbourhood"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such link or concept in your coaching (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_links_api_v1_taxonomy_concept_links_get: {
+        parameters: {
+            query?: {
+                state?: ("PROPOSED" | "APPROVED" | "REJECTED") | null;
+                subject_id?: string | null;
+                concept_id?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkPage"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_link_api_v1_taxonomy_concept_links_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string (e.g. a UUID). Retrying with the same key never creates twice. */
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLink"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such link or concept in your coaching (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description It would make a loop (`CONCEPT_LINK_CYCLE`), a concept is retired (`CONCEPT_NOT_ACTIVE`), a limit is reached (`CONCEPT_LINK_LIMIT`), the pair is already linked (`CONCEPT_LINK_EXISTS`), or the Idempotency-Key was used for a different request (`IDEMPOTENCY_KEY_REUSED`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A concept linked to itself (`CONCEPT_LINK_SELF`), or two concepts of different subjects (`CONCEPT_LINK_DISCIPLINE`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    approve_link_api_v1_taxonomy_concept_links__link_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The ETag from your last read, e.g. "rev-3". Required; a newer revision gives 412. */
+                "If-Match"?: string | null;
+            };
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such link or concept in your coaching (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description It would make a loop (`CONCEPT_LINK_CYCLE`), a concept is retired (`CONCEPT_NOT_ACTIVE`), a limit is reached (`CONCEPT_LINK_LIMIT`), the pair is already linked (`CONCEPT_LINK_EXISTS`), or the Idempotency-Key was used for a different request (`IDEMPOTENCY_KEY_REUSED`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Changed by someone else since you read it (`REVISION_STALE`) */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A concept linked to itself (`CONCEPT_LINK_SELF`), or two concepts of different subjects (`CONCEPT_LINK_DISCIPLINE`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `If-Match` is missing (`IF_MATCH_REQUIRED`) */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reject_link_api_v1_taxonomy_concept_links__link_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The ETag from your last read, e.g. "rev-3". Required; a newer revision gives 412. */
+                "If-Match"?: string | null;
+            };
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such link or concept in your coaching (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Changed by someone else since you read it (`REVISION_STALE`) */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `If-Match` is missing (`IF_MATCH_REQUIRED`) */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    preview_merge_api_v1_taxonomy_concepts__concept_id__merge_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                concept_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeConcept"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeReport"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such link or concept in your coaching (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description One of the concepts is retired (`CONCEPT_NOT_ACTIVE`) or already merged (`CONCEPT_MERGED`), the target would have more than 10 aliases (`CONCEPT_MERGE_ALIASES`), or moving the links would make a loop (`CONCEPT_LINK_CYCLE`) or pass a limit (`CONCEPT_LINK_LIMIT`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A concept cannot be merged into itself (`CONCEPT_MERGE_SELF`), or the two are in different subjects (`CONCEPT_MERGE_SUBJECT`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    merge_concept_api_v1_taxonomy_concepts__concept_id__merge_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The ETag from your last read, e.g. "rev-3". Required; a newer revision gives 412. */
+                "If-Match"?: string | null;
+            };
+            path: {
+                concept_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeConcept"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeResult"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such link or concept in your coaching (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description One of the concepts is retired (`CONCEPT_NOT_ACTIVE`) or already merged (`CONCEPT_MERGED`), the target would have more than 10 aliases (`CONCEPT_MERGE_ALIASES`), or moving the links would make a loop (`CONCEPT_LINK_CYCLE`) or pass a limit (`CONCEPT_LINK_LIMIT`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Changed by someone else since you read it (`REVISION_STALE`) */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A concept cannot be merged into itself (`CONCEPT_MERGE_SELF`), or the two are in different subjects (`CONCEPT_MERGE_SUBJECT`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `If-Match` is missing (`IF_MATCH_REQUIRED`) */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_runs_api_v1_taxonomy_concept_link_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkRunList"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_run_api_v1_taxonomy_concept_link_runs_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string (e.g. a UUID). Retrying with the same key never creates twice. */
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartLinkRun"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkRunEstimate"] | components["schemas"]["LinkRunOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such run, subject or model in your coaching (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A run is already going for this subject (`CONCEPT_LINK_RUN_ACTIVE`), the model or key cannot be used (`AI_MODEL_DISABLED`, `AI_KEY_MISSING`...), or the Idempotency-Key was used for a different request (`IDEMPOTENCY_KEY_REUSED`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The subject has no active concepts (`CONCEPT_RUN_EMPTY`) or too many (`CONCEPT_RUN_TOO_LARGE`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_run_api_v1_taxonomy_concept_link_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkRunOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such run, subject or model in your coaching (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_run_api_v1_taxonomy_concept_link_runs__run_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkRunOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such run, subject or model in your coaching (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The run has already finished (`CONCEPT_LINK_RUN_FINISHED`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     import_template_api_v1_taxonomy_import_template_get: {
         parameters: {
             query?: never;
@@ -11203,6 +14411,375 @@ export interface operations {
             };
             /** @description `If-Match` is missing (`IF_MATCH_REQUIRED`) */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    bulk_label_questions_api_v1_questions_bulk_labels_post: {
+        parameters: {
+            query?: {
+                /** @description Only say what would happen; change nothing. */
+                dry_run?: boolean;
+            };
+            header?: {
+                /** @description Any unique string (e.g. a UUID). Retrying with the same key never creates twice. */
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkLabelsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkActionOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The `Idempotency-Key` was used for a different request (`IDEMPOTENCY_KEY_REUSED`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    bulk_submit_questions_api_v1_questions_bulk_submit_post: {
+        parameters: {
+            query?: {
+                /** @description Only say what would happen; change nothing. */
+                dry_run?: boolean;
+            };
+            header?: {
+                /** @description Any unique string (e.g. a UUID). Retrying with the same key never creates twice. */
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkActionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkActionOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The `Idempotency-Key` was used for a different request (`IDEMPOTENCY_KEY_REUSED`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    bulk_archive_questions_api_v1_questions_bulk_archive_post: {
+        parameters: {
+            query?: {
+                /** @description Only say what would happen; change nothing. */
+                dry_run?: boolean;
+            };
+            header?: {
+                /** @description Any unique string (e.g. a UUID). Retrying with the same key never creates twice. */
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkActionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkActionOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The `Idempotency-Key` was used for a different request (`IDEMPOTENCY_KEY_REUSED`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    bulk_restore_questions_api_v1_questions_bulk_restore_post: {
+        parameters: {
+            query?: {
+                /** @description Only say what would happen; change nothing. */
+                dry_run?: boolean;
+            };
+            header?: {
+                /** @description Any unique string (e.g. a UUID). Retrying with the same key never creates twice. */
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkActionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkActionOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The `Idempotency-Key` was used for a different request (`IDEMPOTENCY_KEY_REUSED`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_qbg_api_v1_questions_export_qbg_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportIn"];
+            };
+        };
+        responses: {
+            /** @description The page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": unknown;
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A question or picture was not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `EXPORT_REFUSED`: `details.problems` says which question and why */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13614,6 +17191,403 @@ export interface operations {
             };
         };
     };
+    get_review_settings_api_v1_settings_review_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewSettingsOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_review_settings_api_v1_settings_review_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The ETag from your last read, e.g. "rev-3". Required; a newer revision gives 412. */
+                "If-Match"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveReviewSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewSettingsOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too few reviewers to turn it on (`REVIEW_SETTING_WOULD_BLOCK`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Changed since you read it; reload (`REVISION_STALE`) */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `If-Match` is missing (`IF_MATCH_REQUIRED`) */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_template_api_v1_questions__question_id__template_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NumericTemplateOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question or template */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `TEMPLATE_INVALID`: the message says what to fix */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_template_api_v1_questions__question_id__template_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NumericTemplateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NumericTemplateOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question or template */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `TEMPLATE_INVALID`: the message says what to fix */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    make_versions_api_v1_questions__question_id__template_versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NumericVersionsOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question or template */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `TEMPLATE_INVALID`: the message says what to fix */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    from_mathml_api_v1_equations_from_mathml_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MathmlIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LatexOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not write questions (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not MathML, too long or too complicated (`MATHML_INVALID`), or it uses a part that is not converted yet (`MATHML_NOT_SUPPORTED`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_notifications_api_v1_notifications_get: {
         parameters: {
             query?: {
@@ -13985,6 +17959,192 @@ export interface operations {
             };
         };
     };
+    past_paper_trends_api_v1_bank_trends_get: {
+        parameters: {
+            query: {
+                exam_id: string;
+                subject_id?: string | null;
+                language?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrendsOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description You may not use the bank (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    coverage_map_api_v1_bank_coverage_get: {
+        parameters: {
+            query: {
+                subject_id: string;
+                language?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverageOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description You may not use the bank (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such subject */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    concept_counts_api_v1_bank_concept_counts_get: {
+        parameters: {
+            query: {
+                subject_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConceptCounts"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description You may not use the bank (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_queue_api_v1_review_queue_get: {
         parameters: {
             query?: {
@@ -13996,6 +18156,8 @@ export interface operations {
                 language?: string | null;
                 /** @description Only what has waited at least this many days. */
                 older_than_days?: number | null;
+                /** @description Only your own subjects; everything if you have none (Q-07). */
+                mine?: boolean;
                 limit?: number;
                 cursor?: string | null;
             };
@@ -14081,6 +18243,122 @@ export interface operations {
             };
             /** @description You hold no review grant (`PERMISSION_DENIED`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_reviewers_api_v1_review_reviewers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewersOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_subjects_api_v1_review_reviewers__user_id__subjects_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewerSubjectsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such member or subject */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15164,6 +19442,68 @@ export interface operations {
             };
             /** @description No such member in this coaching (`NOT_FOUND`) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_quality_api_v1_ai_quality_get: {
+        parameters: {
+            query?: {
+                /** @description First day, `YYYY-MM-DD`. */
+                from?: string | null;
+                /** @description Last day, `YYYY-MM-DD`. */
+                to?: string | null;
+                operation?: components["schemas"]["Operation"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualityOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The range is backwards or longer than 180 days (`AI_QUALITY_RANGE`) */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16795,6 +21135,222 @@ export interface operations {
             };
         };
     };
+    create_check_api_v1_questions__question_id__answer_checks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnswerCheckOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `PERMISSION_DENIED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question or check */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A model, key or budget cannot be used */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AI_CHECK_NEEDS_KEY`, `AI_CHECK_NEEDS_TWO_MODELS` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_checks_api_v1_answer_checks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnswerChecksOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `PERMISSION_DENIED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question or check */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    resolve_check_api_v1_answer_checks__check_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                check_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveCheck"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnswerCheckOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `PERMISSION_DENIED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question or check */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AI_CHECK_CLOSED` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_features_api_v1_features_get: {
         parameters: {
             query?: never;
@@ -17986,6 +22542,169 @@ export interface operations {
             };
         };
     };
+    use_key_api_v1_ingest_candidates__candidate_id__use_key_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The ETag from your last read, e.g. "rev-3". Required; a newer revision gives 412. */
+                "If-Match"?: string | null;
+            };
+            path: {
+                candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UseKey"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such document or candidate of yours (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Already decided (`INGEST_CANDIDATE_DECIDED`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Out of date: reload and try again (`REVISION_STALE`) */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    use_keys_api_v1_ingest_files__file_id__use_keys_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UseKeysIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyUseOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such document or candidate of yours (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     same_as_candidate_api_v1_ingest_candidates__candidate_id__same_as_post: {
         parameters: {
             query?: never;
@@ -18427,6 +23146,195 @@ export interface operations {
             };
             /** @description Not accepted, already added, or full */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_groups_api_v1_ingest_groups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupsOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    place_file_api_v1_ingest_files__file_id__group_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceFile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such document or group of yours in this coaching (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rename_group_api_v1_ingest_groups__group_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameGroup"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such document or group of yours in this coaching (`NOT_FOUND`) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -12,6 +12,7 @@ export type BankFilters = {
   subject: string;
   chapter: string;
   topic: string;
+  concept: string; // a concept id: tagged with it, or with a concept merged into it
   difficulty: string; // "" or "1" … "10"
   bloom: string;
   format: string;
@@ -29,6 +30,7 @@ export const NO_FILTERS: BankFilters = {
   subject: "",
   chapter: "",
   topic: "",
+  concept: "",
   difficulty: "",
   bloom: "",
   format: "",
@@ -72,6 +74,7 @@ export function bankQuery(filters: BankFilters, myId: string, cursor: string | n
   if (filters.subject) query.subject_id = [filters.subject];
   if (filters.chapter) query.chapter_id = [filters.chapter];
   if (filters.topic) query.topic_id = [filters.topic];
+  if (filters.concept) query.concept_id = [filters.concept];
   if (filters.difficulty) query.difficulty = [Number(filters.difficulty)];
   if (filters.bloom) query.bloom_level = [filters.bloom];
   if (filters.format) query.question_type = [filters.format];
@@ -91,4 +94,12 @@ export function countLine(total: number, searching: boolean, truncated: boolean)
   if (!searching) return `${total} ${noun}`;
   if (truncated) return `The best ${total} matches are shown. Add a word or a filter to narrow it.`;
   return total === 1 ? "1 question matches" : `${total} questions match`;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The concept a link asked for (`?concept=<id>`), or "" when there is none or it is not an id. */
+export function conceptFromSearch(search: string): string {
+  const value = new URLSearchParams(search).get("concept") ?? "";
+  return UUID.test(value) ? value : "";
 }

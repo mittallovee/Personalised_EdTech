@@ -21,6 +21,7 @@ from qbank.modules.questions.queue import (
     list_queue,
     queue_counts,
 )
+from qbank.modules.questions.routing import Reviewer, list_reviewers, my_subjects, set_subjects
 from qbank.modules.questions.rules import DEFAULT_RULES, Rules
 from qbank.modules.questions.translation import structure_matches
 from qbank.modules.questions.validate import QUESTION_TYPES, validate_content
@@ -38,6 +39,7 @@ __all__ = [
     "QueueCounts",
     "QueueFilters",
     "QueueRow",
+    "Reviewer",
     "Rules",
     "State",
     "apply_changes",
@@ -46,9 +48,12 @@ __all__ = [
     "create_translation",
     "duplicates_of_content",
     "list_queue",
+    "list_reviewers",
+    "my_subjects",
     "queue_counts",
     "read_for_ai",
     "reindex_bank",
+    "set_subjects",
     "structure_matches",
     "validate_content",
 ]

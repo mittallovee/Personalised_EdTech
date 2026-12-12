@@ -59,6 +59,9 @@ jobs:
         run: bash infra/scripts/lint-migrations.sh
       - name: API contract matches the code (api/openapi.json)
         run: uv run qbank export-openapi --check
+      # The tests of old Word files (.doc, M9) convert for real, so they need LibreOffice.
+      - name: Install LibreOffice (the tests of old Word files convert for real)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-writer
       - run: uv run pytest   # unit + API + integration (real PostgreSQL, incl. migrations)
 
   web:
@@ -97,6 +100,9 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The runner image lists Microsoft's package server, which we don't use; when it refuses
+      # requests, the apt-get update inside the browser install fails the whole job.
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
       - run: pnpm --filter @qbank/e2e exec playwright install --with-deps chromium
       - name: Start the app (docker compose, default local settings)
         env:
@@ -125,6 +131,11 @@ jobs:
           echo "E2E_ADMIN_PASSWORD=$password" >> "$GITHUB_ENV"
           printf '%s\n%s\n' "$password" "$password" | docker compose run --rm -T migrate \
             qbank create-platform-admin --email e2e-admin@example.com --name "E2E Admin"
+          # A second admin that never sets up its authenticator app by API, so the screen that does can be tested (M8, B-12).
+          echo "E2E_2FA_ADMIN_EMAIL=e2e-2fa-admin@example.com" >> "$GITHUB_ENV"
+          echo "E2E_2FA_ADMIN_PASSWORD=$password" >> "$GITHUB_ENV"
+          printf '%s\n%s\n' "$password" "$password" | docker compose run --rm -T migrate \
+            qbank create-platform-admin --email e2e-2fa-admin@example.com --name "E2E Second Admin"
       - run: pnpm --filter @qbank/e2e e2e
       - name: Show the app's logs
         if: failure()

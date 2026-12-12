@@ -1,0 +1,303 @@
+[
+ {
+  "source": "v = u + at",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:r><ns0:t>v</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:r><ns0:t>u</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>+</ns0:t></ns0:r><ns0:r><ns0:t>a</ns0:t></ns0:r><ns0:r><ns0:t>t</ns0:t></ns0:r></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>v</mi><mo>=</mo><mi>u</mi><mo>+</mo><mi>a</mi><mi>t</mi></mrow></semantics></math>",
+  "omml_latex": "v = u + a t",
+  "mathml_latex": "v = u + a t"
+ },
+ {
+  "source": "s = ut + \\frac{1}{2} a t^{2}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:r><ns0:t>s</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:r><ns0:t>u</ns0:t></ns0:r><ns0:r><ns0:t>t</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>+</ns0:t></ns0:r><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:r><ns0:t>1</ns0:t></ns0:r></ns0:num><ns0:den><ns0:r><ns0:t>2</ns0:t></ns0:r></ns0:den></ns0:f><ns0:r><ns0:t>a</ns0:t></ns0:r><ns0:sSup><ns0:e><ns0:r><ns0:t>t</ns0:t></ns0:r></ns0:e><ns0:sup><ns0:r><ns0:t>2</ns0:t></ns0:r></ns0:sup></ns0:sSup></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>s</mi><mo>=</mo><mi>u</mi><mi>t</mi><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>a</mi><msup><mi>t</mi><mn>2</mn></msup></mrow></semantics></math>",
+  "omml_latex": "s = u t + \\frac{1}{2} a t^{2}",
+  "mathml_latex": "s = u t + \\frac{1}{2} a t^{2}"
+ },
+ {
+  "source": "F = ma",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:r><ns0:t>F</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:r><ns0:t>m</ns0:t></ns0:r><ns0:r><ns0:t>a</ns0:t></ns0:r></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>F</mi><mo>=</mo><mi>m</mi><mi>a</mi></mrow></semantics></math>",
+  "omml_latex": "F = m a",
+  "mathml_latex": "F = m a"
+ },
+ {
+  "source": "E = mc^{2}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:r><ns0:t>E</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:r><ns0:t>m</ns0:t></ns0:r><ns0:sSup><ns0:e><ns0:r><ns0:t>c</ns0:t></ns0:r></ns0:e><ns0:sup><ns0:r><ns0:t>2</ns0:t></ns0:r></ns0:sup></ns0:sSup></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>E</mi><mo>=</mo><mi>m</mi><msup><mi>c</mi><mn>2</mn></msup></mrow></semantics></math>",
+  "omml_latex": "E = m c^{2}",
+  "mathml_latex": "E = m c^{2}"
+ },
+ {
+  "source": "\\frac{a}{b} + \\frac{c}{d}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:r><ns0:t>a</ns0:t></ns0:r></ns0:num><ns0:den><ns0:r><ns0:t>b</ns0:t></ns0:r></ns0:den></ns0:f><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>+</ns0:t></ns0:r><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:r><ns0:t>c</ns0:t></ns0:r></ns0:num><ns0:den><ns0:r><ns0:t>d</ns0:t></ns0:r></ns0:den></ns0:f></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mfrac><mi>a</mi><mi>b</mi></mfrac><mo>+</mo><mfrac><mi>c</mi><mi>d</mi></mfrac></mrow></semantics></math>",
+  "omml_latex": "\\frac{a}{b} + \\frac{c}{d}",
+  "mathml_latex": "\\frac{a}{b} + \\frac{c}{d}"
+ },
+ {
+  "source": "x = \\frac{-b \\pm \\sqrt{b^{2} - 4ac}}{2a}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:r><ns0:t>x</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>−</ns0:t></ns0:r><ns0:r><ns0:t>b</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>±</ns0:t></ns0:r><ns0:rad><ns0:radPr><ns0:degHide ns0:val=\"on\" /></ns0:radPr><ns0:deg /><ns0:e><ns0:sSup><ns0:e><ns0:r><ns0:t>b</ns0:t></ns0:r></ns0:e><ns0:sup><ns0:r><ns0:t>2</ns0:t></ns0:r></ns0:sup></ns0:sSup><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>−</ns0:t></ns0:r><ns0:r><ns0:t>4</ns0:t></ns0:r><ns0:r><ns0:t>a</ns0:t></ns0:r><ns0:r><ns0:t>c</ns0:t></ns0:r></ns0:e></ns0:rad></ns0:num><ns0:den><ns0:r><ns0:t>2</ns0:t></ns0:r><ns0:r><ns0:t>a</ns0:t></ns0:r></ns0:den></ns0:f></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>x</mi><mo>=</mo><mfrac><mrow><mo>−</mo><mi>b</mi><mo>±</mo><msqrt><mrow><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow><mrow><mn>2</mn><mi>a</mi></mrow></mfrac></mrow></semantics></math>",
+  "omml_latex": "x = \\frac{- b \\pm \\sqrt{b^{2} - 4 a c}}{2 a}",
+  "mathml_latex": "x = \\frac{- b \\pm \\sqrt{b^{2} - 4 a c}}{2 a}"
+ },
+ {
+  "source": "\\sqrt[3]{x + 1}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:rad><ns0:deg><ns0:r><ns0:t>3</ns0:t></ns0:r></ns0:deg><ns0:e><ns0:r><ns0:t>x</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>+</ns0:t></ns0:r><ns0:r><ns0:t>1</ns0:t></ns0:r></ns0:e></ns0:rad></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mroot><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mn>3</mn></mroot></semantics></math>",
+  "omml_latex": "\\sqrt[3]{x + 1}",
+  "mathml_latex": "\\sqrt[3]{x + 1}"
+ },
+ {
+  "source": "\\vec{F} = q(\\vec{E} + \\vec{v} \\times \\vec{B})",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:acc><ns0:accPr><ns0:chr ns0:val=\"⃗\" /></ns0:accPr><ns0:e><ns0:r><ns0:t>F</ns0:t></ns0:r></ns0:e></ns0:acc><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:r><ns0:t>q</ns0:t></ns0:r><ns0:d><ns0:dPr><ns0:begChr ns0:val=\"(\" /><ns0:endChr ns0:val=\")\" /><ns0:sepChr ns0:val=\"\" /><ns0:grow /></ns0:dPr><ns0:e><ns0:acc><ns0:accPr><ns0:chr ns0:val=\"⃗\" /></ns0:accPr><ns0:e><ns0:r><ns0:t>E</ns0:t></ns0:r></ns0:e></ns0:acc><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>+</ns0:t></ns0:r><ns0:acc><ns0:accPr><ns0:chr ns0:val=\"⃗\" /></ns0:accPr><ns0:e><ns0:r><ns0:t>v</ns0:t></ns0:r></ns0:e></ns0:acc><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>×</ns0:t></ns0:r><ns0:acc><ns0:accPr><ns0:chr ns0:val=\"⃗\" /></ns0:accPr><ns0:e><ns0:r><ns0:t>B</ns0:t></ns0:r></ns0:e></ns0:acc></ns0:e></ns0:d></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mover><mi>F</mi><mo accent=\"true\">→</mo></mover><mo>=</mo><mi>q</mi><mrow><mo stretchy=\"true\" form=\"prefix\">(</mo><mover><mi>E</mi><mo accent=\"true\">→</mo></mover><mo>+</mo><mover><mi>v</mi><mo accent=\"true\">→</mo></mover><mo>×</mo><mover><mi>B</mi><mo accent=\"true\">→</mo></mover><mo stretchy=\"true\" form=\"postfix\">)</mo></mrow></mrow></semantics></math>",
+  "omml_latex": "\\vec{F} = q \\left( \\vec{E} + \\vec{v} \\times \\vec{B} \\right)",
+  "mathml_latex": "\\vec{F} = q ( \\vec{E} + \\vec{v} \\times \\vec{B} )"
+ },
+ {
+  "source": "\\int_{0}^{\\infty} e^{-x^{2}} dx = \\frac{\\sqrt{\\pi}}{2}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:nary><ns0:naryPr><ns0:chr ns0:val=\"∫\" /><ns0:limLoc ns0:val=\"subSup\" /><ns0:subHide ns0:val=\"off\" /><ns0:supHide ns0:val=\"off\" /></ns0:naryPr><ns0:sub><ns0:r><ns0:t>0</ns0:t></ns0:r></ns0:sub><ns0:sup><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>∞</ns0:t></ns0:r></ns0:sup><ns0:e><ns0:sSup><ns0:e><ns0:r><ns0:t>e</ns0:t></ns0:r></ns0:e><ns0:sup><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>−</ns0:t></ns0:r><ns0:sSup><ns0:e><ns0:r><ns0:t>x</ns0:t></ns0:r></ns0:e><ns0:sup><ns0:r><ns0:t>2</ns0:t></ns0:r></ns0:sup></ns0:sSup></ns0:sup></ns0:sSup></ns0:e></ns0:nary><ns0:r><ns0:t>d</ns0:t></ns0:r><ns0:r><ns0:t>x</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:rad><ns0:radPr><ns0:degHide ns0:val=\"on\" /></ns0:radPr><ns0:deg /><ns0:e><ns0:r><ns0:t>π</ns0:t></ns0:r></ns0:e></ns0:rad></ns0:num><ns0:den><ns0:r><ns0:t>2</ns0:t></ns0:r></ns0:den></ns0:f></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><msubsup><mo>∫</mo><mn>0</mn><mi>∞</mi></msubsup><msup><mi>e</mi><mrow><mo>−</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></msup><mi>d</mi><mi>x</mi><mo>=</mo><mfrac><msqrt><mi>π</mi></msqrt><mn>2</mn></mfrac></mrow></semantics></math>",
+  "omml_latex": "\\int_{0}^{\\infty} e^{- x^{2}} d x = \\frac{\\sqrt{\\pi}}{2}",
+  "mathml_latex": "\\int_{0}^{\\infty} e^{- x^{2}} d x = \\frac{\\sqrt{\\pi}}{2}"
+ },
+ {
+  "source": "\\sum_{i=1}^{n} i = \\frac{n(n+1)}{2}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:nary><ns0:naryPr><ns0:chr ns0:val=\"∑\" /><ns0:limLoc ns0:val=\"undOvr\" /><ns0:subHide ns0:val=\"off\" /><ns0:supHide ns0:val=\"off\" /></ns0:naryPr><ns0:sub><ns0:r><ns0:t>i</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:r><ns0:t>1</ns0:t></ns0:r></ns0:sub><ns0:sup><ns0:r><ns0:t>n</ns0:t></ns0:r></ns0:sup><ns0:e><ns0:r><ns0:t>i</ns0:t></ns0:r></ns0:e></ns0:nary><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:r><ns0:t>n</ns0:t></ns0:r><ns0:d><ns0:dPr><ns0:begChr ns0:val=\"(\" /><ns0:endChr ns0:val=\")\" /><ns0:sepChr ns0:val=\"\" /><ns0:grow /></ns0:dPr><ns0:e><ns0:r><ns0:t>n</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>+</ns0:t></ns0:r><ns0:r><ns0:t>1</ns0:t></ns0:r></ns0:e></ns0:d></ns0:num><ns0:den><ns0:r><ns0:t>2</ns0:t></ns0:r></ns0:den></ns0:f></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><msubsup><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></msubsup><mi>i</mi><mo>=</mo><mfrac><mrow><mi>n</mi><mrow><mo stretchy=\"true\" form=\"prefix\">(</mo><mi>n</mi><mo>+</mo><mn>1</mn><mo stretchy=\"true\" form=\"postfix\">)</mo></mrow></mrow><mn>2</mn></mfrac></mrow></semantics></math>",
+  "omml_latex": "\\sum_{i = 1}^{n} i = \\frac{n \\left( n + 1 \\right)}{2}",
+  "mathml_latex": "\\sum_{i = 1}^{n} i = \\frac{n ( n + 1 )}{2}"
+ },
+ {
+  "source": "\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:sSub><ns0:e><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>lim</ns0:t></ns0:r></ns0:e><ns0:sub><ns0:r><ns0:t>x</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>→</ns0:t></ns0:r><ns0:r><ns0:t>0</ns0:t></ns0:r></ns0:sub></ns0:sSub><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>sin</ns0:t></ns0:r><ns0:r><ns0:t>x</ns0:t></ns0:r></ns0:num><ns0:den><ns0:r><ns0:t>x</ns0:t></ns0:r></ns0:den></ns0:f><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:r><ns0:t>1</ns0:t></ns0:r></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><msub><mo>lim</mo><mrow><mi>x</mi><mo>→</mo><mn>0</mn></mrow></msub><mfrac><mrow><mo>sin</mo><mi>x</mi></mrow><mi>x</mi></mfrac><mo>=</mo><mn>1</mn></mrow></semantics></math>",
+  "omml_latex": "\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1",
+  "mathml_latex": "\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1"
+ },
+ {
+  "source": "\\frac{d}{dx} \\sin x = \\cos x",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:r><ns0:t>d</ns0:t></ns0:r></ns0:num><ns0:den><ns0:r><ns0:t>d</ns0:t></ns0:r><ns0:r><ns0:t>x</ns0:t></ns0:r></ns0:den></ns0:f><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>sin</ns0:t></ns0:r><ns0:r><ns0:t>x</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>cos</ns0:t></ns0:r><ns0:r><ns0:t>x</ns0:t></ns0:r></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>sin</mo><mi>x</mi><mo>=</mo><mo>cos</mo><mi>x</mi></mrow></semantics></math>",
+  "omml_latex": "\\frac{d}{d x} \\sin x = \\cos x",
+  "mathml_latex": "\\frac{d}{d x} \\sin x = \\cos x"
+ },
+ {
+  "source": "\\oint \\vec{B} \\cdot d\\vec{l} = \\mu_{0} I",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>∮</ns0:t></ns0:r><ns0:acc><ns0:accPr><ns0:chr ns0:val=\"⃗\" /></ns0:accPr><ns0:e><ns0:r><ns0:t>B</ns0:t></ns0:r></ns0:e></ns0:acc><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>⋅</ns0:t></ns0:r><ns0:r><ns0:t>d</ns0:t></ns0:r><ns0:acc><ns0:accPr><ns0:chr ns0:val=\"⃗\" /></ns0:accPr><ns0:e><ns0:r><ns0:t>l</ns0:t></ns0:r></ns0:e></ns0:acc><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:sSub><ns0:e><ns0:r><ns0:t>μ</ns0:t></ns0:r></ns0:e><ns0:sub><ns0:r><ns0:t>0</ns0:t></ns0:r></ns0:sub></ns0:sSub><ns0:r><ns0:t>I</ns0:t></ns0:r></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mo>∮</mo><mover><mi>B</mi><mo accent=\"true\">→</mo></mover><mo>⋅</mo><mi>d</mi><mover><mi>l</mi><mo accent=\"true\">→</mo></mover><mo>=</mo><msub><mi>μ</mi><mn>0</mn></msub><mi>I</mi></mrow></semantics></math>",
+  "omml_latex": "\\oint \\vec{B} \\cdot d \\vec{l} = \\mu_{0} I",
+  "mathml_latex": "\\oint \\vec{B} \\cdot d \\vec{l} = \\mu_{0} I"
+ },
+ {
+  "source": "\\nabla \\cdot \\vec{E} = \\frac{\\rho}{\\epsilon_{0}}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>∇</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>⋅</ns0:t></ns0:r><ns0:acc><ns0:accPr><ns0:chr ns0:val=\"⃗\" /></ns0:accPr><ns0:e><ns0:r><ns0:t>E</ns0:t></ns0:r></ns0:e></ns0:acc><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:r><ns0:t>ρ</ns0:t></ns0:r></ns0:num><ns0:den><ns0:sSub><ns0:e><ns0:r><ns0:t>ϵ</ns0:t></ns0:r></ns0:e><ns0:sub><ns0:r><ns0:t>0</ns0:t></ns0:r></ns0:sub></ns0:sSub></ns0:den></ns0:f></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>∇</mi><mo>⋅</mo><mover><mi>E</mi><mo accent=\"true\">→</mo></mover><mo>=</mo><mfrac><mi>ρ</mi><msub><mi>ϵ</mi><mn>0</mn></msub></mfrac></mrow></semantics></math>",
+  "omml_latex": "\\nabla \\cdot \\vec{E} = \\frac{\\rho}{\\epsilon_{0}}",
+  "mathml_latex": "\\nabla \\cdot \\vec{E} = \\frac{\\rho}{\\epsilon_{0}}"
+ },
+ {
+  "source": "\\lambda = \\frac{h}{p}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:r><ns0:t>λ</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:r><ns0:t>h</ns0:t></ns0:r></ns0:num><ns0:den><ns0:r><ns0:t>p</ns0:t></ns0:r></ns0:den></ns0:f></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>λ</mi><mo>=</mo><mfrac><mi>h</mi><mi>p</mi></mfrac></mrow></semantics></math>",
+  "omml_latex": "\\lambda = \\frac{h}{p}",
+  "mathml_latex": "\\lambda = \\frac{h}{p}"
+ },
+ {
+  "source": "T = 2\\pi \\sqrt{\\frac{l}{g}}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:r><ns0:t>T</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:r><ns0:t>2</ns0:t></ns0:r><ns0:r><ns0:t>π</ns0:t></ns0:r><ns0:rad><ns0:radPr><ns0:degHide ns0:val=\"on\" /></ns0:radPr><ns0:deg /><ns0:e><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:r><ns0:t>l</ns0:t></ns0:r></ns0:num><ns0:den><ns0:r><ns0:t>g</ns0:t></ns0:r></ns0:den></ns0:f></ns0:e></ns0:rad></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>T</mi><mo>=</mo><mn>2</mn><mi>π</mi><msqrt><mfrac><mi>l</mi><mi>g</mi></mfrac></msqrt></mrow></semantics></math>",
+  "omml_latex": "T = 2 \\pi \\sqrt{\\frac{l}{g}}",
+  "mathml_latex": "T = 2 \\pi \\sqrt{\\frac{l}{g}}"
+ },
+ {
+  "source": "\\Delta x \\Delta p \\ge \\frac{\\hbar}{2}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:r><ns0:t>Δ</ns0:t></ns0:r><ns0:r><ns0:t>x</ns0:t></ns0:r><ns0:r><ns0:t>Δ</ns0:t></ns0:r><ns0:r><ns0:t>p</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>≥</ns0:t></ns0:r><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>ℏ</ns0:t></ns0:r></ns0:num><ns0:den><ns0:r><ns0:t>2</ns0:t></ns0:r></ns0:den></ns0:f></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>Δ</mi><mi>x</mi><mi>Δ</mi><mi>p</mi><mo>≥</mo><mfrac><mi>ℏ</mi><mn>2</mn></mfrac></mrow></semantics></math>",
+  "omml_latex": "\\Delta x \\Delta p \\ge \\frac{\\hbar}{2}",
+  "mathml_latex": "\\Delta x \\Delta p \\ge \\frac{\\hbar}{2}"
+ },
+ {
+  "source": "\\left( \\frac{a}{b} \\right)^{2}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:sSup><ns0:e><ns0:d><ns0:dPr><ns0:begChr ns0:val=\"(\" /><ns0:endChr ns0:val=\")\" /><ns0:sepChr ns0:val=\"\" /><ns0:grow /></ns0:dPr><ns0:e><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:r><ns0:t>a</ns0:t></ns0:r></ns0:num><ns0:den><ns0:r><ns0:t>b</ns0:t></ns0:r></ns0:den></ns0:f></ns0:e></ns0:d></ns0:e><ns0:sup><ns0:r><ns0:t>2</ns0:t></ns0:r></ns0:sup></ns0:sSup></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><msup><mrow><mo stretchy=\"true\" form=\"prefix\">(</mo><mfrac><mi>a</mi><mi>b</mi></mfrac><mo stretchy=\"true\" form=\"postfix\">)</mo></mrow><mn>2</mn></msup></semantics></math>",
+  "omml_latex": "{\\left( \\frac{a}{b} \\right)}^{2}",
+  "mathml_latex": "{( \\frac{a}{b} )}^{2}"
+ },
+ {
+  "source": "\\left[ x + 1 \\right]",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:d><ns0:dPr><ns0:begChr ns0:val=\"[\" /><ns0:endChr ns0:val=\"]\" /><ns0:sepChr ns0:val=\"\" /><ns0:grow /></ns0:dPr><ns0:e><ns0:r><ns0:t>x</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>+</ns0:t></ns0:r><ns0:r><ns0:t>1</ns0:t></ns0:r></ns0:e></ns0:d></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mo stretchy=\"true\" form=\"prefix\">[</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo stretchy=\"true\" form=\"postfix\">]</mo></mrow></semantics></math>",
+  "omml_latex": "\\left[ x + 1 \\right]",
+  "mathml_latex": "[ x + 1 ]"
+ },
+ {
+  "source": "\\left\\{ a, b, c \\right\\}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:d><ns0:dPr><ns0:begChr ns0:val=\"{\" /><ns0:endChr ns0:val=\"}\" /><ns0:sepChr ns0:val=\"\" /><ns0:grow /></ns0:dPr><ns0:e><ns0:r><ns0:t>a</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>,</ns0:t></ns0:r><ns0:r><ns0:t>b</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>,</ns0:t></ns0:r><ns0:r><ns0:t>c</ns0:t></ns0:r></ns0:e></ns0:d></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mo stretchy=\"true\" form=\"prefix\">{</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo>,</mo><mi>c</mi><mo stretchy=\"true\" form=\"postfix\">}</mo></mrow></semantics></math>",
+  "omml_latex": "\\left\\{ a , b , c \\right\\}",
+  "mathml_latex": "\\{ a , b , c \\}"
+ },
+ {
+  "source": "\\left| x \\right| < 1",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:d><ns0:dPr><ns0:begChr ns0:val=\"|\" /><ns0:endChr ns0:val=\"|\" /><ns0:sepChr ns0:val=\"\" /><ns0:grow /></ns0:dPr><ns0:e><ns0:r><ns0:t>x</ns0:t></ns0:r></ns0:e></ns0:d><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>&lt;</ns0:t></ns0:r><ns0:r><ns0:t>1</ns0:t></ns0:r></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mrow><mo stretchy=\"true\" form=\"prefix\">|</mo><mi>x</mi><mo stretchy=\"true\" form=\"postfix\">|</mo></mrow><mo>&lt;</mo><mn>1</mn></mrow></semantics></math>",
+  "omml_latex": "\\left| x \\right| < 1",
+  "mathml_latex": "| x | < 1"
+ },
+ {
+  "source": "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:d><ns0:dPr><ns0:begChr ns0:val=\"(\" /><ns0:endChr ns0:val=\")\" /><ns0:sepChr ns0:val=\"\" /><ns0:grow /></ns0:dPr><ns0:e><ns0:m><ns0:mPr><ns0:baseJc ns0:val=\"center\" /><ns0:plcHide ns0:val=\"on\" /><ns0:mcs><ns0:mc><ns0:mcPr><ns0:mcJc ns0:val=\"center\" /><ns0:count ns0:val=\"1\" /></ns0:mcPr></ns0:mc><ns0:mc><ns0:mcPr><ns0:mcJc ns0:val=\"center\" /><ns0:count ns0:val=\"1\" /></ns0:mcPr></ns0:mc></ns0:mcs></ns0:mPr><ns0:mr><ns0:e><ns0:r><ns0:t>a</ns0:t></ns0:r></ns0:e><ns0:e><ns0:r><ns0:t>b</ns0:t></ns0:r></ns0:e></ns0:mr><ns0:mr><ns0:e><ns0:r><ns0:t>c</ns0:t></ns0:r></ns0:e><ns0:e><ns0:r><ns0:t>d</ns0:t></ns0:r></ns0:e></ns0:mr></ns0:m></ns0:e></ns0:d></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mo stretchy=\"true\" form=\"prefix\">(</mo><mtable><mtr><mtd columnalign=\"center\" style=\"text-align: center\"><mi>a</mi></mtd><mtd columnalign=\"center\" style=\"text-align: center\"><mi>b</mi></mtd></mtr><mtr><mtd columnalign=\"center\" style=\"text-align: center\"><mi>c</mi></mtd><mtd columnalign=\"center\" style=\"text-align: center\"><mi>d</mi></mtd></mtr></mtable><mo stretchy=\"true\" form=\"postfix\">)</mo></mrow></semantics></math>",
+  "omml_latex": "\\left( \\begin{matrix} a & b \\\\ c & d \\end{matrix} \\right)",
+  "mathml_latex": "( \\begin{matrix} a & b \\\\ c & d \\end{matrix} )"
+ },
+ {
+  "source": "\\hat{n} \\cdot \\hat{m}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:acc><ns0:accPr><ns0:chr ns0:val=\"̂\" /></ns0:accPr><ns0:e><ns0:r><ns0:t>n</ns0:t></ns0:r></ns0:e></ns0:acc><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>⋅</ns0:t></ns0:r><ns0:acc><ns0:accPr><ns0:chr ns0:val=\"̂\" /></ns0:accPr><ns0:e><ns0:r><ns0:t>m</ns0:t></ns0:r></ns0:e></ns0:acc></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mover><mi>n</mi><mo accent=\"true\">̂</mo></mover><mo>⋅</mo><mover><mi>m</mi><mo accent=\"true\">̂</mo></mover></mrow></semantics></math>",
+  "omml_latex": "\\hat{n} \\cdot \\hat{m}",
+  "mathml_latex": "\\hat{n} \\cdot \\hat{m}"
+ },
+ {
+  "source": "\\overline{AB} \\parallel \\overline{CD}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:bar><ns0:barPr><ns0:pos ns0:val=\"top\" /></ns0:barPr><ns0:e><ns0:r><ns0:t>A</ns0:t></ns0:r><ns0:r><ns0:t>B</ns0:t></ns0:r></ns0:e></ns0:bar><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>∥</ns0:t></ns0:r><ns0:bar><ns0:barPr><ns0:pos ns0:val=\"top\" /></ns0:barPr><ns0:e><ns0:r><ns0:t>C</ns0:t></ns0:r><ns0:r><ns0:t>D</ns0:t></ns0:r></ns0:e></ns0:bar></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mover><mrow><mi>A</mi><mi>B</mi></mrow><mo accent=\"true\">¯</mo></mover><mo>∥</mo><mover><mrow><mi>C</mi><mi>D</mi></mrow><mo accent=\"true\">¯</mo></mover></mrow></semantics></math>",
+  "omml_latex": "\\overline{A B} \\parallel \\overline{C D}",
+  "mathml_latex": "\\overline{A B} \\parallel \\overline{C D}"
+ },
+ {
+  "source": "\\bar{x} = \\frac{1}{n} \\sum_{i=1}^{n} x_{i}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:acc><ns0:accPr><ns0:chr ns0:val=\"‾\" /></ns0:accPr><ns0:e><ns0:r><ns0:t>x</ns0:t></ns0:r></ns0:e></ns0:acc><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:r><ns0:t>1</ns0:t></ns0:r></ns0:num><ns0:den><ns0:r><ns0:t>n</ns0:t></ns0:r></ns0:den></ns0:f><ns0:nary><ns0:naryPr><ns0:chr ns0:val=\"∑\" /><ns0:limLoc ns0:val=\"undOvr\" /><ns0:subHide ns0:val=\"off\" /><ns0:supHide ns0:val=\"off\" /></ns0:naryPr><ns0:sub><ns0:r><ns0:t>i</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:r><ns0:t>1</ns0:t></ns0:r></ns0:sub><ns0:sup><ns0:r><ns0:t>n</ns0:t></ns0:r></ns0:sup><ns0:e><ns0:sSub><ns0:e><ns0:r><ns0:t>x</ns0:t></ns0:r></ns0:e><ns0:sub><ns0:r><ns0:t>i</ns0:t></ns0:r></ns0:sub></ns0:sSub></ns0:e></ns0:nary></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mover><mi>x</mi><mo accent=\"true\">‾</mo></mover><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><msubsup><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></msubsup><msub><mi>x</mi><mi>i</mi></msub></mrow></semantics></math>",
+  "omml_latex": "\\bar{x} = \\frac{1}{n} \\sum_{i = 1}^{n} x_{i}",
+  "mathml_latex": "\\bar{x} = \\frac{1}{n} \\sum_{i = 1}^{n} x_{i}"
+ },
+ {
+  "source": "\\binom{n}{k} = \\frac{n!}{k!(n-k)!}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:d><ns0:dPr><ns0:begChr ns0:val=\"(\" /><ns0:endChr ns0:val=\")\" /><ns0:sepChr ns0:val=\"\" /><ns0:grow /></ns0:dPr><ns0:e><ns0:f><ns0:fPr><ns0:type ns0:val=\"noBar\" /></ns0:fPr><ns0:num><ns0:r><ns0:t>n</ns0:t></ns0:r></ns0:num><ns0:den><ns0:r><ns0:t>k</ns0:t></ns0:r></ns0:den></ns0:f></ns0:e></ns0:d><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:r><ns0:t>n</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>!</ns0:t></ns0:r></ns0:num><ns0:den><ns0:r><ns0:t>k</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>!</ns0:t></ns0:r><ns0:d><ns0:dPr><ns0:begChr ns0:val=\"(\" /><ns0:endChr ns0:val=\")\" /><ns0:sepChr ns0:val=\"\" /><ns0:grow /></ns0:dPr><ns0:e><ns0:r><ns0:t>n</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>−</ns0:t></ns0:r><ns0:r><ns0:t>k</ns0:t></ns0:r></ns0:e></ns0:d><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>!</ns0:t></ns0:r></ns0:den></ns0:f></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mrow><mo stretchy=\"true\" form=\"prefix\">(</mo><mfrac linethickness=\"0\"><mi>n</mi><mi>k</mi></mfrac><mo stretchy=\"true\" form=\"postfix\">)</mo></mrow><mo>=</mo><mfrac><mrow><mi>n</mi><mi>!</mi></mrow><mrow><mi>k</mi><mi>!</mi><mrow><mo stretchy=\"true\" form=\"prefix\">(</mo><mi>n</mi><mo>−</mo><mi>k</mi><mo stretchy=\"true\" form=\"postfix\">)</mo></mrow><mi>!</mi></mrow></mfrac></mrow></semantics></math>",
+  "omml_latex": "\\binom{n}{k} = \\frac{n !}{k ! \\left( n - k \\right) !}",
+  "mathml_latex": "\\binom{n}{k} = \\frac{n !}{k ! ( n - k ) !}"
+ },
+ {
+  "source": "\\prod_{k=1}^{n} k = n!",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:nary><ns0:naryPr><ns0:chr ns0:val=\"∏\" /><ns0:limLoc ns0:val=\"undOvr\" /><ns0:subHide ns0:val=\"off\" /><ns0:supHide ns0:val=\"off\" /></ns0:naryPr><ns0:sub><ns0:r><ns0:t>k</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:r><ns0:t>1</ns0:t></ns0:r></ns0:sub><ns0:sup><ns0:r><ns0:t>n</ns0:t></ns0:r></ns0:sup><ns0:e><ns0:r><ns0:t>k</ns0:t></ns0:r></ns0:e></ns0:nary><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:r><ns0:t>n</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>!</ns0:t></ns0:r></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><msubsup><mo>∏</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></msubsup><mi>k</mi><mo>=</mo><mi>n</mi><mi>!</mi></mrow></semantics></math>",
+  "omml_latex": "\\prod_{k = 1}^{n} k = n !",
+  "mathml_latex": "\\prod_{k = 1}^{n} k = n !"
+ },
+ {
+  "source": "\\log_{2} 8 = 3",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:sSub><ns0:e><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>log</ns0:t></ns0:r></ns0:e><ns0:sub><ns0:r><ns0:t>2</ns0:t></ns0:r></ns0:sub></ns0:sSub><ns0:r><ns0:t>8</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:r><ns0:t>3</ns0:t></ns0:r></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><msub><mo>log</mo><mn>2</mn></msub><mn>8</mn><mo>=</mo><mn>3</mn></mrow></semantics></math>",
+  "omml_latex": "\\log_{2} 8 = 3",
+  "mathml_latex": "\\log_{2} 8 = 3"
+ },
+ {
+  "source": "\\ln x = \\int_{1}^{x} \\frac{dt}{t}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>ln</ns0:t></ns0:r><ns0:r><ns0:t>x</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:nary><ns0:naryPr><ns0:chr ns0:val=\"∫\" /><ns0:limLoc ns0:val=\"subSup\" /><ns0:subHide ns0:val=\"off\" /><ns0:supHide ns0:val=\"off\" /></ns0:naryPr><ns0:sub><ns0:r><ns0:t>1</ns0:t></ns0:r></ns0:sub><ns0:sup><ns0:r><ns0:t>x</ns0:t></ns0:r></ns0:sup><ns0:e><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:r><ns0:t>d</ns0:t></ns0:r><ns0:r><ns0:t>t</ns0:t></ns0:r></ns0:num><ns0:den><ns0:r><ns0:t>t</ns0:t></ns0:r></ns0:den></ns0:f></ns0:e></ns0:nary></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mo>ln</mo><mi>x</mi><mo>=</mo><msubsup><mo>∫</mo><mn>1</mn><mi>x</mi></msubsup><mfrac><mrow><mi>d</mi><mi>t</mi></mrow><mi>t</mi></mfrac></mrow></semantics></math>",
+  "omml_latex": "\\ln x = \\int_{1}^{x} \\frac{d t}{t}",
+  "mathml_latex": "\\ln x = \\int_{1}^{x} \\frac{d t}{t}"
+ },
+ {
+  "source": "{}^{14}_{6}C \\to {}^{14}_{7}N + e^{-} + \\bar{\\nu}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:sSubSup><ns0:e><ns0:r><ns0:t>​</ns0:t></ns0:r></ns0:e><ns0:sub><ns0:r><ns0:t>6</ns0:t></ns0:r></ns0:sub><ns0:sup><ns0:r><ns0:t>14</ns0:t></ns0:r></ns0:sup></ns0:sSubSup><ns0:r><ns0:t>C</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>→</ns0:t></ns0:r><ns0:sSubSup><ns0:e><ns0:r><ns0:t>​</ns0:t></ns0:r></ns0:e><ns0:sub><ns0:r><ns0:t>7</ns0:t></ns0:r></ns0:sub><ns0:sup><ns0:r><ns0:t>14</ns0:t></ns0:r></ns0:sup></ns0:sSubSup><ns0:r><ns0:t>N</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>+</ns0:t></ns0:r><ns0:sSup><ns0:e><ns0:r><ns0:t>e</ns0:t></ns0:r></ns0:e><ns0:sup><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>−</ns0:t></ns0:r></ns0:sup></ns0:sSup><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>+</ns0:t></ns0:r><ns0:acc><ns0:accPr><ns0:chr ns0:val=\"‾\" /></ns0:accPr><ns0:e><ns0:r><ns0:t>ν</ns0:t></ns0:r></ns0:e></ns0:acc></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><msubsup><mrow></mrow><mn>6</mn><mn>14</mn></msubsup><mi>C</mi><mo>→</mo><msubsup><mrow></mrow><mn>7</mn><mn>14</mn></msubsup><mi>N</mi><mo>+</mo><msup><mi>e</mi><mo>−</mo></msup><mo>+</mo><mover><mi>ν</mi><mo accent=\"true\">‾</mo></mover></mrow></semantics></math>",
+  "omml_latex": "{}_{6}^{14} C \\to {}_{7}^{14} N + e^{-} + \\bar{\\nu}",
+  "mathml_latex": "{}_{6}^{14} C \\to {}_{7}^{14} N + e^{-} + \\bar{\\nu}"
+ },
+ {
+  "source": "\\theta = 30^{\\circ}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:r><ns0:t>θ</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:sSup><ns0:e><ns0:r><ns0:t>30</ns0:t></ns0:r></ns0:e><ns0:sup><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>∘</ns0:t></ns0:r></ns0:sup></ns0:sSup></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>θ</mi><mo>=</mo><msup><mn>30</mn><mo>∘</mo></msup></mrow></semantics></math>",
+  "omml_latex": "\\theta = 30^{\\circ}",
+  "mathml_latex": "\\theta = 30^{\\circ}"
+ },
+ {
+  "source": "\\alpha + \\beta = \\gamma",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:r><ns0:t>α</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>+</ns0:t></ns0:r><ns0:r><ns0:t>β</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:r><ns0:t>γ</ns0:t></ns0:r></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>α</mi><mo>+</mo><mi>β</mi><mo>=</mo><mi>γ</mi></mrow></semantics></math>",
+  "omml_latex": "\\alpha + \\beta = \\gamma",
+  "mathml_latex": "\\alpha + \\beta = \\gamma"
+ },
+ {
+  "source": "\\Omega = \\frac{V}{I}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:r><ns0:t>Ω</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:r><ns0:t>V</ns0:t></ns0:r></ns0:num><ns0:den><ns0:r><ns0:t>I</ns0:t></ns0:r></ns0:den></ns0:f></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>Ω</mi><mo>=</mo><mfrac><mi>V</mi><mi>I</mi></mfrac></mrow></semantics></math>",
+  "omml_latex": "\\Omega = \\frac{V}{I}",
+  "mathml_latex": "\\Omega = \\frac{V}{I}"
+ },
+ {
+  "source": "\\frac{\\partial^{2} \\psi}{\\partial x^{2}} = \\frac{1}{c^{2}} \\frac{\\partial^{2} \\psi}{\\partial t^{2}}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:sSup><ns0:e><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>∂</ns0:t></ns0:r></ns0:e><ns0:sup><ns0:r><ns0:t>2</ns0:t></ns0:r></ns0:sup></ns0:sSup><ns0:r><ns0:t>ψ</ns0:t></ns0:r></ns0:num><ns0:den><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>∂</ns0:t></ns0:r><ns0:sSup><ns0:e><ns0:r><ns0:t>x</ns0:t></ns0:r></ns0:e><ns0:sup><ns0:r><ns0:t>2</ns0:t></ns0:r></ns0:sup></ns0:sSup></ns0:den></ns0:f><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:r><ns0:t>1</ns0:t></ns0:r></ns0:num><ns0:den><ns0:sSup><ns0:e><ns0:r><ns0:t>c</ns0:t></ns0:r></ns0:e><ns0:sup><ns0:r><ns0:t>2</ns0:t></ns0:r></ns0:sup></ns0:sSup></ns0:den></ns0:f><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:sSup><ns0:e><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>∂</ns0:t></ns0:r></ns0:e><ns0:sup><ns0:r><ns0:t>2</ns0:t></ns0:r></ns0:sup></ns0:sSup><ns0:r><ns0:t>ψ</ns0:t></ns0:r></ns0:num><ns0:den><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>∂</ns0:t></ns0:r><ns0:sSup><ns0:e><ns0:r><ns0:t>t</ns0:t></ns0:r></ns0:e><ns0:sup><ns0:r><ns0:t>2</ns0:t></ns0:r></ns0:sup></ns0:sSup></ns0:den></ns0:f></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mfrac><mrow><msup><mi>∂</mi><mn>2</mn></msup><mi>ψ</mi></mrow><mrow><mi>∂</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mo>=</mo><mfrac><mn>1</mn><msup><mi>c</mi><mn>2</mn></msup></mfrac><mfrac><mrow><msup><mi>∂</mi><mn>2</mn></msup><mi>ψ</mi></mrow><mrow><mi>∂</mi><msup><mi>t</mi><mn>2</mn></msup></mrow></mfrac></mrow></semantics></math>",
+  "omml_latex": "\\frac{\\partial^{2} \\psi}{\\partial x^{2}} = \\frac{1}{c^{2}} \\frac{\\partial^{2} \\psi}{\\partial t^{2}}",
+  "mathml_latex": "\\frac{\\partial^{2} \\psi}{\\partial x^{2}} = \\frac{1}{c^{2}} \\frac{\\partial^{2} \\psi}{\\partial t^{2}}"
+ },
+ {
+  "source": "\\dot{x} = v",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:acc><ns0:accPr><ns0:chr ns0:val=\"̇\" /></ns0:accPr><ns0:e><ns0:r><ns0:t>x</ns0:t></ns0:r></ns0:e></ns0:acc><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:r><ns0:t>v</ns0:t></ns0:r></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mover><mi>x</mi><mo accent=\"true\">̇</mo></mover><mo>=</mo><mi>v</mi></mrow></semantics></math>",
+  "omml_latex": "\\dot{x} = v",
+  "mathml_latex": "\\dot{x} = v"
+ },
+ {
+  "source": "\\ddot{x} = a",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:acc><ns0:accPr><ns0:chr ns0:val=\"̈\" /></ns0:accPr><ns0:e><ns0:r><ns0:t>x</ns0:t></ns0:r></ns0:e></ns0:acc><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:r><ns0:t>a</ns0:t></ns0:r></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mover><mi>x</mi><mo accent=\"true\">̈</mo></mover><mo>=</mo><mi>a</mi></mrow></semantics></math>",
+  "omml_latex": "\\ddot{x} = a",
+  "mathml_latex": "\\ddot{x} = a"
+ },
+ {
+  "source": "x^{2} + y^{2} = r^{2}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:sSup><ns0:e><ns0:r><ns0:t>x</ns0:t></ns0:r></ns0:e><ns0:sup><ns0:r><ns0:t>2</ns0:t></ns0:r></ns0:sup></ns0:sSup><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>+</ns0:t></ns0:r><ns0:sSup><ns0:e><ns0:r><ns0:t>y</ns0:t></ns0:r></ns0:e><ns0:sup><ns0:r><ns0:t>2</ns0:t></ns0:r></ns0:sup></ns0:sSup><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:sSup><ns0:e><ns0:r><ns0:t>r</ns0:t></ns0:r></ns0:e><ns0:sup><ns0:r><ns0:t>2</ns0:t></ns0:r></ns0:sup></ns0:sSup></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup><mo>=</mo><msup><mi>r</mi><mn>2</mn></msup></mrow></semantics></math>",
+  "omml_latex": "x^{2} + y^{2} = r^{2}",
+  "mathml_latex": "x^{2} + y^{2} = r^{2}"
+ },
+ {
+  "source": "a \\neq b \\approx c \\equiv d",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:r><ns0:t>a</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>≠</ns0:t></ns0:r><ns0:r><ns0:t>b</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>≈</ns0:t></ns0:r><ns0:r><ns0:t>c</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>≡</ns0:t></ns0:r><ns0:r><ns0:t>d</ns0:t></ns0:r></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>a</mi><mo>≠</mo><mi>b</mi><mo>≈</mo><mi>c</mi><mo>≡</mo><mi>d</mi></mrow></semantics></math>",
+  "omml_latex": "a \\ne b \\approx c \\equiv d",
+  "mathml_latex": "a \\ne b \\approx c \\equiv d"
+ },
+ {
+  "source": "\\cos^{2} \\theta + \\sin^{2} \\theta = 1",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:sSup><ns0:e><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>cos</ns0:t></ns0:r></ns0:e><ns0:sup><ns0:r><ns0:t>2</ns0:t></ns0:r></ns0:sup></ns0:sSup><ns0:r><ns0:t>θ</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>+</ns0:t></ns0:r><ns0:sSup><ns0:e><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>sin</ns0:t></ns0:r></ns0:e><ns0:sup><ns0:r><ns0:t>2</ns0:t></ns0:r></ns0:sup></ns0:sSup><ns0:r><ns0:t>θ</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:r><ns0:t>1</ns0:t></ns0:r></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><msup><mo>cos</mo><mn>2</mn></msup><mi>θ</mi><mo>+</mo><msup><mo>sin</mo><mn>2</mn></msup><mi>θ</mi><mo>=</mo><mn>1</mn></mrow></semantics></math>",
+  "omml_latex": "\\cos^{2} \\theta + \\sin^{2} \\theta = 1",
+  "mathml_latex": "\\cos^{2} \\theta + \\sin^{2} \\theta = 1"
+ },
+ {
+  "source": "\\text{speed} = \\frac{\\text{distance}}{\\text{time}}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:r><ns0:rPr><ns0:nor /><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>speed</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:r><ns0:rPr><ns0:nor /><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>distance</ns0:t></ns0:r></ns0:num><ns0:den><ns0:r><ns0:rPr><ns0:nor /><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>time</ns0:t></ns0:r></ns0:den></ns0:f></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mtext mathvariant=\"normal\">speed</mtext><mo>=</mo><mfrac><mtext mathvariant=\"normal\">distance</mtext><mtext mathvariant=\"normal\">time</mtext></mfrac></mrow></semantics></math>",
+  "omml_latex": "\\mathrm{speed} = \\frac{\\mathrm{distance}}{\\mathrm{time}}",
+  "mathml_latex": "\\text{speed} = \\frac{\\text{distance}}{\\text{time}}"
+ },
+ {
+  "source": "\\mathrm{H_2O}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:sSub><ns0:e><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>H</ns0:t></ns0:r></ns0:e><ns0:sub><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>2</ns0:t></ns0:r></ns0:sub></ns0:sSub><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>O</ns0:t></ns0:r></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><msub><mi mathvariant=\"normal\">H</mi><mn mathvariant=\"normal\">2</mn></msub><mi mathvariant=\"normal\">O</mi></mrow></semantics></math>",
+  "omml_latex": "H_{2} O",
+  "mathml_latex": "H_{2} O"
+ },
+ {
+  "source": "\\int_{a}^{b} f(x) \\, dx",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:nary><ns0:naryPr><ns0:chr ns0:val=\"∫\" /><ns0:limLoc ns0:val=\"subSup\" /><ns0:subHide ns0:val=\"off\" /><ns0:supHide ns0:val=\"off\" /></ns0:naryPr><ns0:sub><ns0:r><ns0:t>a</ns0:t></ns0:r></ns0:sub><ns0:sup><ns0:r><ns0:t>b</ns0:t></ns0:r></ns0:sup><ns0:e><ns0:r><ns0:t>f</ns0:t></ns0:r></ns0:e></ns0:nary><ns0:d><ns0:dPr><ns0:begChr ns0:val=\"(\" /><ns0:endChr ns0:val=\")\" /><ns0:sepChr ns0:val=\"\" /><ns0:grow /></ns0:dPr><ns0:e><ns0:r><ns0:t>x</ns0:t></ns0:r></ns0:e></ns0:d><ns0:r><ns0:t> </ns0:t></ns0:r><ns0:r><ns0:t>d</ns0:t></ns0:r><ns0:r><ns0:t>x</ns0:t></ns0:r></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><msubsup><mo>∫</mo><mi>a</mi><mi>b</mi></msubsup><mi>f</mi><mrow><mo stretchy=\"true\" form=\"prefix\">(</mo><mi>x</mi><mo stretchy=\"true\" form=\"postfix\">)</mo></mrow><mspace width=\"0.167em\"></mspace><mi>d</mi><mi>x</mi></mrow></semantics></math>",
+  "omml_latex": "\\int_{a}^{b} f \\left( x \\right) \\, d x",
+  "mathml_latex": "\\int_{a}^{b} f ( x ) \\ d x"
+ },
+ {
+  "source": "P = \\frac{F}{A}",
+  "omml": "<ns0:oMath xmlns:ns0=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><ns0:r><ns0:t>P</ns0:t></ns0:r><ns0:r><ns0:rPr><ns0:sty ns0:val=\"p\" /></ns0:rPr><ns0:t>=</ns0:t></ns0:r><ns0:f><ns0:fPr><ns0:type ns0:val=\"bar\" /></ns0:fPr><ns0:num><ns0:r><ns0:t>F</ns0:t></ns0:r></ns0:num><ns0:den><ns0:r><ns0:t>A</ns0:t></ns0:r></ns0:den></ns0:f></ns0:oMath>",
+  "mathml": "<math display=\"inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>P</mi><mo>=</mo><mfrac><mi>F</mi><mi>A</mi></mfrac></mrow></semantics></math>",
+  "omml_latex": "P = \\frac{F}{A}",
+  "mathml_latex": "P = \\frac{F}{A}"
+ }
+]

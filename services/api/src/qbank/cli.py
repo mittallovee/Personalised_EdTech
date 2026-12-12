@@ -36,8 +36,10 @@ from qbank.modules.ai.public import (
     smoke,
     smoke_batch,
 )
+from qbank.modules.identity import second_factor
 from qbank.modules.identity.service import create_platform_admin
-from qbank.modules.ingestion.golden import live_reader, measure
+from qbank.modules.ingestion.golden import live_reader, measure, sign_off_table
+from qbank.modules.ingestion.golden_score import Report
 from qbank.modules.ingestion.models import GoldenCase, GoldenSet
 from qbank.modules.questions.public import reindex_bank
 
@@ -81,6 +83,27 @@ def _create_platform_admin(args: argparse.Namespace) -> int:
     finally:
         database.dispose()
     print(f"Platform admin created: {email} (user id {user_id})")
+    return 0
+
+
+def _reset_platform_2fa(args: argparse.Namespace) -> int:
+    """Remove a platform admin's second factor when the phone and the recovery codes are lost."""
+    owner_url = os.environ.get("MIGRATION_DATABASE_URL")
+    if not owner_url:
+        print("Set MIGRATION_DATABASE_URL (table-owner connection).", file=sys.stderr)
+        return 2
+    database = Database(owner_url)
+    try:
+        done = second_factor.reset(database, args.email)
+    finally:
+        database.dispose()
+    if not done:
+        print(f"No platform admin with the email {args.email}.", file=sys.stderr)
+        return 1
+    print(
+        f"Second factor removed for {args.email}; their sessions are ended."
+        " They must set it up again at their next sign-in."
+    )
     return 0
 
 
@@ -164,6 +187,20 @@ def _rotate_ai_keys(args: argparse.Namespace) -> int:
                 continue
             if resealed or current:
                 print(f"Coaching {organization_id}: {resealed} resealed, {current} already current")
+        # The platform admins' second-factor secrets are sealed with the same master key.
+        try:
+            with database.transaction(TenantContext(is_platform=True)) as session:
+                resealed, current = second_factor.reseal_all(session, keyring)
+        except KeyUnreadable:
+            failed += 1
+            print(
+                "Platform admins' second factors: a secret could not be opened with the keys"
+                " given; nothing was changed for them.",
+                file=sys.stderr,
+            )
+        else:
+            if resealed or current:
+                print(f"Platform admins' second factors: {resealed} resealed, {current} current")
     finally:
         database.dispose()
     return 1 if failed else 0
@@ -222,12 +259,17 @@ def _ai_smoke(args: argparse.Namespace) -> int:
 
 
 def _ingest_measure(args: argparse.Namespace) -> int:
-    """Score a model's reading of the pages in a golden set against the key (M6 6j, K-14). Run it
-    before and after a change to the prompt or the model; it calls the real provider with the
-    coaching's stored key and prints what it found, never the key."""
+    """Score a model's reading of the pages in golden sets against the key (M6 6j, K-14; M9 9j).
+    Run it before and after a change to the prompt or the model; it calls the real provider with
+    the coaching's stored key and prints what it found, never the key. The report is given **per
+    kind** of paper (printed, scanned, photo, handwritten), with the calls, tokens and cost per
+    page of reading, so no number claims more than it measured."""
+    from decimal import Decimal, InvalidOperation
+
     from sqlalchemy import select
 
     from qbank.core.config import get_settings
+    from qbank.modules.ingestion.golden import Prices
 
     owner_url = os.environ.get("MIGRATION_DATABASE_URL")
     if not owner_url:
@@ -241,20 +283,31 @@ def _ingest_measure(args: argparse.Namespace) -> int:
             os.environ.get("AI_KEYS_MASTER_KEY_ID", "k1"),
             os.environ.get("AI_KEYS_PREVIOUS"),
         )
-    except ValueError as problem:
+        prices = None
+        if (args.price_in is None) != (args.price_out is None):
+            raise ValueError("give both --price-in and --price-out, or neither")
+        if args.price_in is not None:
+            prices = Prices(Decimal(args.price_in), Decimal(args.price_out))
+    except (ValueError, InvalidOperation) as problem:
         print(f"Cannot use those values: {problem}", file=sys.stderr)
         return 2
+    if not args.set and not args.all:
+        print("Name a set with --set (repeat it for several), or use --all.", file=sys.stderr)
+        return 2
     database = Database(owner_url)
+    reports: dict[str, list[tuple[str, Report]]] = {}
     try:
         with database.transaction(TenantContext(organization_id=organization_id)) as session:
-            golden = session.scalar(select(GoldenSet).where(GoldenSet.name == args.set))
-            if golden is None:
-                print(f"This coaching has no golden set called {args.set!r}.", file=sys.stderr)
-                return 1
-            cases = list(session.scalars(select(GoldenCase).where(GoldenCase.set_id == golden.id)))
-            if not cases:
-                print("That set has no questions yet.", file=sys.stderr)
-                return 1
+            sets = list(session.scalars(select(GoldenSet).order_by(GoldenSet.kind, GoldenSet.name)))
+            if not args.all:
+                missing = set(args.set) - {row.name for row in sets}
+                if missing:
+                    print(
+                        f"This coaching has no golden set called {sorted(missing)[0]!r}.",
+                        file=sys.stderr,
+                    )
+                    return 1
+                sets = [row for row in sets if row.name in args.set]
             try:
                 key = open_key(session, keyring, organization_id, provider)
             except KeyUnreadable:
@@ -267,18 +320,28 @@ def _ingest_measure(args: argparse.Namespace) -> int:
                 print(f"This coaching has no {provider.value} key stored.", file=sys.stderr)
                 return 1
             reader = live_reader(
-                session,
-                get_settings().storage(),
-                provider_for(provider),
-                key,
-                args.model,
+                session, get_settings().storage(), provider_for(provider), key, args.model
             )
-            report = measure(cases, reader)
+            for row in sets:
+                cases = list(session.scalars(select(GoldenCase).where(GoldenCase.set_id == row.id)))
+                if cases:
+                    reports.setdefault(row.kind, []).append(
+                        (row.name, measure(cases, reader, prices=prices))
+                    )
     finally:
         database.dispose()
-    print(f"Golden set {args.set!r}, model {args.model} ({provider.value}):")
-    for line in report.lines():
-        print(f"  {line}")
+    if not reports:
+        print("Those sets have no questions yet.", file=sys.stderr)
+        return 1
+    print(f"Model {args.model} ({provider.value}):")
+    for kind, named in reports.items():
+        print(f"\nKind {kind}:")
+        for name, report in named:
+            print(f"  Set {name!r}:")
+            for line in report.lines():
+                print(f"    {line}")
+    print("\nFor the sign-off page:\n")
+    print(sign_off_table(args.model, reports))
     return 0
 
 
@@ -349,6 +412,13 @@ def main(argv: list[str] | None = None) -> int:
     admin.add_argument("--name", help="Display name (asked if omitted)")
     admin.set_defaults(handler=_create_platform_admin)
 
+    reset_2fa = commands.add_parser(
+        "reset-platform-2fa",
+        help="Remove a platform admin's second factor (lost phone and recovery codes)",
+    )
+    reset_2fa.add_argument("--email", required=True, help="The platform admin's email address")
+    reset_2fa.set_defaults(handler=_reset_platform_2fa)
+
     reindex = commands.add_parser(
         "reindex-bank", help="Rebuild the bank index (the question list) from the questions"
     )
@@ -388,7 +458,12 @@ def main(argv: list[str] | None = None) -> int:
         help="Score a model's reading of a golden set (calls the real provider; not run in CI)",
     )
     measure_cmd.add_argument("--organization", required=True, help="The coaching's id")
-    measure_cmd.add_argument("--set", required=True, help="The golden set's name")
+    measure_cmd.add_argument(
+        "--set", action="append", help="A golden set's name (repeat for several)"
+    )
+    measure_cmd.add_argument("--all", action="store_true", help="Every golden set of the coaching")
+    measure_cmd.add_argument("--price-in", help="USD per million input tokens (if not reported)")
+    measure_cmd.add_argument("--price-out", help="USD per million output tokens (if not reported)")
     measure_cmd.add_argument(
         "--provider", required=True, help="anthropic, openai, google or openrouter"
     )

@@ -32,6 +32,13 @@ def lock_import_previews(session: Session, organization_id: UUID) -> None:
     session.execute(_EXCLUSIVE, {"name": f"import-previews:{organization_id}"})
 
 
+def lock_concept_links(session: Session, organization_id: UUID) -> None:
+    """One writer of prerequisite links at a time per coaching (ADR-0030). The database trigger
+    takes the same lock by the same name, so this is re-entered there, never waited for twice.
+    Taken after the shared syllabus lock and before any row lock."""
+    session.execute(_EXCLUSIVE, {"name": f"concept-links:{organization_id}"})
+
+
 def lock_syllabus_for_change(session: Session, principal: Principal) -> None:
     organization_id = principal.tenant_context.organization_id
     if organization_id is not None:  # a caller with no coaching has been refused already

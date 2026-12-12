@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { BulkBar } from "@/components/bulk-bar";
 import { StateBadge } from "@/components/workflow-bar";
 import { api, errorMessage } from "@/lib/api";
 import {
@@ -12,10 +13,12 @@ import {
   MAX_WORDS,
   NO_FILTERS,
   bankQuery,
+  conceptFromSearch,
   countLine,
   isFiltered,
   type BankFilters,
 } from "@/lib/bank";
+import { MAX_SELECTED } from "@/lib/bulk";
 import { FORMATS, formatLabel } from "@/lib/question-content";
 import { useAll } from "@/lib/use-all";
 import { NETWORK } from "@/lib/use-catalogue";
@@ -109,7 +112,13 @@ function CodeBox() {
  * may see, how many match and how a search is ranked all come from the API.
  */
 export function BankList({ myId }: { myId: string }) {
-  const [filters, setFilters] = useState<BankFilters>(NO_FILTERS);
+  // A link from a concept ("Find its questions") arrives as ?concept=<id>. The bank only renders
+  // once the person is known, in the browser, so the address is there to read.
+  const [filters, setFilters] = useState<BankFilters>(() => ({
+    ...NO_FILTERS,
+    concept: typeof window === "undefined" ? "" : conceptFromSearch(window.location.search),
+  }));
+  const [conceptName, setConceptName] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
   const [items, setItems] = useState<Item[]>([]);
   const [total, setTotal] = useState<number | null>(null);
@@ -117,6 +126,7 @@ export function BankList({ myId }: { myId: string }) {
   const [next, setNext] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [denied, setDenied] = useState(false);
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   // Each load takes a ticket; a late answer to an older one (other filters, older words, a "Show
   // more" for the list that was there before) is dropped, so it never replaces the newer list.
   const ticket = useRef(0);
@@ -142,6 +152,23 @@ export function BankList({ myId }: { myId: string }) {
     filters.chapter ? `topics:${filters.chapter}` : null,
     useMemo(() => nodes("TOPIC", filters.chapter || null), [filters.chapter]),
   );
+
+  // The name of the concept being filtered by, to show beside the filters.
+  useEffect(() => {
+    if (!filters.concept) return;
+    let cancelled = false;
+    api()
+      .GET("/api/v1/taxonomy/concepts/{concept_id}", {
+        params: { path: { concept_id: filters.concept } },
+      })
+      .then(({ data }) => {
+        if (!cancelled) setConceptName(data ? data.name : null);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [filters.concept]);
 
   const load = useCallback(
     async (cursor: string | null) => {
@@ -191,6 +218,16 @@ export function BankList({ myId }: { myId: string }) {
   );
   const set = (change: Partial<BankFilters>) => setFilters((now) => ({ ...now, ...change }));
   const searching = filters.words.trim().length > 0;
+  // Only what is on the screen is acted on: a tick on a question filtered away does not count.
+  const selected = items.filter((item) => ticked.has(item.question_id)).map((i) => i.question_id);
+  const full = selected.length >= MAX_SELECTED;
+  const tick = (id: string, on: boolean) =>
+    setTicked((now) => {
+      const next = new Set(now);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
 
   return (
     <section aria-label="Question bank" className="grid gap-4">
@@ -210,6 +247,18 @@ export function BankList({ myId }: { myId: string }) {
           placeholder={'Words, "a phrase", or -leave-out'}
         />
       </label>
+
+      {filters.concept && (
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          <span>
+            Only questions tagged with <strong>{conceptName ?? "this concept"}</strong> (or a
+            concept merged into it).
+          </span>
+          <button type="button" className={BUTTON} onClick={() => set({ concept: "" })}>
+            Show all
+          </button>
+        </p>
+      )}
 
       <fieldset className="flex flex-wrap items-end gap-3 text-sm">
         <legend className="sr-only">Filters</legend>
@@ -330,10 +379,44 @@ export function BankList({ myId }: { myId: string }) {
         </p>
       )}
       {items.length > 0 && (
+        <div className="flex flex-wrap gap-3 text-sm">
+          <button
+            type="button"
+            className={BUTTON}
+            onClick={() =>
+              setTicked(new Set(items.slice(0, MAX_SELECTED).map((i) => i.question_id)))
+            }
+          >
+            Select {items.length > MAX_SELECTED ? `the first ${MAX_SELECTED}` : "all shown"}
+          </button>
+          {selected.length > 0 && (
+            <button type="button" className={BUTTON} onClick={() => setTicked(new Set())}>
+              Select none
+            </button>
+          )}
+        </div>
+      )}
+      <BulkBar
+        selected={selected}
+        codes={new Map(items.map((i) => [i.question_id, i.code]))}
+        archived={filters.archived}
+        onDone={() => {
+          setTicked(new Set());
+          void load(null);
+        }}
+      />
+      {items.length > 0 && (
         <ul className="divide-y divide-zinc-200 rounded-md border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
           {items.map((item) => (
             <li key={item.question_id} className="grid gap-1 px-4 py-3 text-sm">
               <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="checkbox"
+                  aria-label={`Select ${item.code}`}
+                  checked={ticked.has(item.question_id)}
+                  disabled={full && !ticked.has(item.question_id)}
+                  onChange={(event) => tick(item.question_id, event.target.checked)}
+                />
                 <Link
                   href={`/questions/${item.question_id}`}
                   className="font-mono font-medium underline"

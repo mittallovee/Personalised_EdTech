@@ -42,7 +42,8 @@ def test_a_name_that_is_not_listed_is_refused_with_the_known_names(one_flag: str
         settings(feature_flags="demo_featur")
 
 
-def test_with_no_flags_listed_any_name_is_refused() -> None:
+def test_with_no_flags_listed_any_name_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(flags, "KNOWN", {})  # whatever is really listed today
     with pytest.raises(ValueError, match="none exist yet"):
         parse("anything")
 

@@ -15,6 +15,7 @@ import {
   stateText,
   type IngestFile,
 } from "@/lib/ingest";
+import { GroupsList } from "@/components/groups-list";
 import { NETWORK } from "@/lib/use-catalogue";
 import { useMe } from "@/lib/use-me";
 
@@ -221,6 +222,8 @@ export default function UploadsPage() {
           </p>
         )}
 
+        <GroupsList version={files?.length ?? 0} />
+
         <section aria-label="Your documents" className="grid gap-2">
           <h2 className="text-lg font-semibold">Documents</h2>
           {files === null ? (
@@ -241,8 +244,8 @@ export default function UploadsPage() {
                       {file.file_name}
                     </Link>
                     <p className="text-zinc-600 dark:text-zinc-400">
-                      {file.kind} · {(file.byte_size / 1024 / 1024).toFixed(1)} MB ·{" "}
-                      {stateText(file.state)}
+                      {file.legacy_word ? "DOC" : file.kind} ·{" "}
+                      {(file.byte_size / 1024 / 1024).toFixed(1)} MB · {stateText(file.state)}
                       {file.page_count !== null && ` · ${file.page_count} pages`}
                     </p>
                     {errorText(file.error_code) && (

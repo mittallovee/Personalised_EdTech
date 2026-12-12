@@ -187,9 +187,14 @@ def start_session(
         actor_is_platform=principal.is_platform_admin,
         request_id=request_id,
     )
-    return LoginResult(
-        replace(principal, session_id=user_session.id), session_token, csrf_token, expires_at
+    # A platform admin's new session has not passed the second factor yet (ADR-0027). The one place
+    # every way of signing in goes through is also the one place that starts it unverified.
+    started = replace(
+        principal,
+        session_id=user_session.id,
+        second_factor_pending=principal.is_platform_admin,
     )
+    return LoginResult(started, session_token, csrf_token, expires_at)
 
 
 @dataclass(frozen=True, slots=True)
@@ -234,6 +239,8 @@ def resolve_session(database: Database, settings: Settings, token: str) -> Sessi
                     idle_expires_at=min(now + idle_window, row.absolute_expires_at),
                 )
             )
+        if principal.is_platform_admin and row.second_factor_at is None:
+            principal = replace(principal, second_factor_pending=True)
         return SessionCheck(principal, row.csrf_token_hash)
 
 

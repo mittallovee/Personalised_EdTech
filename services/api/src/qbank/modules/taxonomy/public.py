@@ -28,6 +28,7 @@ class CatalogueRef:
     parent_id: UUID | None
     subject_id: UUID | None
     state: str
+    merged_into_id: UUID | None = None  # a MERGED concept: the one to use instead
 
 
 def look_up(session: Session, ids: Iterable[UUID]) -> dict[UUID, CatalogueRef]:
@@ -40,12 +41,45 @@ def look_up(session: Session, ids: Iterable[UUID]) -> dict[UUID, CatalogueRef]:
     for node in session.scalars(select(TaxonomyNode).where(TaxonomyNode.id.in_(wanted))):
         found[node.id] = CatalogueRef(node.kind, node.parent_id, None, node.state)
     for concept in session.scalars(select(Concept).where(Concept.id.in_(wanted))):
-        found[concept.id] = CatalogueRef("CONCEPT", None, concept.subject_id, concept.state)
+        found[concept.id] = CatalogueRef(
+            "CONCEPT", None, concept.subject_id, concept.state, concept.merged_into_id
+        )
     for exam in session.scalars(select(Exam).where(Exam.id.in_(wanted))):
         found[exam.id] = CatalogueRef("EXAM", None, None, exam.state)
     for source in session.scalars(select(Source).where(Source.id.in_(wanted))):
         found[source.id] = CatalogueRef("SOURCE", None, None, source.state)
     return found
+
+
+def with_merged(session: Session, concept_ids: Iterable[UUID]) -> set[UUID]:
+    """``concept_ids`` widened for reading (C-09): each concept that was merged into another is
+    replaced by that one, and every concept merged into any of them is added. Asking for X finds
+    what was tagged with X or with anything merged into X; asking for a merged Y finds the same.
+    Redirects are one step deep (the merge keeps them so), so one look-up each way is enough."""
+    wanted = set(concept_ids)
+    if not wanted:
+        return wanted
+    roots = set(wanted)
+    for concept in session.scalars(select(Concept).where(Concept.id.in_(wanted))):
+        if concept.merged_into_id is not None:
+            roots.discard(concept.id)
+            roots.add(concept.merged_into_id)
+    found = roots | wanted
+    found.update(session.scalars(select(Concept.id).where(Concept.merged_into_id.in_(roots))))
+    return found
+
+
+def redirects(session: Session, concept_ids: Iterable[UUID]) -> dict[UUID, UUID]:
+    """For each of ``concept_ids`` that was merged into another concept, the one to use instead."""
+    wanted = set(concept_ids)
+    if not wanted:
+        return {}
+    rows = session.execute(
+        select(Concept.id, Concept.merged_into_id).where(
+            Concept.id.in_(wanted), Concept.merged_into_id.is_not(None)
+        )
+    )
+    return {concept_id: target for concept_id, target in rows if target is not None}
 
 
 def names_of(session: Session, ids: Iterable[UUID]) -> dict[UUID, str]:

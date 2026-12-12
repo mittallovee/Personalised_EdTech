@@ -1,9 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import {
   activate,
+  chooseReadingModel,
   expectNoSeriousA11yViolations,
   inviteByApi,
+  samplePdf,
   signedInOwner,
   unique,
 } from "./helpers";
@@ -13,59 +15,6 @@ import {
 // uploads a small PDF, sees it turned into pages, has the questions read, reviews them side by side
 // with the keyboard, creates one as a draft question, rejects another with a reason, and opens the
 // original. Nothing here calls a real provider, and no real coaching content is used.
-
-const FAKE_KEY = "demo-key-" + "b".repeat(16) + "wXyZ"; // plainly fake
-
-/** A two-page PDF made by hand (pdfium reads it): each page carries one line of text. */
-function samplePdf(lines: string[]): Buffer {
-  const objects: string[] = [];
-  const add = (body: string) => objects.push(body) && objects.length;
-  add("<< /Type /Catalog /Pages 2 0 R >>");
-  add(
-    `<< /Type /Pages /Kids [${lines.map((_, i) => `${4 + 2 * i} 0 R`).join(" ")}] /Count ${lines.length} >>`,
-  );
-  add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
-  for (const line of lines) {
-    const stream = `BT /F1 18 Tf 20 100 Td (${line}) Tj ET`;
-    add(
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Resources << /Font << /F1 3 0 R >> >> /Contents ${objects.length + 2} 0 R >>`,
-    );
-    add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
-  }
-  let out = "%PDF-1.4\n";
-  const offsets: number[] = [];
-  objects.forEach((body, i) => {
-    offsets.push(out.length);
-    out += `${i + 1} 0 obj\n${body}\nendobj\n`;
-  });
-  const start = out.length;
-  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  for (const offset of offsets) out += `${String(offset).padStart(10, "0")} 00000 n \n`;
-  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`;
-  return Buffer.from(out, "latin1");
-}
-
-async function chooseReadingModel(page: Page) {
-  await page.goto("/admin/ai");
-  const openai = page.getByRole("form", { name: "OpenAI key" });
-  await openai.getByLabel("Key").fill(FAKE_KEY);
-  await openai.getByRole("button", { name: "Save key" }).click();
-  await expect(page.getByText("Stored, ending wXyZ")).toBeVisible();
-  const models = page.getByRole("region", { name: "Models" });
-  await models
-    .locator("div")
-    .filter({ has: page.getByRole("heading", { name: "OpenAI", level: 3 }) })
-    .first()
-    .getByRole("button", { name: "Refresh the list" })
-    .click();
-  await expect(models.getByText("Demo large").first()).toBeVisible({ timeout: 30_000 });
-  await models.getByLabel("Offer Demo large").click(); // it flips once the server has saved it
-  await expect(models.getByLabel("Offer Demo large")).toBeChecked();
-  const reading = page.getByRole("form", { name: "Reading documents" });
-  await reading.getByLabel("Model").selectOption({ label: "Demo large (OPENAI)" });
-  await reading.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Documents are read with this model from now on.")).toBeVisible();
-}
 
 test("a paper is uploaded, read into questions, reviewed with the keyboard and made into a draft", async ({
   browser,

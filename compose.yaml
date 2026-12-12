@@ -162,6 +162,7 @@ services:
     build:
       context: .
       dockerfile: infra/docker/api.Dockerfile
+      target: ingest   # the image with LibreOffice for old .doc files (ADR-0028); no other service has it
     command: ["python", "-m", "qbank.ingest_worker"]
     environment:
       APP_ENV: ${APP_ENV:-local}

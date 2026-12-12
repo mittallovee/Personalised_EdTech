@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from qbank.core.pagination import PageInfo
 
@@ -28,6 +28,14 @@ class QueueItem(BaseModel):
     version_number: int = Field(description="2 or more for a correction of a published question.")
     submitted_by: UUID = Field(description="Whoever sent this version in for review.")
     waiting_since: datetime = Field(description="When it entered its present state.")
+    review_barred: bool = Field(
+        default=False,
+        description="You sent this version in and the coaching requires someone else to review"
+        " it (E-03), so you may not pass QC on it or approve it.",
+    )
+    overdue: bool = Field(
+        default=False, description="It has waited more than 3 days at this step (Q-07)."
+    )
 
 
 class QueuePage(BaseModel):
@@ -42,3 +50,21 @@ class QueueCounts(BaseModel):
     returned_to_me: int = Field(
         ge=0, description="Questions you sent in that came back with reasons."
     )
+
+
+class ReviewerOut(BaseModel):
+    user_id: UUID
+    subject_ids: list[UUID]
+    decisions: int = Field(ge=0, description="Review steps taken in the last 30 days.")
+    median_hours: float | None = Field(
+        description="The middle time from an item starting to wait to this person deciding it."
+    )
+
+
+class ReviewersOut(BaseModel):
+    data: list[ReviewerOut]
+
+
+class ReviewerSubjectsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    subject_ids: list[UUID] = Field(max_length=50, description="Empty takes them all away.")

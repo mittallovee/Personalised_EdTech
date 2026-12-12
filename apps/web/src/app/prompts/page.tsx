@@ -208,7 +208,7 @@ export default function PromptsPage() {
                 <ul className="grid gap-3">
                   {mine.map((template) => (
                     <PromptCard
-                      key={`${template.id}-${template.revision}`}
+                      key={template.id}
                       template={template}
                       canEdit={
                         template.scope === "PERSONAL" ||

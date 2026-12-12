@@ -8,6 +8,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 
 import { AppShell } from "@/components/app-shell";
 import { AiPanel } from "@/components/ai-panel";
+import { ExportButton } from "@/components/export-button";
 import { BlocksField } from "@/components/blocks-field";
 import { ConfirmPanel } from "@/components/confirm-panel";
 import { DuplicatesPanel } from "@/components/duplicates-panel";
@@ -20,10 +21,12 @@ import { OptionsField } from "@/components/options-field";
 import { PassagePanel } from "@/components/passage-panel";
 import { ReturnForm } from "@/components/return-form";
 import { TypedAnswerField } from "@/components/typed-answer-field";
+import { TemplatePanel } from "@/components/template-panel";
 import { StateBadge, WorkflowBar } from "@/components/workflow-bar";
 import { api, errorMessage, ifMatch } from "@/lib/api";
 import { moveToCheckpoint, pinOf } from "@/lib/passage-pin";
 import { blocksOf, formatLabel, savedLabel, withField } from "@/lib/question-content";
+import { NUMERIC_TYPES } from "@/lib/template";
 import { useAutosave, type SaveState } from "@/lib/use-autosave";
 import { NETWORK } from "@/lib/use-catalogue";
 import { useMe } from "@/lib/use-me";
@@ -80,7 +83,10 @@ function outOfStep(error: unknown): boolean {
 }
 
 /** Where the question stands in the review workflow, as the API last said. */
-type Flow = Pick<Question, "state" | "flow_etag" | "allowed_steps" | "review_revision_id">;
+type Flow = Pick<
+  Question,
+  "state" | "flow_etag" | "allowed_steps" | "review_revision_id" | "review_barred"
+>;
 
 function flowOf(question: Question): Flow {
   return {
@@ -88,6 +94,7 @@ function flowOf(question: Question): Flow {
     flow_etag: question.flow_etag,
     allowed_steps: question.allowed_steps,
     review_revision_id: question.review_revision_id,
+    review_barred: question.review_barred,
   };
 }
 
@@ -391,6 +398,7 @@ function Editor({ initial, myId }: { initial: Question; myId: string }) {
             <StateBadge state={flow.state} />
           </h1>
           <div className="flex flex-wrap items-center gap-2">
+            {flow.state === "PUBLISHED" && <ExportButton questionId={initial.id} />}
             {editable && (
               <button
                 type="button"
@@ -421,6 +429,7 @@ function Editor({ initial, myId }: { initial: Question; myId: string }) {
         <div className="mt-3">
           <WorkflowBar
             allowed={flow.allowed_steps}
+            barred={flow.review_barred ?? false}
             disabled={busy || aiBusy || asking !== null || save.state === "conflict"}
             onStep={chooseStep}
           />
@@ -656,6 +665,9 @@ function Editor({ initial, myId }: { initial: Question; myId: string }) {
         <div className="grid content-start gap-4">
           <FindingsPanel findings={save.findings} title={findingsTitle(flow.review_revision_id)} />
           <DuplicatesPanel questionId={initial.id} myId={myId} stamp={steps} state={flow.state} />
+          {editable && !archived && NUMERIC_TYPES.includes(String(save.content.question_type)) && (
+            <TemplatePanel questionId={initial.id} content={save.content} prepare={save.flush} />
+          )}
         </div>
       </div>
     </div>

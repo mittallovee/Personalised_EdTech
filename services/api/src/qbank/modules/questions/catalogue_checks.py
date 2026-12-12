@@ -125,6 +125,13 @@ def _known(
     if ref.kind != kind:
         out.error(where, "CATALOGUE_KIND_WRONG", f"This id is not a {noun}.")
         return False
+    if ref.state == "MERGED":  # M10-D3: sending for review waits until the person picks the target
+        out.error(
+            where,
+            "CONCEPT_MERGED",
+            f"This {noun} was merged into another one; choose the one it was merged into.",
+        )
+        return True
     if ref.state == "DEPRECATED":
         out.warning(
             where,

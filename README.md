@@ -47,6 +47,9 @@ Then view and test it:
 2. Sign in with the admin email and password: the home page shows your name, "Platform admin" and
    system health (API, database, migrations all `ok`).
 3. A wrong password shows one generic message; after 5 wrong tries the account is locked for 15 minutes.
+   (From M8, a platform admin then also sets up an authenticator app the first time and enters a 6-digit code at
+   every sign-in; this needs `AI_KEYS_MASTER_KEY` set. If the phone and the recovery codes are lost, run
+   `docker compose run --rm migrate qbank reset-platform-2fa --email you@example.com`.)
 4. **Sign out**: you are back on the sign-in page and the home page is no longer reachable.
 5. Restart check (data survives `docker compose down` + `up`):
    `QBANK_CHECK_EMAIL=you@example.com make restart-check`, which asks for your password and ends with `PASS`.

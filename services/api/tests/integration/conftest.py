@@ -10,6 +10,7 @@ Each test session creates a fresh database and drops it afterwards.
 
 import os
 import secrets
+import time
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from typing import Any
@@ -30,6 +31,7 @@ from qbank.core.ids import new_id
 from qbank.core.security import hash_password
 from qbank.core.tenancy import TenantContext
 from qbank.modules.audit.models import AuditEvent
+from qbank.modules.identity import totp
 from qbank.modules.identity.models import PasswordCredential, User
 from qbank.modules.identity.service import create_platform_admin
 from qbank.modules.organizations.models import Membership, MembershipGrant, Organization
@@ -255,13 +257,40 @@ def make_member(
 ORIGIN = {"Origin": "http://localhost:3000"}
 
 
+# Platform admins pass a second factor on every sign-in (ADR-0027). The first time a test signs one
+# in it sets the factor up; later sign-ins use up a recovery code, because a 6-digit code works once
+# per 30 seconds and a test often signs the same admin in several times.
+_RECOVERY_CODES: dict[str, list[str]] = {}
+
+
+def pass_second_factor(client: TestClient, email: str, headers: dict[str, str]) -> None:
+    """Finish a platform admin's sign-in: set the authenticator up, or use a recovery code."""
+    if email not in _RECOVERY_CODES:
+        started = client.post("/api/v1/auth/2fa/enrol", headers=headers)
+        assert started.status_code == 200, started.text
+        code = totp.code_for_step(started.json()["secret"], totp.step_at(time.time()))
+        confirmed = client.post("/api/v1/auth/2fa/confirm", json={"code": code}, headers=headers)
+        assert confirmed.status_code == 200, confirmed.text
+        _RECOVERY_CODES[email] = list(confirmed.json()["recovery_codes"])
+        return
+    used = client.post(
+        "/api/v1/auth/2fa/verify",
+        json={"recovery_code": _RECOVERY_CODES[email].pop()},
+        headers=headers,
+    )
+    assert used.status_code == 200, used.text
+
+
 def sign_in(client: TestClient, email: str) -> dict[str, str]:
     """Sign in; return the headers a change needs (CSRF token and our web app's Origin)."""
     response = client.post(
         "/api/v1/auth/login", json={"email": email, "password": MEMBER_PASSWORD}, headers=ORIGIN
     )
     assert response.status_code == 200, response.text
-    return {**ORIGIN, "X-CSRF-Token": response.json()["csrf_token"]}
+    headers = {**ORIGIN, "X-CSRF-Token": response.json()["csrf_token"]}
+    if response.json()["user"]["second_factor"] == "PENDING":
+        pass_second_factor(client, email, headers)
+    return headers
 
 
 def platform_admin(owner_db: Database) -> str:
