@@ -2645,6 +2645,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/embedding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether Find similar is on, with which model and cap (F-04)
+         * @description Owner and admins.
+         */
+        get: operations["get_embedding_api_v1_ai_embedding_get"];
+        /**
+         * Switch Find similar on or off; choose the model and the monthly cap (F-04)
+         * @description Owner and admins. Replaces all three. To be on, the model must be an enabled embedding model of a provider whose key is stored (OpenAI or Google). The admin who switches it on, or chooses another model, is charged for embedding. When on, the text of the coaching's questions is sent to that provider. Send the ETag you last read in `If-Match` (`"rev-0"` before the first save). Written to the audit log.
+         */
+        put: operations["save_embedding_api_v1_ai_embedding_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/usage/me": {
         parameters: {
             query?: never;
@@ -4770,6 +4794,29 @@ export interface components {
             content: {
                 [key: string]: unknown;
             };
+        };
+        /** EmbeddingOut */
+        EmbeddingOut: {
+            /** Enabled */
+            enabled: boolean;
+            model: components["schemas"]["ModelRef"] | null;
+            /**
+             * Monthly Cap Usd
+             * @description The most embedding may cost in a month, US dollars.
+             */
+            monthly_cap_usd: string;
+            /**
+             * Charged To
+             * @description Name of the admin whose budget embedding uses.
+             */
+            charged_to: string | null;
+            /**
+             * Problem
+             * @description Why nothing could be embedded today, or null: `NO_KEY` (no OpenAI or Google key for it), `MODEL_UNAVAILABLE`, `MODEL_DISABLED`, `MODEL_NOT_EMBEDDING`.
+             */
+            problem: string | null;
+            /** Revision */
+            revision: number;
         };
         /** EnrolmentStart */
         EnrolmentStart: {
@@ -7563,6 +7610,18 @@ export interface components {
              * @description 0 means this person may not use AI.
              */
             monthly_inr: number | string;
+        };
+        /** SaveEmbedding */
+        SaveEmbedding: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Model Id
+             * @description An embedding model from the model list.
+             */
+            model_id: string | null;
+            /** Monthly Cap Usd */
+            monthly_cap_usd: number | string;
         };
         /** SaveIngestSettings */
         SaveIngestSettings: {
@@ -19258,6 +19317,143 @@ export interface operations {
             };
             /** @description This member has no budget of their own (`NOT_FOUND`) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Changed since you read it (`REVISION_STALE`) */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `If-Match` is missing (`IF_MATCH_REQUIRED`) */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_embedding_api_v1_ai_embedding_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmbeddingOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_embedding_api_v1_ai_embedding_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The ETag from your last read, e.g. "rev-3". Required; a newer revision gives 412. */
+                "If-Match"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveEmbedding"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmbeddingOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AI_KEY_MISSING`, `AI_MODEL_NOT_EMBEDDING`, `AI_MODEL_NOT_ENABLED` or `AI_MODEL_UNAVAILABLE` */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
