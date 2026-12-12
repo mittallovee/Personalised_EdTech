@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session, aliased
 from qbank.core.auth import Principal
 from qbank.core.codes import normalize_code, reserve_code
 from qbank.core.errors import Conflict, NotFound, PermissionDenied, ValidationFailed
-from qbank.core.etag import require_flow_if_match, require_if_match
+from qbank.core.etag import etag, require_flow_if_match, require_if_match
 from qbank.core.idempotency import claim
 from qbank.core.ids import new_id
 from qbank.core.permissions import (
@@ -474,6 +474,12 @@ def set_labels(
         },
     )
     return True
+
+
+def working_etag(session: Session, principal: Principal, question_id: UUID) -> str:
+    """The ETag of the working copy, for a bulk preview to say what it looked at."""
+    require(principal, Action.CREATE_QUESTIONS)
+    return etag(_lock(session, principal, question_id)[2].revision)
 
 
 def content_hash(content: dict[str, Any]) -> str:

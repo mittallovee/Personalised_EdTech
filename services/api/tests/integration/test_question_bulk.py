@@ -307,3 +307,18 @@ def test_a_label_request_must_name_real_labels(
     headers = sign_in(client, team["author"].email)
     item = start(client, headers, content)
     assert label(client, headers, [item], labels).status_code == 400
+
+
+def test_a_submit_preview_says_which_copy_it_looked_at(
+    client: TestClient, team: dict[str, Member], content: dict[str, Any]
+) -> None:
+    headers = sign_in(client, team["author"].email)
+    item = start(client, headers, content)
+    unread = {"id": item["id"]}
+
+    preview = bulk(client, headers, "submit", [unread], dry_run=True)
+
+    assert preview.json()["results"][0]["etag"] == item["if_match"]
+    assert state(client, headers, item) == ("DRAFT", False)
+    assert outcomes(bulk(client, headers, "submit", [unread])) == [("FAILED", "IF_MATCH_REQUIRED")]
+    assert outcomes(bulk(client, headers, "submit", [item])) == [("OK", None)]

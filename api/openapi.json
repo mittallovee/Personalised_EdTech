@@ -7336,7 +7336,7 @@
           "questions"
         ],
         "summary": "Send many questions for review",
-        "description": "Each item needs `if_match`. Up to 100 questions; each is done or refused on its own, exactly as the single action would. Use `dry_run=true` for a preview.",
+        "description": "Each item needs `if_match`; a preview without it returns the `etag` to send. Up to 100 questions; each is done or refused on its own, exactly as the single action would. Use `dry_run=true` for a preview.",
         "operationId": "bulk_submit_questions_api_v1_questions_bulk_submit_post",
         "security": [
           {
@@ -19430,6 +19430,18 @@
               }
             ],
             "title": "Message"
+          },
+          "etag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etag",
+            "description": "Submit only: the working copy looked at; send it as `if_match` to submit it."
           }
         },
         "type": "object",
@@ -19437,7 +19449,8 @@
           "id",
           "outcome",
           "reason",
-          "message"
+          "message",
+          "etag"
         ],
         "title": "BulkItemOut"
       },
