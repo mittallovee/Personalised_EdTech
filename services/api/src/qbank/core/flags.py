@@ -24,8 +24,13 @@ from fastapi import Request
 
 from qbank.core.errors import NotFound
 
-# name -> what it switches. Empty today: nothing is waiting behind a flag.
-KNOWN: dict[str, str] = {}
+# name -> what it switches.
+KNOWN: dict[str, str] = {
+    "ingest_legacy_doc": (
+        "Accept old Word files (.doc) in Uploads; they are converted to PDF in the sandbox"
+        " (M9, G-02, ADR-0028). Off until the conversion step is built and measured on the server."
+    ),
+}
 
 
 class _HasFlags(Protocol):

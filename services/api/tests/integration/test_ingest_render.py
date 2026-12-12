@@ -21,7 +21,8 @@ from qbank.core.tenancy import TenantContext
 from qbank.main import create_app
 from qbank.modules.ingestion.public import SANDBOX_JOB_TYPES
 from qbank.modules.ingestion.render import jobs as render_jobs
-from qbank.modules.ingestion.render import limits
+from qbank.modules.ingestion.render import legacy, limits
+from qbank.modules.ingestion.render.errors import RenderError
 from tests import ingest_samples as samples
 from tests.integration.conftest import Member, MigratedDatabase, make_member, sign_in
 
@@ -147,7 +148,8 @@ def test_a_word_file_gives_text_pages_and_keeps_its_pictures(
     data = samples.docx(
         samples.paragraph("Q1")
         + samples.drawing("rId1")
-        + "<w:p><m:oMath><m:r><m:t>v=u+at</m:t></m:r></m:oMath></w:p>",
+        + "<w:p><m:oMath><m:r><m:t>v=u+at</m:t></m:r>"
+        + "<m:borderBox><m:e/></m:borderBox></m:oMath></w:p>",
         parts={"word/media/image1.png": samples.picture("PNG")},
         rels=samples.image_rels("media/image1.png"),
     )
@@ -369,3 +371,85 @@ def test_a_worker_with_no_filter_cannot_be_made_to_render_in_the_api_process(
     sent = send(client, team["faculty"], samples.pdf())
     assert pages_of(client, team["faculty"], sent["id"]) == []
     assert file_of(client, team["faculty"], sent["id"])["state"] == "UPLOADED"
+
+
+LEGACY = Path(__file__).resolve().parents[1] / "fixtures" / "legacy"
+
+
+@pytest.fixture
+def doc_client(migrated_database: MigratedDatabase, storage_dir: Path) -> Iterator[TestClient]:
+    """An API with the flag for old Word files on (it is off by default)."""
+    settings = Settings(
+        app_env=AppEnv.TEST,
+        database_url=migrated_database.app_url,
+        session_cookie_secure=False,
+        storage_dir=storage_dir,
+        feature_flags="ingest_legacy_doc",
+    )
+    with TestClient(create_app(settings)) as on:
+        yield on
+
+
+@pytest.mark.skipif(legacy.soffice_path() is None, reason="LibreOffice is not installed here")
+def test_an_old_word_file_is_converted_in_the_sandbox_and_read_as_pages(
+    doc_client: TestClient, storage_dir: Path, team: dict[str, Member], ingest_db: Database
+) -> None:
+    sent = send(doc_client, team["faculty"], (LEGACY / "paper.doc").read_bytes(), "old.doc")
+    good = send(doc_client, team["faculty"], samples.pdf())
+    assert run_sandbox(ingest_db, storage_dir) == 2
+    done = file_of(doc_client, team["faculty"], sent["id"])
+    assert (done["kind"], done["state"], done["error_code"]) == ("DOC", "READY", None)
+    pages = pages_of(doc_client, team["faculty"], sent["id"])
+    assert pages and pages[0]["has_picture"] and "Old Paper" in (pages[0]["text"] or "")
+    assert file_of(doc_client, team["faculty"], good["id"])["state"] == "READY"
+
+
+@pytest.mark.parametrize(
+    ("name", "code"),
+    [("sheet.xls", "NOT_A_WORD_FILE"), ("paper.doc", None)],
+)
+def test_an_old_spreadsheet_under_a_doc_name_is_refused_before_conversion(
+    doc_client: TestClient,
+    storage_dir: Path,
+    team: dict[str, Member],
+    ingest_db: Database,
+    monkeypatch: pytest.MonkeyPatch,
+    name: str,
+    code: str | None,
+) -> None:
+    """The sandbox decides what the first eight bytes only suggested (ADR-0028, threat U23)."""
+    started = {"count": 0}
+
+    def converter(*_args: object, **_kwargs: object) -> bytes:
+        started["count"] += 1
+        raise RenderError("DOC_CONVERSION_FAILED")
+
+    monkeypatch.setattr(legacy, "convert_to_pdf", converter)
+    sent = send(doc_client, team["faculty"], (LEGACY / name).read_bytes(), "old.doc")
+    run_sandbox(ingest_db, storage_dir)
+    failed = file_of(doc_client, team["faculty"], sent["id"])
+    assert failed["state"] == "FAILED"
+    if code is not None:
+        assert failed["error_code"] == code
+        assert started["count"] == 0  # LibreOffice never saw the spreadsheet
+    else:
+        assert started["count"] == 1  # a real Word file does reach the (here failing) converter
+
+
+def test_without_libreoffice_an_old_word_file_fails_plainly_and_the_worker_goes_on(
+    doc_client: TestClient,
+    storage_dir: Path,
+    team: dict[str, Member],
+    ingest_db: Database,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SOFFICE_BIN", "/nonexistent/soffice")
+    monkeypatch.setenv("PATH", "/nonexistent")
+    old = send(doc_client, team["faculty"], (LEGACY / "paper.doc").read_bytes(), "old.doc")
+    good = send(doc_client, team["faculty"], samples.pdf())
+    assert run_sandbox(ingest_db, storage_dir) == 2
+    failed = file_of(doc_client, team["faculty"], old["id"])
+    assert (failed["kind"], failed["state"]) == ("DOC", "FAILED")
+    assert failed["error_code"] == "DOC_CONVERSION_UNAVAILABLE"
+    assert pages_of(doc_client, team["faculty"], old["id"]) == []
+    assert file_of(doc_client, team["faculty"], good["id"])["state"] == "READY"

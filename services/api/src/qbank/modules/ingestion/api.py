@@ -46,6 +46,7 @@ _NOT_FOUND: dict[int | str, dict[str, Any]] = {
 _CONTENT_TYPE_BY_KIND = {
     "PDF": "application/pdf",
     "DOCX": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "DOC": "application/msword",
     "JPEG": "image/jpeg",
     "PNG": "image/png",
     "WEBP": "image/webp",
@@ -135,6 +136,14 @@ async def upload_file(
     detected = sniff(data[:16])
     if detected is None:
         raise DocumentInvalid("This is not a PDF, Word (.docx), JPEG, PNG, WebP or HEIC file.")
+    if (
+        detected.kind == "DOC"
+        and "ingest_legacy_doc" not in request.app.state.settings.enabled_flags
+    ):
+        raise DocumentInvalid(
+            "Old Word files (.doc) are not switched on yet. Open it in Word, save it as .docx or"
+            " PDF, and upload that."
+        )
     if len(data) > detected.max_bytes:
         raise DocumentTooLarge(
             f"A {detected.kind} file can be at most {detected.max_bytes >> 20} MB."

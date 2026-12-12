@@ -15,7 +15,13 @@ from qbank.main import create_app
 from qbank.modules.audit.models import AuditEvent
 from qbank.modules.audit.public import record_event
 from qbank.modules.identity.service import create_platform_admin
-from tests.integration.conftest import MEMBER_PASSWORD, PLATFORM, MigratedDatabase, make_member
+from tests.integration.conftest import (
+    MEMBER_PASSWORD,
+    PLATFORM,
+    MigratedDatabase,
+    make_member,
+)
+from tests.integration.conftest import sign_in as sign_in_fully
 
 
 @pytest.fixture
@@ -149,7 +155,7 @@ def test_platform_admin_not_acting_sees_only_platform_level_events(
         )
     email = f"platform-{new_id().hex[:8]}@example.com"
     create_platform_admin(owner_db, email, "Platform Admin", MEMBER_PASSWORD)
-    sign_in(client, email)
+    sign_in_fully(client, email)  # password and second factor
 
     seen = {
         event["entity_id"]

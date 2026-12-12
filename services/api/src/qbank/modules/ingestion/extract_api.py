@@ -4,16 +4,18 @@ AI only ever proposes: every candidate waits for a person, and accepting one mak
 question that goes through the normal review like any other (nothing here submits or publishes).
 """
 
+from collections.abc import Sequence
 from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
+from sqlalchemy.orm import Session
 
-from qbank.core.auth import CurrentPrincipal
+from qbank.core.auth import CurrentPrincipal, Principal
 from qbank.core.db import Database, get_database
 from qbank.core.etag import IfMatchHeader, etag
 from qbank.core.permissions import Action, require
-from qbank.modules.ingestion import candidates
+from qbank.modules.ingestion import candidates, keys, pairing
 from qbank.modules.ingestion.models import IngestCandidate, IngestRun
 from qbank.modules.ingestion.schemas import (
     CandidateDuplicateOut,
@@ -23,12 +25,18 @@ from qbank.modules.ingestion.schemas import (
     EditCandidate,
     IngestRunsOut,
     IngestSettingsOut,
+    KeyLineOut,
+    KeyUseOut,
+    KeyUseResult,
     RejectCandidate,
     SameAs,
     SaveIngestSettings,
     StartedRun,
     State,
+    UseKey,
+    UseKeysIn,
 )
+from qbank.modules.ingestion.service import may_see_all
 
 router = APIRouter(prefix="/api/v1/ingest", tags=["ingestion"])
 
@@ -66,7 +74,44 @@ def _run(row: IngestRun) -> StartedRun:
     )
 
 
-def _candidate(row: IngestCandidate) -> CandidateOut:
+def key_out(line: pairing.KeyLine) -> KeyLineOut:
+    entry = line.entry
+    return KeyLineOut.model_validate(
+        {
+            "entry_id": entry.id,
+            "file_id": entry.file_id,
+            "file_name": line.file_name,
+            "page_no": entry.page_no,
+            "number": entry.number,
+            "section": entry.section,
+            "answer_text": entry.answer_text,
+            "solution_text": entry.solution_text,
+            "confidence": entry.confidence,
+        }
+    )
+
+
+_HIDDEN_KEY = "The key line this matched is in a file you may not see."
+
+
+def _candidates(
+    session: Session, principal: Principal, rows: Sequence[IngestCandidate]
+) -> list[CandidateOut]:
+    """Candidates with the key line each matched. A key line from a file the person may not see is
+    not shown, and neither is any note that would repeat what it says."""
+    keys = pairing.keys_for(session, rows)
+    everything = may_see_all(principal)
+    out = []
+    for row in rows:
+        line = keys.get(row.id)
+        hidden = line is not None and not everything and line.uploaded_by != principal.user_id
+        out.append(_candidate(row, None if hidden else line, hidden=hidden))
+    return out
+
+
+def _candidate(
+    row: IngestCandidate, key: pairing.KeyLine | None = None, *, hidden: bool = False
+) -> CandidateOut:
     return CandidateOut.model_validate(
         {
             "id": row.id,
@@ -84,6 +129,11 @@ def _candidate(row: IngestCandidate) -> CandidateOut:
             "question_id": row.question_id,
             "reject_reason": row.reject_reason,
             "revision": row.revision,
+            "printed_number": row.printed_number,
+            "section": row.section,
+            "pairing": row.pairing,
+            "pairing_note": _HIDDEN_KEY if hidden else row.pairing_note,
+            "key": key_out(key) if key is not None else None,
         }
     )
 
@@ -197,7 +247,7 @@ def read_candidates(
     require(principal, Action.USE_INGEST)
     with database.transaction(principal.tenant_context) as session:
         rows = candidates.list_candidates(session, principal, file_id, state=state, page_no=page_no)
-        return CandidatesOut(data=[_candidate(r) for r in rows])
+        return CandidatesOut(data=_candidates(session, principal, rows))
 
 
 # --- One candidate ----------------------------------------------------------------------------
@@ -215,7 +265,9 @@ def read_candidate(
     database: Annotated[Database, Depends(get_database)],
 ) -> CandidateOut:
     with database.transaction(principal.tenant_context) as session:
-        out = _candidate(candidates.get_candidate(session, principal, candidate_id))
+        out = _candidates(
+            session, principal, [candidates.get_candidate(session, principal, candidate_id)]
+        )[0]
     response.headers["ETag"] = etag(out.revision)
     return out
 
@@ -241,7 +293,7 @@ def edit_candidate(
         row = candidates.update_content(
             session, principal, candidate_id, body.content, if_match=if_match
         )
-        out = _candidate(row)
+        out = _candidates(session, principal, [row])[0]
     response.headers["ETag"] = etag(out.revision)
     return out
 
@@ -263,9 +315,89 @@ def accept_candidate(
     database: Annotated[Database, Depends(get_database)],
 ) -> CandidateOut:
     with database.transaction(principal.tenant_context) as session:
-        return _candidate(
-            candidates.accept(session, principal, candidate_id, request_id=_rid(request))
+        row = candidates.accept(session, principal, candidate_id, request_id=_rid(request))
+        return _candidates(session, principal, [row])[0]
+
+
+@router.post(
+    "/candidates/{candidate_id}/use-key",
+    summary="Use the answer key's answer for this question (G-07)",
+    description=(
+        "Copies the matched key line's answer (and, with `include_solution`, its solution) into the"
+        " candidate, after the same checks as a typed answer. Only for a candidate whose match is"
+        " `MATCHED` or `CONFLICT` (then you choose the key over what the page printed), that is"
+        " still open, and whose key line you may see. A key that numbers the options 1 to 4 is read"
+        " as A to D. Send the `revision` as the ETag."
+    ),
+    responses={**_DENIED, **_NOT_FOUND, **_DECIDED},
+)
+def use_key(
+    candidate_id: UUID,
+    body: UseKey,
+    response: Response,
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+    if_match: Annotated[str | None, IfMatchHeader] = None,
+) -> CandidateOut:
+    require(principal, Action.USE_INGEST)
+    with database.transaction(principal.tenant_context) as session:
+        row = keys.use_key(
+            session,
+            principal,
+            candidate_id,
+            include_solution=body.include_solution,
+            if_match=if_match,
         )
+        out = _candidates(session, principal, [row])[0]
+    response.headers["ETag"] = etag(out.revision)
+    return out
+
+
+@router.post(
+    "/files/{file_id}/use-keys",
+    summary="Use the key's answer wherever it is clear (G-07)",
+    description=(
+        "For the open questions of a document's newest reading: where the match is clear and the"
+        " page printed no answer, copy the key's answer in. **`dry_run` is true unless you send"
+        " false**, so the first call is a preview. Every question is listed, with the reason it was"
+        " left when it was (a conflict, an unclear match, an answer the page already printed)."
+    ),
+    responses={**_DENIED, **_NOT_FOUND},
+)
+def use_keys(
+    file_id: UUID,
+    body: UseKeysIn,
+    request: Request,
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+) -> KeyUseOut:
+    require(principal, Action.USE_INGEST)
+    with database.transaction(principal.tenant_context) as session:
+        outcomes = keys.use_all_clear(
+            session,
+            principal,
+            file_id,
+            dry_run=body.dry_run,
+            include_solution=body.include_solution,
+            request_id=_rid(request),
+        )
+        results = [
+            KeyUseResult(
+                candidate_id=o.candidate.id,
+                page_no=o.candidate.page_no,
+                printed_number=o.candidate.printed_number,
+                result=o.result,
+                reason=o.reason,
+            )
+            for o in outcomes
+        ]
+    return KeyUseOut(
+        dry_run=body.dry_run,
+        applied=sum(1 for r in results if r.result == "APPLIED"),
+        would_apply=sum(1 for r in results if r.result == "WOULD_APPLY"),
+        skipped=sum(1 for r in results if r.result == "SKIPPED"),
+        data=results,
+    )
 
 
 @router.post(
@@ -282,11 +414,10 @@ def same_as_candidate(
     database: Annotated[Database, Depends(get_database)],
 ) -> CandidateOut:
     with database.transaction(principal.tenant_context) as session:
-        return _candidate(
-            candidates.same_as(
-                session, principal, candidate_id, body.question_id, request_id=_rid(request)
-            )
+        row = candidates.same_as(
+            session, principal, candidate_id, body.question_id, request_id=_rid(request)
         )
+        return _candidates(session, principal, [row])[0]
 
 
 @router.post(
@@ -302,11 +433,10 @@ def reject_candidate(
     database: Annotated[Database, Depends(get_database)],
 ) -> CandidateOut:
     with database.transaction(principal.tenant_context) as session:
-        return _candidate(
-            candidates.reject(
-                session, principal, candidate_id, body.reason, request_id=_rid(request)
-            )
+        row = candidates.reject(
+            session, principal, candidate_id, body.reason, request_id=_rid(request)
         )
+        return _candidates(session, principal, [row])[0]
 
 
 @router.get(

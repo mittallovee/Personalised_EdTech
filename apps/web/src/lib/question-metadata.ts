@@ -76,6 +76,19 @@ export function removeOtherConcept(content: Content, id: string): Content {
   return patched(content, { secondary_concept_ids: remaining.length > 0 ? remaining : undefined });
 }
 
+/**
+ * A concept that was merged into another is swapped for it (one click in the editor): the main
+ * concept stays the main concept, another concept stays among the others, and nothing is listed
+ * twice when the target was already chosen.
+ */
+export function replaceConcept(content: Content, from: string, to: string): Content {
+  const meta = metadataOf(content);
+  if (from === to) return content;
+  if (meta.primary_concept_id === from) return setMainConcept(content, to);
+  if (!others(meta).includes(from)) return content;
+  return addOtherConcept(removeOtherConcept(content, from), to);
+}
+
 /** The difficulty from the chooser: a whole number from 1 to 10, or none. */
 export function setDifficulty(content: Content, chosen: string): Content {
   return patched(content, { difficulty: /^\d+$/.test(chosen) ? Number(chosen) : undefined });

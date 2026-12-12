@@ -19,6 +19,7 @@ import {
   type IngestPage,
   type IngestRun,
 } from "@/lib/ingest";
+import { GroupSection } from "@/components/group-section";
 import { NETWORK } from "@/lib/use-catalogue";
 import { useMe } from "@/lib/use-me";
 
@@ -242,6 +243,8 @@ function Screen() {
                 </p>
               )}
             </section>
+
+            <GroupSection fileId={file.id} onChanged={() => void load()} />
 
             <section aria-label="Pages" className="grid gap-2">
               <h2 className="text-lg font-semibold">Pages</h2>

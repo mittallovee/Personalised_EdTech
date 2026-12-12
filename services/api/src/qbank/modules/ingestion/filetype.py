@@ -21,7 +21,7 @@ _HEIC_BRANDS = frozenset(
 
 @dataclass(frozen=True, slots=True)
 class Detected:
-    kind: str  # PDF, DOCX, JPEG, PNG, WEBP, HEIC
+    kind: str  # PDF, DOCX, DOC, JPEG, PNG, WEBP, HEIC
     content_type: str  # what the original is served as, fixed by us, never from the upload
     max_bytes: int
 
@@ -34,6 +34,13 @@ _DOCX = Detected(
 )
 
 
+# A "compound file", the container of the old Word format (and of old Excel, PowerPoint and Outlook
+# files, which share these eight bytes). Passing here is provisional: the sandbox checks that it
+# really holds a Word document before anything converts it (ADR-0028, threat U23).
+_DOC = Detected("DOC", "application/msword", MAX_DOCUMENT_BYTES)
+_COMPOUND_FILE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+
+
 def sniff(head: bytes) -> Detected | None:
     """The kind of file these first bytes (at least 16 if the file has them) say it is, else None.
 
@@ -43,6 +50,8 @@ def sniff(head: bytes) -> Detected | None:
         return _PDF
     if head.startswith(b"PK\x03\x04"):
         return _DOCX
+    if head.startswith(_COMPOUND_FILE):
+        return _DOC
     if head.startswith(b"\xff\xd8\xff"):
         return Detected("JPEG", "image/jpeg", MAX_IMAGE_BYTES)
     if head.startswith(b"\x89PNG\r\n\x1a\n"):

@@ -40,7 +40,9 @@ def list_sets(
     with database.transaction(principal.tenant_context) as session:
         return GoldenSetsOut(
             data=[
-                GoldenSetOut(id=row.id, name=row.name, cases=n, created_at=row.created_at)
+                GoldenSetOut(
+                    id=row.id, name=row.name, kind=row.kind, cases=n, created_at=row.created_at
+                )
                 for row, n in golden.list_sets(session, principal)
             ]
         )
@@ -59,8 +61,12 @@ def create_set(
     database: Annotated[Database, Depends(get_database)],
 ) -> GoldenSetOut:
     with database.transaction(principal.tenant_context) as session:
-        row = golden.create_set(session, principal, body.name, request_id=_rid(request))
-        return GoldenSetOut(id=row.id, name=row.name, cases=0, created_at=row.created_at)
+        row = golden.create_set(
+            session, principal, body.name, kind=body.kind, request_id=_rid(request)
+        )
+        return GoldenSetOut(
+            id=row.id, name=row.name, kind=row.kind, cases=0, created_at=row.created_at
+        )
 
 
 @router.post(

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 
 import { EquationVisualEditor } from "@/components/equation-visual-editor";
+import { PasteMathml } from "@/components/paste-mathml";
 import { LivePreview } from "@/components/live-preview";
 import { PictureField } from "@/components/picture-field";
 import { insertInlineEquationAt } from "@/lib/inline-equation";
@@ -45,6 +46,8 @@ export function BlocksField({
     start: number;
     end: number;
   } | null>(null);
+  // The block whose "Paste MathML" box is open (at most one), by place.
+  const [pasting, setPasting] = useState<number | null>(null);
   // The cursor (or selection) last seen in each paragraph box, kept so that a click on a button,
   // which moves focus away, still knows where to put an inline equation.
   const cursor = useRef<{ index: number; start: number; end: number } | null>(null);
@@ -63,6 +66,7 @@ export function BlocksField({
   function drop(index: number) {
     setKeys(keyOf.filter((_, at) => at !== index));
     setEditing(null);
+    setPasting(null);
     onChange(removeBlock(blocks, index));
   }
   return (
@@ -131,7 +135,41 @@ export function BlocksField({
                   }}
                 />
               )}
+              {pasting === index && (
+                <PasteMathml
+                  where={where}
+                  onCancel={() => setPasting(null)}
+                  onUse={(latex) => {
+                    if (equation) {
+                      onChange(
+                        replaceBlock(blocks, index, {
+                          kind: "equation",
+                          format: "latex",
+                          source: latex,
+                        }),
+                      );
+                    } else {
+                      const seen = cursor.current?.index === index ? cursor.current : null;
+                      const at = seen?.start ?? value.length;
+                      const done = insertInlineEquationAt(value, latex, at, seen?.end ?? at);
+                      cursor.current = { index, start: done.cursor, end: done.cursor };
+                      onChange(replaceBlock(blocks, index, { kind: "paragraph", text: done.text }));
+                    }
+                    setPasting(null);
+                  }}
+                />
+              )}
               <div className="flex gap-4">
+                {pasting !== index && (
+                  <button
+                    type="button"
+                    className="text-sm underline"
+                    aria-label={`Paste MathML into ${where}`}
+                    onClick={() => setPasting(index)}
+                  >
+                    Paste MathML
+                  </button>
+                )}
                 {!session && (
                   <button
                     type="button"

@@ -19,6 +19,13 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `REVISION_STALE` | 412 | `If-Match` names an older revision: someone else changed it since your read; `details.current_etag` has the current one | M2 |
 | `IF_MATCH_REQUIRED` | 428 | A change to an editable resource was sent without `If-Match` (the ETag from your last read) | M2 |
 | `LINK_INVALID` | 401 | An activation or reset link is unknown, used, replaced, expired, or its membership or coaching is no longer active (one message for all cases) | M2 |
+| `SECOND_FACTOR_REQUIRED` | 403 | A platform admin signed in with the password only: every endpoint except `/me`, `/auth/2fa/*` and sign-out waits until the second factor is passed | M8 |
+| `SECOND_FACTOR_CODE_INVALID` | 422 | The 6-digit code or recovery code is wrong, already used, or from too long ago; five wrong 6-digit codes in a row lock that check for 15 minutes (then 429 with `Retry-After`) | M8 |
+| `SECOND_FACTOR_ALREADY_ENROLLED` | 409 | The authenticator app is already set up; it is never replaced from the app (the operator command removes it) | M8 |
+| `SECOND_FACTOR_NOT_STARTED` | 409 | A first code was sent before the set-up was started | M8 |
+| `SECOND_FACTOR_NOT_ENROLLED` | 409 | A code was sent, or new recovery codes asked for, before the authenticator app was set up | M8 |
+| `SECOND_FACTOR_ALREADY_VERIFIED` | 409 | This session has already passed the second factor | M8 |
+| `SECOND_FACTOR_UNAVAILABLE` | 503 | The server has no master key (`AI_KEYS_MASTER_KEY`), so the secret cannot be sealed | M8 |
 | `ALREADY_ACTIVATED` | 409 | An activation link was asked for an account that is already active: make a reset link instead | M2 |
 | `NOT_ACTIVATED` | 409 | A reset link was asked for an account that was never activated: make a new activation link instead | M2 |
 | `ACCOUNT_DISABLED` | 409 | The account is disabled, so no activation or reset link can be made for it | M2 |
@@ -104,8 +111,21 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `NOT_ARCHIVED` | n/a | Bulk restore only, as a per-question `reason`: it was not archived | M8 |
 | `PUBLISHED_START_CORRECTION` | n/a | Bulk label editing only, as a per-question `reason`: a published version never changes; start a correction first | M8 |
 | `NO_CHANGE` | n/a | Bulk label editing only, as a per-question `reason`: the labels were already so | M8 |
-
 | `AI_RULE_CHECKS_FAILED` | 422 | The free checks found a mistake that makes a paid AI run pointless (two identical options); fix it first | Q-03 |
+| `CONCEPT_LINK_CYCLE` | 409 | A prerequisite link would make a loop among approved links; the message names the loop (also when approving a proposal that has become a loop) | M10 |
+| `CONCEPT_NOT_ACTIVE` | 409 | A link cannot be approved while one of its concepts is retired | M10 |
+| `CONCEPT_LINK_LIMIT` | 409 | A concept already has 30 prerequisites, or the coaching 20,000 concept links | M10 |
+| `CONCEPT_LINK_EXISTS` | 409 | The two concepts are already linked (approved) | M10 |
+| `CONCEPT_LINK_SELF` | 422 | A concept cannot be its own prerequisite | M10 |
+| `CONCEPT_LINK_DISCIPLINE` | 422 | Two concepts of different subjects (for example Physics and Mathematics) cannot be linked; the same subject of two classes can | M10 |
+| `CONCEPT_MERGED` | 409 | The concept was merged into another and can no longer be changed, retired, merged again or merged into (its name and links are now the target's) | M10 |
+| `CONCEPT_MERGE_SELF` | 422 | A concept cannot be merged into itself | M10 |
+| `CONCEPT_MERGE_SUBJECT` | 422 | Concepts can only be merged within one subject of the syllabus; link them instead | M10 |
+| `CONCEPT_MERGE_ALIASES` | 409 | After the merge the target would have more than 10 aliases (its own plus the merged concept's name and aliases); remove some first | M10 |
+| `CONCEPT_LINK_RUN_ACTIVE` | 409 | A "Suggest links" run for this discipline is still going; wait for it or cancel it | M10 |
+| `CONCEPT_LINK_RUN_FINISHED` | 409 | The run has already finished (or was cancelled), so it cannot be cancelled | M10 |
+| `CONCEPT_RUN_EMPTY` | 422 | The discipline has fewer than two active concepts, so there is nothing to link | M10 |
+| `CONCEPT_RUN_TOO_LARGE` | 422 | The discipline has more than 2,000 active concepts; retire or merge some first | M10 |
 
 Feature modules add specific codes here (e.g. `QUESTION_NOT_EDITABLE`, `TWO_DECIMAL_PLACES_REQUIRED`) in the
 same pull request that introduces them.

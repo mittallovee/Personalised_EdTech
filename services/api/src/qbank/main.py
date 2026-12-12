@@ -24,6 +24,7 @@ from qbank.modules.ai.glossary_api import router as ai_glossary_router
 from qbank.modules.ai.models_api import router as ai_models_router
 from qbank.modules.ai.prompts_api import router as ai_prompts_router
 from qbank.modules.ai.providers.registry import provider_for, use_demo_provider
+from qbank.modules.ai.quality_api import router as ai_quality_router
 from qbank.modules.ai.runs_api import router as ai_runs_router
 from qbank.modules.ai.settings_api import router as ai_settings_router
 from qbank.modules.ai.usage_api import router as ai_usage_router
@@ -34,9 +35,11 @@ from qbank.modules.identity.api import router as identity_router
 from qbank.modules.identity.authenticator import SessionCookieAuthenticator
 from qbank.modules.identity.google import GoogleOidc
 from qbank.modules.identity.google_api import router as google_router
+from qbank.modules.identity.second_factor_api import router as second_factor_router
 from qbank.modules.ingestion.api import router as ingestion_router
 from qbank.modules.ingestion.extract_api import router as ingestion_extract_router
 from qbank.modules.ingestion.golden_api import router as ingestion_golden_router
+from qbank.modules.ingestion.groups_api import router as ingestion_groups_router
 from qbank.modules.notifications.api import router as notifications_router
 from qbank.modules.organizations.api import router as organizations_router
 from qbank.modules.organizations.members_api import router as members_router
@@ -44,6 +47,7 @@ from qbank.modules.organizations.ownership_api import router as ownership_router
 from qbank.modules.questions.api import router as questions_router
 from qbank.modules.questions.bulk_api import router as bulk_router
 from qbank.modules.questions.duplicates_api import router as duplicates_router
+from qbank.modules.questions.equation_api import router as equations_router
 from qbank.modules.questions.export_api import router as export_router
 from qbank.modules.questions.history_api import router as history_router
 from qbank.modules.questions.passage_api import checkpoints_router as passage_revisions_router
@@ -57,6 +61,8 @@ from qbank.modules.taxonomy.api import router as taxonomy_router
 from qbank.modules.taxonomy.catalogue_api import exams_router, sources_router
 from qbank.modules.taxonomy.concepts_api import router as concepts_router
 from qbank.modules.taxonomy.import_api import router as import_router
+from qbank.modules.taxonomy.links_api import router as links_router
+from qbank.modules.taxonomy.suggest_api import router as suggest_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -130,6 +136,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(identity_router)
     app.include_router(google_router)
+    app.include_router(second_factor_router)
     app.include_router(audit_router)
     app.include_router(organizations_router)
     app.include_router(members_router)
@@ -138,6 +145,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(taxonomy_router)
     app.include_router(assets_router)
     app.include_router(concepts_router)
+    app.include_router(links_router)
+    app.include_router(suggest_router)
     app.include_router(import_router)
     app.include_router(exams_router)
     app.include_router(sources_router)
@@ -150,6 +159,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(passage_revisions_router)
     app.include_router(settings_router)
     app.include_router(templates_router)
+    app.include_router(equations_router)
     app.include_router(notifications_router)
     app.include_router(bank_router)
     app.include_router(review_router)
@@ -157,6 +167,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(ai_models_router)
     app.include_router(ai_settings_router)
     app.include_router(ai_usage_router)
+    app.include_router(ai_quality_router)
     app.include_router(ai_prompts_router)
     app.include_router(ai_glossary_router)
     app.include_router(ai_runs_router)
@@ -165,5 +176,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(ingestion_router)
     app.include_router(ingestion_extract_router)
     app.include_router(ingestion_golden_router)
+    app.include_router(ingestion_groups_router)
     install_openapi(app)
     return app

@@ -11,7 +11,7 @@ import hashlib
 from qbank.modules.ai.public import StructuredRequest
 from qbank.modules.ingestion.extract.schema import schema
 
-PROMPT_VERSION = "extract-v1"
+PROMPT_VERSION = "extract-v2"
 MAX_OUTPUT_TOKENS = 6000
 MAX_PICTURES = 4  # the page, then the pictures inside it
 
@@ -22,7 +22,7 @@ SAFETY = (
 )
 
 INSTRUCTIONS = """\
-You read one page of a question paper and list every question on it.
+You read one page of a question paper, answer key or solutions, and list what is on it.
 
 For each question give: its type, the language of its text (a short code such as en, hi, gu, bn, mr,
 te, ta), the question text, the options, and the answer ONLY if the page itself prints one (never work
@@ -44,7 +44,20 @@ Rules:
 - confidence is HIGH when everything is clear, MEDIUM when something was hard to read, LOW when you
   are guessing. Set handwritten to true for handwriting. Use notes for anything a reviewer should know.
 - If part of the page cannot be read, list it under unreadable with the reason. Never invent text.
-- If the page holds no questions (a cover, instructions, a blank), set no_questions to true.
+- page_kind says what the page is: QUESTIONS (it lists questions), ANSWER_KEY (a table or list of answers
+  by question number), SOLUTIONS (it works answers out), MIXED (questions together with answers or
+  solutions) or OTHER (a cover, instructions, a blank).
+- paper_title is the title or code of the paper if a header or footer shows one (for example "JEE Main
+  2024 Shift 1 Paper 1"), copied exactly; otherwise null.
+- For each question, number is the number printed beside it exactly as printed ("12", "Q.12", "12."), or
+  null if none is printed; section is the section or subject heading it sits under ("Physics, Section A"),
+  or null.
+- key_entries are for ANSWER_KEY, SOLUTIONS and MIXED pages only: one entry for each line of the key or the
+  solutions, with its number, its section if printed, answer_text exactly as printed, and the solution
+  text if one is given. Never work out, guess or complete an answer. On a page of questions key_entries
+  is empty.
+- If the page holds no questions (a cover, instructions, a blank, or a page that is only a key), set
+  no_questions to true.
 """
 
 

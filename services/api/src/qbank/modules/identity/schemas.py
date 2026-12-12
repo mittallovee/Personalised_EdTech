@@ -1,7 +1,8 @@
+from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, model_validator
 
 
 class LoginRequest(BaseModel):
@@ -22,6 +23,11 @@ class Me(BaseModel):
     id: UUID
     display_name: str
     is_platform_admin: bool
+    second_factor: Literal["NOT_REQUIRED", "PENDING", "VERIFIED"] = Field(
+        description="Platform admins must pass a second factor each time they sign in (B-12)."
+        " `PENDING`: signed in with the password only, so every endpoint except"
+        " `/auth/2fa/*`, `/me` and sign-out answers `SECOND_FACTOR_REQUIRED`.",
+    )
     organization: MyOrganization | None
     acting_organization_id: UUID | None
     acting_organization_name: str | None = Field(
@@ -91,3 +97,45 @@ class GoogleStatus(BaseModel):
 class LoginMethods(BaseModel):
     password: bool = Field(description="The account has a password.")
     google: GoogleStatus
+
+
+class SecondFactorStatus(BaseModel):
+    enrolled: bool = Field(description="An authenticator app has been set up and confirmed.")
+    session_verified: bool = Field(description="This session has passed the second factor.")
+    recovery_remaining: int = Field(description="Recovery codes not used yet.")
+    locked_until: datetime | None = Field(
+        description="Set while too many wrong codes were entered; codes are refused until then."
+    )
+
+
+class EnrolmentStart(BaseModel):
+    secret: str = Field(description="The secret as text, for typing into an authenticator app.")
+    otpauth_uri: str = Field(description="What the QR code carries.")
+    qr_png_base64: str = Field(description="The QR code as a PNG picture, base64.")
+
+
+class ConfirmEnrolmentRequest(BaseModel):
+    code: str = Field(min_length=1, max_length=20, description="The first 6-digit code.")
+
+
+class RecoveryCodes(BaseModel):
+    recovery_codes: list[str] = Field(
+        description="Shown this one time only. Each works once, in place of a 6-digit code."
+    )
+
+
+class VerifyRequest(BaseModel):
+    code: str | None = Field(default=None, max_length=20, description="The 6-digit code.")
+    recovery_code: str | None = Field(
+        default=None, max_length=40, description="A recovery code, instead of a 6-digit code."
+    )
+
+    @model_validator(mode="after")
+    def _exactly_one(self) -> VerifyRequest:
+        if (self.code is None) == (self.recovery_code is None):
+            raise ValueError("send either code or recovery_code")
+        return self
+
+
+class VerifyResponse(BaseModel):
+    recovery_remaining: int = Field(description="Recovery codes left after this sign-in.")

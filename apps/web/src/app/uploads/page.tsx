@@ -15,6 +15,7 @@ import {
   stateText,
   type IngestFile,
 } from "@/lib/ingest";
+import { GroupsList } from "@/components/groups-list";
 import { NETWORK } from "@/lib/use-catalogue";
 import { useMe } from "@/lib/use-me";
 
@@ -220,6 +221,8 @@ export default function UploadsPage() {
             {problem}
           </p>
         )}
+
+        <GroupsList version={files?.length ?? 0} />
 
         <section aria-label="Your documents" className="grid gap-2">
           <h2 className="text-lg font-semibold">Documents</h2>
