@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AppShell } from "@/components/app-shell";
+import { Disagreements } from "@/components/disagreements";
 import { api, errorMessage } from "@/lib/api";
 import { formatLabel } from "@/lib/question-content";
 import { AGE_CHOICES, QUEUE_TABS, waited, type QueueCounts, type QueueState } from "@/lib/review";
@@ -47,6 +48,7 @@ export default function ReviewPage() {
         </p>
       )}
       <Queue />
+      <Disagreements />
     </AppShell>
   );
 }

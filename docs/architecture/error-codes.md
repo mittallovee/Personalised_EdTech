@@ -73,6 +73,9 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `AI_EXTRA_TOO_LONG` | 422 | Extra instructions are longer than 1,000 characters | M5 |
 | `EXPORT_REFUSED` | 422 | Some questions cannot be written faithfully, so no file was made | Q-06 |
 | `EXPORT_TOO_LARGE` | 422 | The export file would pass 20 MB | Q-06 |
+| `AI_CHECK_NEEDS_KEY` | 422 | Set the correct answer before checking it | Q-01 |
+| `AI_CHECK_NEEDS_TWO_MODELS` | 422 | The two models of an answer check must differ | Q-01 |
+| `AI_CHECK_CLOSED` | 409 | The disagreement was already closed | Q-01 |
 | `AI_TAG_NEEDS_SUBJECT` | 422 | Tagging needs the question's subject chosen first | M5 |
 | `AI_TAG_NO_SYLLABUS` | 422 | The subject has no chapters or no concepts to choose from | M5 |
 | `AI_TAG_SYLLABUS_TOO_LARGE` | 422 | The subject's syllabus is too large to send in one request | M5 |
@@ -99,6 +102,10 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `AI_PROMPT_NO_UPDATE` | 409 | There is no newer platform default to adopt or dismiss | M5 |
 | `ALREADY_ARCHIVED` | n/a | Bulk archive only, as a per-question `reason` in a 200 answer: it was already archived, so nothing changed | M8 |
 | `NOT_ARCHIVED` | n/a | Bulk restore only, as a per-question `reason`: it was not archived | M8 |
+| `PUBLISHED_START_CORRECTION` | n/a | Bulk label editing only, as a per-question `reason`: a published version never changes; start a correction first | M8 |
+| `NO_CHANGE` | n/a | Bulk label editing only, as a per-question `reason`: the labels were already so | M8 |
+
+| `AI_RULE_CHECKS_FAILED` | 422 | The free checks found a mistake that makes a paid AI run pointless (two identical options); fix it first | Q-03 |
 
 Feature modules add specific codes here (e.g. `QUESTION_NOT_EDITABLE`, `TWO_DECIMAL_PLACES_REQUIRED`) in the
 same pull request that introduces them.
