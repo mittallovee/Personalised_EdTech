@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import or_
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -23,6 +23,7 @@ __all__ = [
     "NEAR_SIMILARITY",
     "BankEntry",
     "DuplicateCandidate",
+    "count_tagged_with",
     "find_duplicates",
     "save_entry",
     "shared_codes",
@@ -92,3 +93,16 @@ def save_entry(session: Session, entry: BankEntry) -> None:
             ),
         )
     )
+
+
+def count_tagged_with(session: Session, concept_ids: set[UUID]) -> int:
+    """How many questions in the caller's coaching carry any of ``concept_ids`` (live and archived
+    alike). A number only, for a merge preview; it names no question and ignores who may open it."""
+    if not concept_ids:
+        return 0
+    query = (
+        select(func.count())
+        .select_from(BankRow)
+        .where(BankRow.concept_ids.overlap(list(concept_ids)))
+    )
+    return session.scalar(query) or 0

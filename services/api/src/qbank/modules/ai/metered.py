@@ -64,6 +64,12 @@ def estimate_input_tokens(request: StructuredRequest) -> int:
     return math.ceil(chars / CHARS_PER_TOKEN) + TOKENS_PER_PICTURE * len(request.images)
 
 
+def estimate_cost(model: AiModel, request: StructuredRequest) -> Decimal | None:
+    """The most one call could cost: the request's size in tokens in, the longest answer allowed
+    out, at the model's prices. None when the model has no known price."""
+    return _cost(model, estimate_input_tokens(request), request.max_output_tokens)
+
+
 def check_model(
     session: Session, organization_id: UUID, model_id: UUID, *, needs_pictures: bool = False
 ) -> AiModel:

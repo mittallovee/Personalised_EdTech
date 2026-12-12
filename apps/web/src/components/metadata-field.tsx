@@ -9,6 +9,7 @@ import {
   addOtherConcept,
   metadataOf,
   removeOtherConcept,
+  replaceConcept,
   setDifficulty,
   setMainConcept,
   setPastYear,
@@ -232,6 +233,8 @@ function Concepts({ content, onChange }: { content: Content; onChange: Change })
 
   // The name of a chosen concept that the search does not show (another search, or retired).
   const [known, setKnown] = useState<Record<string, string>>({});
+  // A chosen concept that was merged into another one: the one to use instead.
+  const [merged, setMerged] = useState<Record<string, { id: string; name: string }>>({});
   const asked = useRef(new Set<string>());
   const chosenKey = [main, ...others].filter(Boolean).join(",");
   useEffect(() => {
@@ -242,8 +245,23 @@ function Concepts({ content, onChange }: { content: Content; onChange: Change })
         .GET("/api/v1/taxonomy/concepts/{concept_id}", { params: { path: { concept_id: id } } })
         .then(({ data }) => {
           if (data) {
-            const name = data.state === "DEPRECATED" ? `${data.name} (retired)` : data.name;
+            const retired = data.state === "DEPRECATED" && !data.merged_into_id;
+            const name = retired ? `${data.name} (retired)` : data.name;
             setKnown((current) => ({ ...current, [id]: name }));
+            if (data.merged_into_id) {
+              const target = data.merged_into_id;
+              void api()
+                .GET("/api/v1/taxonomy/concepts/{concept_id}", {
+                  params: { path: { concept_id: target } },
+                })
+                .then((answer) => {
+                  if (answer.data) {
+                    const use = { id: target, name: answer.data.name };
+                    setMerged((current) => ({ ...current, [id]: use }));
+                  }
+                })
+                .catch(() => undefined);
+            }
           }
         })
         .catch(() => asked.current.delete(id));
@@ -253,6 +271,7 @@ function Concepts({ content, onChange }: { content: Content; onChange: Change })
     items.find((concept) => concept.id === id)?.name ?? known[id] ?? "A chosen concept";
 
   const found: Choice[] = items.map((concept) => ({ id: concept.id, name: concept.name }));
+  const mergedChosen = [main, ...others].filter((id) => id && merged[id]);
   const mainOptions =
     main && !found.some((option) => option.id === main)
       ? [...found, { id: main, name: nameOf(main) }]
@@ -286,6 +305,24 @@ function Concepts({ content, onChange }: { content: Content; onChange: Change })
           onChange={(id) => onChange(addOtherConcept(content, id))}
         />
       </div>
+      {mergedChosen.length > 0 && (
+        <ul aria-label="Merged concepts" className="grid gap-2 text-sm">
+          {mergedChosen.map((id) => (
+            <li key={id} className="flex flex-wrap items-center gap-2">
+              <span>
+                {nameOf(id)} was merged into {merged[id]?.name}.
+              </span>
+              <button
+                type="button"
+                className="rounded-md border border-zinc-300 px-2 py-1 dark:border-zinc-700"
+                onClick={() => onChange(replaceConcept(content, id, merged[id]?.id ?? id))}
+              >
+                Use {merged[id]?.name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {others.length > 0 && (
         <ul aria-label="Other concepts" className="flex flex-wrap gap-2 text-sm">
           {others.map((id) => (

@@ -16,6 +16,8 @@ from qbank.modules.search.models import BankRow
 from qbank.modules.search.schemas import (
     BankItem,
     BankPage,
+    ConceptCount,
+    ConceptCounts,
     CoverageCell,
     CoverageConcept,
     CoverageOut,
@@ -295,4 +297,26 @@ def coverage_map(
         ],
         language=found.language,
         languages=found.languages,
+    )
+
+
+@router.get(
+    "/concept-counts",
+    summary="How many questions carry each concept of a subject (C-07)",
+    description="Counts only questions you may see, the same ones the bank lists for the filter"
+    " `concept_id`: a concept merged into another is counted under that one. Archived questions"
+    " are not counted. One call per subject, so a screen does not ask once per concept.",
+    responses=_DENIED,
+)
+def concept_counts(
+    subject_id: UUID,
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+) -> ConceptCounts:
+    with database.transaction(principal.tenant_context) as session:
+        found = service.concept_counts(session, principal, subject_id)
+    ordered = sorted(found.items(), key=lambda item: (-item[1], str(item[0])))
+    return ConceptCounts(
+        subject_id=subject_id,
+        data=[ConceptCount(concept_id=concept, questions=n) for concept, n in ordered],
     )

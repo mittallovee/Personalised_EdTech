@@ -317,3 +317,48 @@ def test_an_id_that_is_not_ours_is_not_found(client: TestClient, team: dict[str,
     unknown = UUID(int=7)
     assert client.get(f"{FILES}/{unknown}", headers=headers).status_code == 404
     assert client.get(f"{FILES}/{unknown}/original", headers=headers).status_code == 404
+
+
+# --- Old Word files (M9 9a, ADR-0028): switched off until the conversion step is built ------------
+
+
+def test_an_old_word_file_is_refused_with_a_plain_sentence_while_the_flag_is_off(
+    client: TestClient, team: dict[str, Member], owner_db: Database
+) -> None:
+    headers = headers_of(client, team["faculty"])
+    refused = upload(client, headers, document("DOC"), name="old paper.doc")
+    assert refused.status_code == 422
+    assert refused.json()["error"]["code"] == "INGEST_FILE_INVALID"
+    assert ".docx or PDF" in refused.json()["error"]["message"]
+    with owner_db.transaction(TenantContext(is_platform=True)) as session:
+        stored = session.scalar(
+            text("SELECT count(*) FROM ingest_files WHERE organization_id = :o"),
+            {"o": team["faculty"].org_id},
+        )
+    assert stored == 0  # nothing was kept
+
+
+def test_an_old_word_file_is_kept_as_sent_when_the_flag_is_on(
+    migrated_database: MigratedDatabase, storage_dir: Path, team: dict[str, Member]
+) -> None:
+    settings = Settings(
+        app_env=AppEnv.TEST,
+        database_url=migrated_database.app_url,
+        session_cookie_secure=False,
+        storage_dir=storage_dir,
+        feature_flags="ingest_legacy_doc",
+    )
+    with TestClient(create_app(settings)) as on:
+        headers = headers_of(on, team["faculty"])
+        data = document("DOC")
+        made = upload(on, headers, data, name="old paper.doc")
+        assert made.status_code == 201, made.text
+        body = made.json()
+        assert (body["kind"], body["state"], body["byte_size"]) == ("DOCX", "UPLOADED", len(data))
+        assert body["legacy_word"] is True
+        original = on.get(f"{FILES}/{body['id']}/original", headers=headers)
+    assert original.status_code == 200
+    assert original.content == data  # kept exactly as sent
+    assert original.headers["content-type"].startswith("application/msword")
+    assert original.headers["x-content-type-options"] == "nosniff"
+    assert "attachment" in original.headers["content-disposition"]

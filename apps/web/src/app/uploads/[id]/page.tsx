@@ -19,6 +19,7 @@ import {
   type IngestPage,
   type IngestRun,
 } from "@/lib/ingest";
+import { GroupSection } from "@/components/group-section";
 import { NETWORK } from "@/lib/use-catalogue";
 import { useMe } from "@/lib/use-me";
 
@@ -144,8 +145,8 @@ function Screen() {
             <div>
               <h1 className="text-2xl font-semibold">{file.file_name}</h1>
               <p className="mt-1 text-sm text-zinc-700 dark:text-zinc-300">
-                {file.kind} · {(file.byte_size / 1024 / 1024).toFixed(1)} MB ·{" "}
-                <span role="status">{stateText(file.state)}</span>
+                {file.legacy_word ? "DOC" : file.kind} · {(file.byte_size / 1024 / 1024).toFixed(1)}{" "}
+                MB · <span role="status">{stateText(file.state)}</span>
                 {file.page_count !== null && ` · ${file.page_count} pages`}
               </p>
               {errorText(file.error_code) && (
@@ -242,6 +243,8 @@ function Screen() {
                 </p>
               )}
             </section>
+
+            <GroupSection fileId={file.id} onChanged={() => void load()} />
 
             <section aria-label="Pages" className="grid gap-2">
               <h2 className="text-lg font-semibold">Pages</h2>

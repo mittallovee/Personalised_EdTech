@@ -46,3 +46,6 @@ Thumbs.db
 *.tfvars
 !terraform.tfvars.example
 crash.log
+
+# The browser tests keep the test admin's recovery codes here (apps/e2e/tests/second-factor.ts)
+apps/e2e/.second-factor.json

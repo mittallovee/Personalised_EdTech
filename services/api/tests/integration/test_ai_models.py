@@ -249,7 +249,10 @@ def test_refresh_needs_a_stored_key_and_a_master_key(
     assert missing.status_code == 409
     assert missing.json()["error"]["code"] == "AI_KEY_MISSING"
     settings = Settings(
-        app_env=AppEnv.TEST, database_url=migrated_database.app_url, session_cookie_secure=False
+        app_env=AppEnv.TEST,
+        database_url=migrated_database.app_url,
+        session_cookie_secure=False,
+        ai_keys_master_key="",  # type: ignore[arg-type]  # none, whatever the tests' environment has
     )
     with TestClient(create_app(settings)) as plain:
         refused = refresh(plain, sign_in(plain, team["admin"].email), "OPENAI")

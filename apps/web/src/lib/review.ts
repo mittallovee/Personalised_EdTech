@@ -192,6 +192,27 @@ function describeAi(
       href: null,
     };
   }
+  if (kind === "CONCEPT_LINKS_SUGGESTED") {
+    const proposed = typeof data["proposed"] === "number" ? data["proposed"] : null;
+    const failed = typeof data["batches_failed"] === "number" ? data["batches_failed"] : 0;
+    const state = text(data["state"]);
+    return {
+      title:
+        state === "FAILED"
+          ? "Suggesting concept links did not finish"
+          : proposed === null
+            ? "Concept links were suggested"
+            : `Concept links were suggested: ${proposed} ${proposed === 1 ? "link" : "links"} to review`,
+      detail:
+        state === "FAILED"
+          ? "Nothing was proposed. Open the concept links page to see why and to try again."
+          : failed > 0
+            ? `${failed} ${failed === 1 ? "request" : "requests"} to the AI failed. Review what was proposed; nothing is used until you approve it.`
+            : "Nothing is used until you approve it.",
+      questionId: null,
+      href: "/admin/concept-links",
+    };
+  }
   if (kind === "INGEST_EXTRACTED") {
     const fileId = text(data["file_id"]);
     const found = typeof data["candidates"] === "number" ? data["candidates"] : null;
