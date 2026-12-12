@@ -97,6 +97,8 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `AI_PROMPT_NO_UPDATE` | 409 | There is no newer platform default to adopt or dismiss | M5 |
 | `ALREADY_ARCHIVED` | n/a | Bulk archive only, as a per-question `reason` in a 200 answer: it was already archived, so nothing changed | M8 |
 | `NOT_ARCHIVED` | n/a | Bulk restore only, as a per-question `reason`: it was not archived | M8 |
+| `PUBLISHED_START_CORRECTION` | n/a | Bulk label editing only, as a per-question `reason`: a published version never changes; start a correction first | M8 |
+| `NO_CHANGE` | n/a | Bulk label editing only, as a per-question `reason`: the labels were already so | M8 |
 
 | `AI_RULE_CHECKS_FAILED` | 422 | The free checks found a mistake that makes a paid AI run pointless (two identical options); fix it first | Q-03 |
 
