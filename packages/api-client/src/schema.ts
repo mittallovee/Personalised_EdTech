@@ -2625,6 +2625,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/questions/{question_id}/answer-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Have two models solve a question and compare with its key (Q-01)
+         * @description Costs two solve runs. Neither model sees the stored answer, nothing in the question changes, and a disagreement is listed for reviewers until one closes it.
+         */
+        post: operations["create_check_api_v1_questions__question_id__answer_checks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/answer-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Answers that disagree with the key and are not closed (Q-01)
+         * @description For people who may see the review queue. The newest 100.
+         */
+        get: operations["list_checks_api_v1_answer_checks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/answer-checks/{check_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a disagreement after looking at it (Q-01) */
+        post: operations["resolve_check_api_v1_answer_checks__check_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/features": {
         parameters: {
             query?: never;
@@ -3096,6 +3153,52 @@ export interface components {
              * @description Why, e.g. the invoice it follows.
              */
             note: string;
+        };
+        /** AnswerCheckOut */
+        AnswerCheckOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Question Id
+             * Format: uuid
+             */
+            question_id: string;
+            /**
+             * Outcome
+             * @description `AGREES`, `DISAGREES` or `UNFINISHED` (a model failed).
+             */
+            outcome: string;
+            /**
+             * Key
+             * @description The stored answer when it was checked.
+             */
+            key: {
+                [key: string]: unknown;
+            };
+            /** Answers */
+            answers: components["schemas"]["ModelAnswer"][];
+            /**
+             * Question Changed
+             * @description The question was edited after this check.
+             */
+            question_changed: boolean;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Resolution Note */
+            resolution_note: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AnswerChecksOut */
+        AnswerChecksOut: {
+            /** Data */
+            data: components["schemas"]["AnswerCheckOut"][];
         };
         /** AnswerRulesOut */
         AnswerRulesOut: {
@@ -3589,6 +3692,17 @@ export interface components {
              * @enum {string}
              */
             new_role: "ADMIN" | "FACULTY";
+        };
+        /** CheckRequest */
+        CheckRequest: {
+            /**
+             * Model Ids
+             * @description Two different enabled models.
+             */
+            model_ids: [
+                string,
+                string
+            ];
         };
         /** ConceptOut */
         ConceptOut: {
@@ -4652,6 +4766,23 @@ export interface components {
          * @enum {string}
          */
         Mode: "NOW" | "ECONOMY";
+        /** ModelAnswer */
+        ModelAnswer: {
+            /** Model */
+            model: string;
+            /**
+             * Answer
+             * @description Null when the run failed.
+             */
+            answer: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Agrees
+             * @description With the stored key. Null when there is no answer.
+             */
+            agrees: boolean | null;
+        };
         /** ModelChoiceOut */
         ModelChoiceOut: {
             /**
@@ -5607,6 +5738,11 @@ export interface components {
              * @enum {string}
              */
             expected_role: "OWNER" | "ADMIN" | "FACULTY";
+        };
+        /** ResolveCheck */
+        ResolveCheck: {
+            /** Note */
+            note: string;
         };
         /** ResolveRun */
         ResolveRun: {
@@ -17320,6 +17456,222 @@ export interface operations {
                 };
             };
             /** @description The run is not in `SUBMISSION_UNKNOWN` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_check_api_v1_questions__question_id__answer_checks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnswerCheckOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `PERMISSION_DENIED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question or check */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A model, key or budget cannot be used */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AI_CHECK_NEEDS_KEY`, `AI_CHECK_NEEDS_TWO_MODELS` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_checks_api_v1_answer_checks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnswerChecksOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `PERMISSION_DENIED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question or check */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    resolve_check_api_v1_answer_checks__check_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                check_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveCheck"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnswerCheckOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `PERMISSION_DENIED` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question or check */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AI_CHECK_CLOSED` */
             409: {
                 headers: {
                     [name: string]: unknown;
