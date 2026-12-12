@@ -32,5 +32,6 @@ test("select questions, preview, and send them all for review", async ({ browser
   await bulk.getByRole("button", { name: "Go ahead" }).click();
 
   await expect(bulk.getByText("3 changed")).toBeVisible();
-  await expect(bank.getByText("In review")).toHaveCount(3);
+  // The state filter has an "In review" choice too, so only the list is looked at.
+  await expect(bank.getByRole("listitem").getByText("In review")).toHaveCount(3);
 });
