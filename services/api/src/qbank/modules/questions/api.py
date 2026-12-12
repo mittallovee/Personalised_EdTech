@@ -74,6 +74,7 @@ def _out(session: Session, view: service.QuestionView, principal: Principal) -> 
         state=State(view.version.state),
         flow_etag=flow_etag(view.version.flow_revision),
         allowed_steps=service.steps_for(session, principal, view),
+        review_barred=service.review_barred(session, principal, view),
         review_revision_id=view.version.review_revision_id,
         archived=view.master.archived_at is not None,
         created_by=view.master.created_by,

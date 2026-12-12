@@ -23551,6 +23551,12 @@
             "title": "Allowed Steps",
             "description": "The steps you may take now. The screen shows exactly these."
           },
+          "review_barred": {
+            "type": "boolean",
+            "title": "Review Barred",
+            "description": "You sent this version in and the coaching requires someone else to review it (E-03): that is why passing QC and approving are not among your steps.",
+            "default": false
+          },
           "review_revision_id": {
             "anyOf": [
               {
@@ -23819,6 +23825,12 @@
             "format": "date-time",
             "title": "Waiting Since",
             "description": "When it entered its present state."
+          },
+          "review_barred": {
+            "type": "boolean",
+            "title": "Review Barred",
+            "description": "You sent this version in and the coaching requires someone else to review it (E-03), so you may not pass QC on it or approve it.",
+            "default": false
           }
         },
         "type": "object",
