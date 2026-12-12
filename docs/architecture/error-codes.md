@@ -71,6 +71,8 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `AI_KEY_UNREADABLE` | 409 | The stored key cannot be opened (the master key changed); an admin enters it again | M5 |
 | `AI_QUESTION_NOT_EDITABLE` | 409 | A real run needs an editable question; run it as a test, or withdraw the question | M5 |
 | `AI_EXTRA_TOO_LONG` | 422 | Extra instructions are longer than 1,000 characters | M5 |
+| `EXPORT_REFUSED` | 422 | Some questions cannot be written faithfully, so no file was made | Q-06 |
+| `EXPORT_TOO_LARGE` | 422 | The export file would pass 20 MB | Q-06 |
 | `AI_CHECK_NEEDS_KEY` | 422 | Set the correct answer before checking it | Q-01 |
 | `AI_CHECK_NEEDS_TWO_MODELS` | 422 | The two models of an answer check must differ | Q-01 |
 | `AI_CHECK_CLOSED` | 409 | The disagreement was already closed | Q-01 |

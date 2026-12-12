@@ -8,6 +8,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 
 import { AppShell } from "@/components/app-shell";
 import { AiPanel } from "@/components/ai-panel";
+import { ExportButton } from "@/components/export-button";
 import { BlocksField } from "@/components/blocks-field";
 import { ConfirmPanel } from "@/components/confirm-panel";
 import { DuplicatesPanel } from "@/components/duplicates-panel";
@@ -397,6 +398,7 @@ function Editor({ initial, myId }: { initial: Question; myId: string }) {
             <StateBadge state={flow.state} />
           </h1>
           <div className="flex flex-wrap items-center gap-2">
+            {flow.state === "PUBLISHED" && <ExportButton questionId={initial.id} />}
             {editable && (
               <button
                 type="button"

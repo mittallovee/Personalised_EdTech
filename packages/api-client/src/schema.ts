@@ -1217,6 +1217,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/questions/export/qbg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Published questions as HTML with native MathML, for QBG (Q-06)
+         * @description Owner and admins. Each question is followed by its solution. All or nothing: if any question cannot be written faithfully, nothing is, and every reason is listed.
+         */
+        post: operations["export_qbg_api_v1_questions_export_qbg_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/questions": {
         parameters: {
             query?: never;
@@ -1983,6 +2003,26 @@ export interface paths {
          * @description Counts the published past-year questions of one exam in this coaching's bank, by year, chapter and main concept. One language is counted at a time, so a translation is not counted twice. It reflects only the past papers the bank holds.
          */
         get: operations["past_paper_trends_api_v1_bank_trends_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where the bank is thin: published questions by concept, difficulty and format (Q-02)
+         * @description One subject, by main concept, one language at a time.
+         */
+        get: operations["coverage_map_api_v1_bank_coverage_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3881,6 +3921,50 @@ export interface components {
             data: components["schemas"]["ConceptOut"][];
             page: components["schemas"]["PageInfo"];
         };
+        /** CoverageCell */
+        CoverageCell: {
+            /**
+             * Concept Id
+             * Format: uuid
+             */
+            concept_id: string;
+            /** Difficulty */
+            difficulty: number | null;
+            /** Question Type */
+            question_type: string | null;
+            /** Questions */
+            questions: number;
+        };
+        /** CoverageConcept */
+        CoverageConcept: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** CoverageOut */
+        CoverageOut: {
+            /**
+             * Concepts
+             * @description Every active concept of the subject, by name, with or without questions.
+             */
+            concepts: components["schemas"]["CoverageConcept"][];
+            /**
+             * Cells
+             * @description Only the combinations that have questions.
+             */
+            cells: components["schemas"]["CoverageCell"][];
+            /**
+             * Language
+             * @description The one language counted.
+             */
+            language: string | null;
+            /** Languages */
+            languages: string[];
+        };
         /** CreateConcept */
         CreateConcept: {
             /**
@@ -4223,6 +4307,14 @@ export interface components {
             /** Data */
             data: components["schemas"]["ExamOut"][];
             page: components["schemas"]["PageInfo"];
+        };
+        /** ExportIn */
+        ExportIn: {
+            /**
+             * Question Ids
+             * @description In this order.
+             */
+            question_ids: string[];
         };
         /** FeatureFlagsOut */
         FeatureFlagsOut: {
@@ -12188,6 +12280,75 @@ export interface operations {
             };
         };
     };
+    export_qbg_api_v1_questions_export_qbg_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportIn"];
+            };
+        };
+        responses: {
+            /** @description The page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": unknown;
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A question or picture was not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `EXPORT_REFUSED`: `details.problems` says which question and why */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_questions_api_v1_questions_get: {
         parameters: {
             query?: {
@@ -15331,6 +15492,74 @@ export interface operations {
             };
             /** @description You may not use the bank (`PERMISSION_DENIED`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    coverage_map_api_v1_bank_coverage_get: {
+        parameters: {
+            query: {
+                subject_id: string;
+                language?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverageOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description You may not use the bank (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such subject */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
