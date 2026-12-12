@@ -14,17 +14,21 @@ read, and in the state names, so both ``BATCH_STATE_*`` and ``JOB_STATE_*`` are 
 """
 
 import re
+from collections.abc import Sequence
 from typing import Any
 
 from qbank.modules.ai.names import ModelKind, Provider
 from qbank.modules.ai.providers.base import (
     BatchAnswer,
     BatchState,
+    EmbeddingResult,
     ModelInfo,
     ProviderError,
     ProviderErrorKind,
     StructuredRequest,
     StructuredResult,
+    check_texts,
+    checked_vectors,
     jpeg_base64,
 )
 from qbank.modules.ai.providers.http import Http, bad_output, count, json_object
@@ -176,6 +180,33 @@ class GoogleProvider:
             url, headers=self._headers(api_key), body=self._request_body(request)
         )
         return self._result(answer)
+
+    def embed(
+        self, api_key: str, *, model_id: str, texts: Sequence[str], dimensions: int
+    ) -> EmbeddingResult:
+        check_texts(texts)
+        url = f"{self._model_path(model_id)}:batchEmbedContents"
+        # No task type: not every Google embedding model takes one.
+        requests = [
+            {
+                "model": f"models/{model_id}",
+                "content": {"parts": [{"text": text}]},
+                "embedContentConfig": {"outputDimensionality": dimensions},
+            }
+            for text in texts
+        ]
+        answer = self._http.post(url, headers=self._headers(api_key), body={"requests": requests})
+        items = answer.get("embeddings")
+        vectors = [
+            item.get("values") if isinstance(item, dict) else None
+            for item in (items if isinstance(items, list) else [])
+        ]
+        usage = answer.get("usageMetadata")
+        usage = usage if isinstance(usage, dict) else {}
+        return EmbeddingResult(
+            checked_vectors(vectors, count=len(texts), dimensions=dimensions),
+            count(usage.get("promptTokenCount")),
+        )
 
     # --- Economy: Batch Mode -------------------------------------------------------------------
 

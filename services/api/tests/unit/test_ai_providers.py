@@ -28,7 +28,7 @@ from qbank.modules.ai.providers.google import GoogleProvider
 from qbank.modules.ai.providers.http import MAX_RESPONSE_BYTES, Http
 from qbank.modules.ai.providers.openai import OpenAIProvider
 from qbank.modules.ai.providers.openrouter import OpenRouterProvider, per_million
-from qbank.modules.ai.providers.registry import provider_for
+from qbank.modules.ai.providers.registry import embedder_for, provider_for
 from qbank.modules.ai.providers.smoke import smoke
 
 KEY = "test-key-" + "x" * 16 + "0123"  # made up, and too plain to look like a real key
@@ -640,3 +640,90 @@ def test_the_smoke_check_stops_at_a_list_that_fails() -> None:
     worked, lines = smoke(OpenAIProvider(http), KEY, "gpt-x")
     assert not worked
     assert lines == ["List models: FAILED (provider call failed: AUTH (HTTP 401))"]
+
+
+# --- Embeddings (M11 11b) ----------------------------------------------------------------------
+
+
+def test_openai_embeds_in_one_call_and_keeps_the_order_of_the_texts() -> None:
+    body = {
+        "data": [{"index": 1, "embedding": [0, 1]}, {"index": 0, "embedding": [1, 0]}],
+        "usage": {"prompt_tokens": 9},
+    }
+    http, seen = make(reply(body))
+    result = OpenAIProvider(http).embed(
+        KEY, model_id="text-embedding-3-small", texts=["a", "b"], dimensions=2
+    )
+    assert result.vectors == ((1.0, 0.0), (0.0, 1.0))
+    assert result.tokens_in == 9
+    assert str(seen.last.url) == "https://api.openai.com/v1/embeddings"
+    assert seen.body() == {
+        "model": "text-embedding-3-small",
+        "input": ["a", "b"],
+        "dimensions": 2,
+        "encoding_format": "float",
+    }
+    assert seen.last.headers["authorization"] == f"Bearer {KEY}"
+
+
+def test_google_embeds_in_one_batch_call_at_the_size_asked() -> None:
+    http, seen = make(reply({"embeddings": [{"values": [1, 0]}, {"values": [0, 1]}]}))
+    result = GoogleProvider(http).embed(
+        KEY, model_id="gemini-embedding-001", texts=["a", "b"], dimensions=2
+    )
+    assert result.vectors == ((1.0, 0.0), (0.0, 1.0))
+    assert result.tokens_in is None
+    assert str(seen.last.url) == (
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        "gemini-embedding-001:batchEmbedContents"
+    )
+    assert seen.body()["requests"][1] == {
+        "model": "models/gemini-embedding-001",
+        "content": {"parts": [{"text": "b"}]},
+        "embedContentConfig": {"outputDimensionality": 2},
+    }
+
+
+@pytest.mark.parametrize(
+    ("provider", "body"),
+    [
+        (Provider.OPENAI, {}),
+        (Provider.OPENAI, {"data": [{"index": 0, "embedding": [1, 0]}]}),  # one of two
+        (Provider.OPENAI, {"data": [{"index": 0, "embedding": [1, 0]}] * 2}),  # the same twice
+        (
+            Provider.OPENAI,
+            {"data": [{"index": 0, "embedding": [1]}, {"index": 1, "embedding": [1]}]},
+        ),
+        (Provider.GOOGLE, {}),
+        (Provider.GOOGLE, {"embeddings": [{"values": [1, 0]}]}),
+        (Provider.GOOGLE, {"embeddings": [{"values": [1, 0, 0]}] * 2}),  # not the size asked
+    ],
+)
+def test_an_embedding_answer_that_is_not_what_was_asked_is_bad_output(
+    provider: Provider, body: dict[str, Any]
+) -> None:
+    http, _ = make(reply(body))
+    embedder = embedder_for(provider, http)
+    assert embedder is not None
+    with pytest.raises(ProviderError) as refused:
+        embedder.embed(KEY, model_id="m", texts=["a", "b"], dimensions=2)
+    assert refused.value.kind is ProviderErrorKind.BAD_OUTPUT
+
+
+@pytest.mark.parametrize("texts", [[], ["a", "  "], ["a"] * 101])
+def test_nothing_is_sent_for_no_text_an_empty_text_or_too_many(texts: list[str]) -> None:
+    for provider in (Provider.OPENAI, Provider.GOOGLE):
+        http, seen = make(reply({}))
+        embedder = embedder_for(provider, http)
+        assert embedder is not None
+        with pytest.raises(ProviderError) as refused:
+            embedder.embed(KEY, model_id="m", texts=texts, dimensions=2)
+        assert refused.value.kind is ProviderErrorKind.BAD_REQUEST
+        assert seen.requests == []
+
+
+def test_only_openai_and_google_have_an_embedder() -> None:
+    for provider in Provider:
+        http, _ = make(reply({}))
+        expected = provider in (Provider.OPENAI, Provider.GOOGLE)
+        assert (embedder_for(provider, http) is not None) == expected

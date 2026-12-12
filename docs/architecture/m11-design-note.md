@@ -1,6 +1,6 @@
 # M11 Design Note: Find similar and variants
 
-> Status: **Approved by the owner on 2026-12-12, with all the recommendations (M11-D1 to D10). Built so far: 11a.** (written 2026-12-08). Fourth milestone of Phase 2
+> Status: **Approved by the owner on 2026-12-12, with all the recommendations (M11-D1 to D10). Built so far: 11a, and the embedders of 11b.** (written 2026-12-08). Fourth milestone of Phase 2
 > ([Phase 2 plan](./phase-2-plan.md), D1 to D10 accepted 2026-12-01; **D3 there: keep the `t4g.small` server until M11 measures; D4: the coaching's own key, a smaller embedding, exact search first**).
 > Requirements: **F-04** (semantic "find similar" search, P2), **H-11** (AI variant generation: count, mixed target type and difficulty, instructions, keeps the primary concept, P2)
 > · ADRs 0002 (modular monolith), 0004 and 0008 (they already planned pgvector for Phase 2), 0005 (tenant isolation), 0020 (frozen revisions), 0023 (AI keys)
@@ -196,6 +196,9 @@ The coaching, the person and their rights are resolved on the server on every re
 | 11h | Web: Find similar panel, bank action, AI settings section | T98 (part) |
 | 11i | Web: Make variants (groups, cost, progress, side-by-side, create) and the "Variants / Variant of" display; **optional** typed "search by meaning" if you answer M11-D6 with (b) | T98 |
 | 11j | M11 demo notes with the measured speed and size, the browser journey, review pass, handoff and checklist updates, regenerate the OpenAPI file and client | T99 |
+
+11b is in two pull requests (the two embedders; then the settings and the switch), and the cost estimate moves to 11e, where the dry run is.
+Each embedding call takes at most 100 texts. Neither embedder has been run against the real service yet.
 
 Ten PRs at most, as the plan said (8 to 10). If M11-D6 stays (a), 11i is part of 11h and 11j.
 
