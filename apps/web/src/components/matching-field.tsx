@@ -1,5 +1,6 @@
 "use client";
 
+import { MisconceptionField } from "@/components/misconception-field";
 import { ItemsField } from "@/components/items-field";
 import { correctIds, optionsOf, setCorrect, type Content } from "@/lib/question-content";
 import { itemsOf, mappingOf, rightsOf, setMapping } from "@/lib/question-parts";
@@ -102,6 +103,14 @@ export function MatchingField({
                   ))}
                 </div>
               ))}
+              {!correct.has(option.id) && (
+                <MisconceptionField
+                  content={content}
+                  optionId={option.id}
+                  letter={letter}
+                  onChange={onChange}
+                />
+              )}
             </div>
           );
         })}

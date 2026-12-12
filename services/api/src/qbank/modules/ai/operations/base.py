@@ -65,6 +65,15 @@ def question_json(content: dict[str, Any], leave_out: Iterable[str]) -> str:
     """The question as JSON text for a prompt, without the parts the operation must not see (the
     labels always; for solving also the answer and solution). Refuses one too large to send."""
     hidden = set(leave_out)
+    if "answer" in hidden and isinstance(content.get("options"), list):
+        # Only wrong options carry a misconception, so the tags would give the answer away.
+        content = {
+            **content,
+            "options": [
+                {k: v for k, v in o.items() if k != "misconception"} if isinstance(o, dict) else o
+                for o in content["options"]
+            ],
+        }
     text = json.dumps(
         {key: value for key, value in content.items() if key not in hidden},
         ensure_ascii=False,
