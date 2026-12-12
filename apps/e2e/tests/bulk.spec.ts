@@ -1,12 +1,23 @@
 import { expect, test } from "@playwright/test";
 
-import { expectNoSeriousA11yViolations, finishedQuestion, signedInOwner, unique } from "./helpers";
+import {
+  csrfOf,
+  expectNoSeriousA11yViolations,
+  readyContent,
+  signedInOwner,
+  unique,
+} from "./helpers";
 
 // M8 PR 8g (D-17, T74b): tick several questions, preview, send them for review.
 
 test("select questions, preview, and send them all for review", async ({ browser, baseURL }) => {
   const { context } = await signedInOwner(browser, baseURL!, `Bulk ${unique()}`);
-  for (let i = 0; i < 3; i++) await finishedQuestion(context, baseURL!);
+  const content = await readyContent(context, baseURL!);
+  const headers = { Origin: baseURL!, "X-CSRF-Token": await csrfOf(context) };
+  for (let i = 0; i < 3; i++) {
+    const created = await context.request.post("/api/v1/questions", { headers, data: { content } });
+    expect(created.status()).toBe(201);
+  }
 
   const page = await context.newPage();
   await page.goto("/questions");
