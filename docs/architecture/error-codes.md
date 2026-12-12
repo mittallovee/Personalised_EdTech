@@ -98,5 +98,7 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `ALREADY_ARCHIVED` | n/a | Bulk archive only, as a per-question `reason` in a 200 answer: it was already archived, so nothing changed | M8 |
 | `NOT_ARCHIVED` | n/a | Bulk restore only, as a per-question `reason`: it was not archived | M8 |
 
+| `AI_RULE_CHECKS_FAILED` | 422 | The free checks found a mistake that makes a paid AI run pointless (two identical options); fix it first | Q-03 |
+
 Feature modules add specific codes here (e.g. `QUESTION_NOT_EDITABLE`, `TWO_DECIMAL_PLACES_REQUIRED`) in the
 same pull request that introduces them.

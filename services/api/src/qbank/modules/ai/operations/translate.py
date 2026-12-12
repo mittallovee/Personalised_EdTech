@@ -22,6 +22,7 @@ from qbank.modules.ai.operations.base import (
     Prepared,
     RunBase,
     question_json,
+    require_rule_checks,
 )
 from qbank.modules.questions.public import (
     Applied,
@@ -60,6 +61,7 @@ def _errors(content: dict[str, Any]) -> set[tuple[str, str]]:
 
 def prepare(session: Session, question: QuestionForAi, context: PrepareContext) -> Prepared:
     content = question.content
+    require_rule_checks(content)
     languages = language_names()
     target = context.target_language
     if target is None or target not in languages:
