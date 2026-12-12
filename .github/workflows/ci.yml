@@ -97,6 +97,9 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The runner image lists Microsoft's package server, which we don't use; when it refuses
+      # requests, the apt-get update inside the browser install fails the whole job.
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
       - run: pnpm --filter @qbank/e2e exec playwright install --with-deps chromium
       - name: Start the app (docker compose, default local settings)
         env:

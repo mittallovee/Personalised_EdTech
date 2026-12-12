@@ -53,6 +53,7 @@ export type Page =
   | "exams-sources"
   | "import"
   | "answer-limits"
+  | "review-rules"
   | "ai"
   | "prompts"
   | "uploads"
@@ -243,6 +244,17 @@ export function AppShell({
                   className={`${ITEM} ${current === "answer-limits" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
                 >
                   Answer limits
+                </Link>
+              </li>
+            )}
+            {showsUsers(me) && (
+              <li>
+                <Link
+                  href="/admin/review-rules"
+                  aria-current={current === "review-rules" ? "page" : undefined}
+                  className={`${ITEM} ${current === "review-rules" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+                >
+                  Review rules
                 </Link>
               </li>
             )}
