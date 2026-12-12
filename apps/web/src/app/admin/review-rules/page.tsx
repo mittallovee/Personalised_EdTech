@@ -4,6 +4,7 @@ import type { components } from "@qbank/api-client";
 import { useEffect, useState } from "react";
 
 import { AppShell } from "@/components/app-shell";
+import { ReviewerSubjects } from "@/components/reviewer-subjects";
 import { api, errorMessage, ifMatch } from "@/lib/api";
 import { canManageCatalogues } from "@/lib/syllabus";
 import { NETWORK } from "@/lib/use-catalogue";
@@ -62,6 +63,7 @@ export default function ReviewRulesPage() {
           </p>
         )}
       </div>
+      {canManageCatalogues(me) && <ReviewerSubjects />}
     </AppShell>
   );
 }

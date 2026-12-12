@@ -277,3 +277,13 @@ class QuestionLink(Base):
     language: Mapped[str] = mapped_column(String(3))
     created_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ReviewerSubject(Base):
+    """A subject whose review items go to this reviewer (migration 0060, Q-07)."""
+
+    __tablename__ = "reviewer_subjects"
+
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    subject_id: Mapped[UUID] = mapped_column(primary_key=True)

@@ -10,10 +10,16 @@ from qbank.modules.questions.public import (
     QueueCounts,
     QueueFilters,
     QueueRow,
+    Reviewer,
     State,
     list_queue,
+    list_reviewers,
+    my_subjects,
     queue_counts,
+    set_subjects,
 )
+
+__all__ = ["Reviewer", "counts", "list_reviewers", "queue", "set_subjects"]
 
 
 def _require_queue_access(principal: Principal) -> None:
@@ -33,6 +39,7 @@ def queue(
     author_id: UUID | None,
     language: str | None,
     older_than_days: int | None,
+    mine: bool,
     limit: int,
     after: tuple[datetime, UUID] | None,
 ) -> tuple[list[QueueRow], bool]:
@@ -44,6 +51,8 @@ def queue(
         author_id=author_id,
         language=language,
         older_than_days=older_than_days,
+        # With no subject of their own, "mine" shows everything rather than nothing.
+        subject_ids=my_subjects(session, principal) if mine else (),
     )
     return list_queue(session, principal, filters, limit=limit, after=after)
 
