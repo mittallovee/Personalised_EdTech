@@ -398,7 +398,8 @@ def test_an_old_word_file_is_converted_in_the_sandbox_and_read_as_pages(
     good = send(doc_client, team["faculty"], samples.pdf())
     assert run_sandbox(ingest_db, storage_dir) == 2
     done = file_of(doc_client, team["faculty"], sent["id"])
-    assert (done["kind"], done["state"], done["error_code"]) == ("DOC", "READY", None)
+    assert (done["kind"], done["state"], done["error_code"]) == ("DOCX", "READY", None)
+    assert done["legacy_word"] is True
     pages = pages_of(doc_client, team["faculty"], sent["id"])
     assert pages and pages[0]["has_picture"] and "Old Paper" in (pages[0]["text"] or "")
     assert file_of(doc_client, team["faculty"], good["id"])["state"] == "READY"
@@ -449,7 +450,7 @@ def test_without_libreoffice_an_old_word_file_fails_plainly_and_the_worker_goes_
     good = send(doc_client, team["faculty"], samples.pdf())
     assert run_sandbox(ingest_db, storage_dir) == 2
     failed = file_of(doc_client, team["faculty"], old["id"])
-    assert (failed["kind"], failed["state"]) == ("DOC", "FAILED")
+    assert (failed["kind"], failed["legacy_word"], failed["state"]) == ("DOCX", True, "FAILED")
     assert failed["error_code"] == "DOC_CONVERSION_UNAVAILABLE"
     assert pages_of(doc_client, team["faculty"], old["id"]) == []
     assert file_of(doc_client, team["faculty"], good["id"])["state"] == "READY"

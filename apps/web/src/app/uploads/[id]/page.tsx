@@ -145,8 +145,8 @@ function Screen() {
             <div>
               <h1 className="text-2xl font-semibold">{file.file_name}</h1>
               <p className="mt-1 text-sm text-zinc-700 dark:text-zinc-300">
-                {file.kind} · {(file.byte_size / 1024 / 1024).toFixed(1)} MB ·{" "}
-                <span role="status">{stateText(file.state)}</span>
+                {file.legacy_word ? "DOC" : file.kind} · {(file.byte_size / 1024 / 1024).toFixed(1)}{" "}
+                MB · <span role="status">{stateText(file.state)}</span>
                 {file.page_count !== null && ` · ${file.page_count} pages`}
               </p>
               {errorText(file.error_code) && (

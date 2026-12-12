@@ -245,9 +245,10 @@ function Concepts({ content, onChange }: { content: Content; onChange: Change })
         .GET("/api/v1/taxonomy/concepts/{concept_id}", { params: { path: { concept_id: id } } })
         .then(({ data }) => {
           if (data) {
-            const name = data.state === "DEPRECATED" ? `${data.name} (retired)` : data.name;
+            const retired = data.state === "DEPRECATED" && !data.merged_into_id;
+            const name = retired ? `${data.name} (retired)` : data.name;
             setKnown((current) => ({ ...current, [id]: name }));
-            if (data.state === "MERGED" && data.merged_into_id) {
+            if (data.merged_into_id) {
               const target = data.merged_into_id;
               void api()
                 .GET("/api/v1/taxonomy/concepts/{concept_id}", {

@@ -124,7 +124,9 @@ def test_merge_redirects_and_gives_the_merged_name_and_aliases_to_the_target(
     done = merge(client, admin, old, keep["id"])
     assert done.status_code == 200, done.text
     body = done.json()
-    assert body["concept"]["state"] == "MERGED" and body["concept"]["merged_into_id"] == keep["id"]
+    # The API keeps the two states it always had; ``merged_into_id`` says it was merged.
+    assert body["concept"]["state"] == "DEPRECATED"
+    assert body["concept"]["merged_into_id"] == keep["id"]
     assert body["report"]["aliases_added"] == [
         "Second law of motion",
         "Law of acceleration",

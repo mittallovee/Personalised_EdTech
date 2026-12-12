@@ -59,7 +59,8 @@ def _out(row: IngestFile, duplicate_of: UUID | None = None) -> IngestFileOut:
         {
             "id": row.id,
             "file_name": row.file_name,
-            "kind": row.kind,
+            "kind": "DOCX" if row.kind == "DOC" else row.kind,
+            "legacy_word": row.kind == "DOC",
             "byte_size": row.byte_size,
             "state": row.state,
             "page_count": row.page_count,

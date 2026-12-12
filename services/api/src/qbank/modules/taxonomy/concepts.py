@@ -116,7 +116,8 @@ def describe(session: Session, concepts: Sequence[Concept]) -> list[ConceptOut]:
             name=concept.name,
             labels=labels[concept.id],
             aliases=aliases[concept.id],
-            state=concept.state,
+            # The API has two states; a merged concept is one that cannot be chosen.
+            state="DEPRECATED" if concept.state == "MERGED" else concept.state,
             merged_into_id=concept.merged_into_id,
             revision=concept.revision,
             created_at=concept.created_at,

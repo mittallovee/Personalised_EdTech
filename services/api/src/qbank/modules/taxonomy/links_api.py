@@ -244,7 +244,7 @@ def preview_merge(
     summary="Merge this concept into another",
     description=(
         "Owner and admins; send the ETag of the concept being merged in `If-Match`. The concept"
-        " stays (as `MERGED`, pointing at the target); its name and aliases become aliases of the"
+        " stays (`merged_into_id` set); its name and aliases become aliases of the"
         " target, its links move, and saved question versions are not changed. There is no undo"
         " button: see the M10 demo notes."
     ),

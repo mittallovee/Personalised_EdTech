@@ -428,8 +428,8 @@ function ConceptItem({
   onRetire: () => void;
   onRestore: () => void;
 }) {
-  const retired = concept.state === "DEPRECATED";
-  const merged = concept.state === "MERGED";
+  const merged = Boolean(concept.merged_into_id);
+  const retired = concept.state === "DEPRECATED" && !merged;
   const shown = Object.entries(concept.labels)
     .map(([tag, label]) => `${languages.find((l) => l.tag === tag)?.english_name ?? tag}: ${label}`)
     .join(" · ");
@@ -467,7 +467,7 @@ function ConceptItem({
             <Link
               href={`/questions?concept=${concept.id}`}
               className={BUTTON}
-              aria-label={`Find the questions tagged ${concept.name}`}
+              aria-label={`Find its questions: ${concept.name}`}
             >
               Find its questions
             </Link>

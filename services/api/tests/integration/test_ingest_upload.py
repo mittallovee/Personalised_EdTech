@@ -354,7 +354,8 @@ def test_an_old_word_file_is_kept_as_sent_when_the_flag_is_on(
         made = upload(on, headers, data, name="old paper.doc")
         assert made.status_code == 201, made.text
         body = made.json()
-        assert (body["kind"], body["state"], body["byte_size"]) == ("DOC", "UPLOADED", len(data))
+        assert (body["kind"], body["state"], body["byte_size"]) == ("DOCX", "UPLOADED", len(data))
+        assert body["legacy_word"] is True
         original = on.get(f"{FILES}/{body['id']}/original", headers=headers)
     assert original.status_code == 200
     assert original.content == data  # kept exactly as sent

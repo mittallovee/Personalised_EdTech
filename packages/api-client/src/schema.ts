@@ -1045,7 +1045,7 @@ export interface paths {
         put?: never;
         /**
          * Merge this concept into another
-         * @description Owner and admins; send the ETag of the concept being merged in `If-Match`. The concept stays (as `MERGED`, pointing at the target); its name and aliases become aliases of the target, its links move, and saved question versions are not changed. There is no undo button: see the M10 demo notes.
+         * @description Owner and admins; send the ETag of the concept being merged in `If-Match`. The concept stays (`merged_into_id` set); its name and aliases become aliases of the target, its links move, and saved question versions are not changed. There is no undo button: see the M10 demo notes.
          */
         post: operations["merge_concept_api_v1_taxonomy_concepts__concept_id__merge_post"];
         delete?: never;
@@ -4383,13 +4383,13 @@ export interface components {
             aliases: string[];
             /**
              * State
-             * @description DEPRECATED and MERGED concepts cannot be chosen for new questions.
+             * @description DEPRECATED concepts cannot be chosen for new questions. A concept that was merged into another also reads DEPRECATED here; `merged_into_id` tells them apart.
              * @enum {string}
              */
-            state: "ACTIVE" | "DEPRECATED" | "MERGED";
+            state: "ACTIVE" | "DEPRECATED";
             /**
              * Merged Into Id
-             * @description For a MERGED concept, the concept it was merged into (use that one instead).
+             * @description Set only for a concept merged into another: use that one instead. Null for every other concept.
              */
             merged_into_id: string | null;
             /** Revision */
@@ -5114,7 +5114,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "PDF" | "DOCX" | "DOC" | "JPEG" | "PNG" | "WEBP" | "HEIC";
+            kind: "PDF" | "DOCX" | "JPEG" | "PNG" | "WEBP" | "HEIC";
             /**
              * State
              * @enum {string}
@@ -5334,7 +5334,12 @@ export interface components {
              * @description Decided from the file's first bytes, never from its name.
              * @enum {string}
              */
-            kind: "PDF" | "DOCX" | "DOC" | "JPEG" | "PNG" | "WEBP" | "HEIC";
+            kind: "PDF" | "DOCX" | "JPEG" | "PNG" | "WEBP" | "HEIC";
+            /**
+             * Legacy Word
+             * @description True for an old Word `.doc` file; its `kind` reads `DOCX` (a Word document).
+             */
+            legacy_word: boolean;
             /** Byte Size */
             byte_size: number;
             /**

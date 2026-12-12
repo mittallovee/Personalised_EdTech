@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from qbank.core.pagination import PageInfo
 
-Kind = Literal["PDF", "DOCX", "DOC", "JPEG", "PNG", "WEBP", "HEIC"]
+Kind = Literal["PDF", "DOCX", "JPEG", "PNG", "WEBP", "HEIC"]
 State = Literal[
     "UPLOADED", "RENDERING", "READY", "EXTRACTING", "DONE", "PARTIAL", "FAILED", "CANCELLED"
 ]
@@ -16,6 +16,9 @@ class IngestFileOut(BaseModel):
     id: UUID
     file_name: str = Field(description="A label only: what the file was called when it was sent.")
     kind: Kind = Field(description="Decided from the file's first bytes, never from its name.")
+    legacy_word: bool = Field(
+        description="True for an old Word `.doc` file; its `kind` reads `DOCX` (a Word document)."
+    )
     byte_size: int
     state: State = Field(
         description="`UPLOADED` waiting to be read, `RENDERING` being turned into pages, `READY`"
