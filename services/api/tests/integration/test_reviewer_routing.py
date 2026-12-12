@@ -66,7 +66,11 @@ def test_my_subjects_narrows_the_queue_and_gives_no_permission(
             {"org": org, "klass": catalogue.class_id},
         )
         other = session.execute(
-            text("SELECT id FROM taxonomy_nodes WHERE name_key = 'chemistry'")
+            text(
+                "SELECT id FROM taxonomy_nodes"
+                " WHERE organization_id = :org AND name_key = 'chemistry'"
+            ),
+            {"org": org},
         ).scalar_one()
 
     assert len(queue(client, team, "qc", mine=True)) == 1  # none assigned yet: everything
@@ -89,8 +93,11 @@ def test_long_waits_are_flagged_and_admins_see_speed(
     assert row["overdue"] is False
     with owner_db.transaction(TenantContext(organization_id=team["owner"].org_id)) as session:
         session.execute(
-            text("UPDATE question_versions SET state_changed_at = state_changed_at - :ago"),
-            {"ago": timedelta(days=4)},
+            text(
+                "UPDATE question_versions SET state_changed_at = state_changed_at - :ago"
+                " WHERE master_id = :id"
+            ),
+            {"ago": timedelta(days=4), "id": question["id"]},
         )
     [row] = queue(client, team, "qc")
     assert row["overdue"] is True
