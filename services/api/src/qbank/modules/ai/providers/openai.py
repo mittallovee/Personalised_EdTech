@@ -15,17 +15,21 @@ files expire by themselves.
 
 import json
 import re
+from collections.abc import Sequence
 from typing import Any
 
 from qbank.modules.ai.names import ModelKind, Provider
 from qbank.modules.ai.providers.base import (
     BatchAnswer,
     BatchState,
+    EmbeddingResult,
     ModelInfo,
     ProviderError,
     ProviderErrorKind,
     StructuredRequest,
     StructuredResult,
+    check_texts,
+    checked_vectors,
     jpeg_base64,
 )
 from qbank.modules.ai.providers.http import (
@@ -153,6 +157,36 @@ class OpenAIProvider:
             f"{BASE_URL}/v1/responses", headers=self._headers(api_key), body=self._body(request)
         )
         return self._result(answer)
+
+    def embed(
+        self, api_key: str, *, model_id: str, texts: Sequence[str], dimensions: int
+    ) -> EmbeddingResult:
+        check_texts(texts)
+        answer = self._http.post(
+            f"{BASE_URL}/v1/embeddings",
+            headers=self._headers(api_key),
+            body={
+                "model": model_id,
+                "input": list(texts),
+                "dimensions": dimensions,
+                "encoding_format": "float",
+            },
+        )
+        items = answer.get("data")
+        by_index = {
+            item.get("index"): item.get("embedding")
+            for item in (items if isinstance(items, list) else [])
+            if isinstance(item, dict) and type(item.get("index")) is int
+        }
+        if not isinstance(items, list) or len(items) != len(texts):
+            raise bad_output()
+        vectors = [by_index.get(position) for position in range(len(texts))]
+        usage = answer.get("usage")
+        usage = usage if isinstance(usage, dict) else {}
+        return EmbeddingResult(
+            checked_vectors(vectors, count=len(texts), dimensions=dimensions),
+            count(usage.get("prompt_tokens")),
+        )
 
     # --- Economy: the Batch API ----------------------------------------------------------------
 
