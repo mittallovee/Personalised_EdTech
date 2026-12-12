@@ -801,7 +801,10 @@ test("an equation can be inserted into a paragraph at the cursor with the visual
     await field.click({ position: { x: 5, y: 10 } });
     await page.keyboard.press("Control+a");
     await page.keyboard.type("a/b");
-    expect(await field.evaluate((math) => (math as HTMLInputElement).value)).toContain("frac");
+    // The whole value: keys lost while the editor loads can still leave some fraction.
+    expect(await field.evaluate((math) => (math as HTMLInputElement).value)).toBe(
+      String.raw`\frac{a}{b}`,
+    );
   }).toPass({ timeout: 15_000 });
   await editor.getByRole("button", { name: "Use this equation" }).click();
   await expect(editor).toHaveCount(0);
