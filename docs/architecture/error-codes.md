@@ -71,6 +71,9 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `AI_KEY_UNREADABLE` | 409 | The stored key cannot be opened (the master key changed); an admin enters it again | M5 |
 | `AI_QUESTION_NOT_EDITABLE` | 409 | A real run needs an editable question; run it as a test, or withdraw the question | M5 |
 | `AI_EXTRA_TOO_LONG` | 422 | Extra instructions are longer than 1,000 characters | M5 |
+| `AI_CHECK_NEEDS_KEY` | 422 | Set the correct answer before checking it | Q-01 |
+| `AI_CHECK_NEEDS_TWO_MODELS` | 422 | The two models of an answer check must differ | Q-01 |
+| `AI_CHECK_CLOSED` | 409 | The disagreement was already closed | Q-01 |
 | `AI_TAG_NEEDS_SUBJECT` | 422 | Tagging needs the question's subject chosen first | M5 |
 | `AI_TAG_NO_SYLLABUS` | 422 | The subject has no chapters or no concepts to choose from | M5 |
 | `AI_TAG_SYLLABUS_TOO_LARGE` | 422 | The subject's syllabus is too large to send in one request | M5 |

@@ -16335,6 +16335,292 @@
         }
       }
     },
+    "/api/v1/questions/{question_id}/answer-checks": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Have two models solve a question and compare with its key (Q-01)",
+        "description": "Costs two solve runs. Neither model sees the stored answer, nothing in the question changes, and a disagreement is listed for reviewers until one closes it.",
+        "operationId": "create_check_api_v1_questions__question_id__answer_checks_post",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Question Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerCheckOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERMISSION_DENIED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such question or check",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A model, key or budget cannot be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`AI_CHECK_NEEDS_KEY`, `AI_CHECK_NEEDS_TWO_MODELS`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/answer-checks": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Answers that disagree with the key and are not closed (Q-01)",
+        "description": "For people who may see the review queue. The newest 100.",
+        "operationId": "list_checks_api_v1_answer_checks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerChecksOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERMISSION_DENIED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such question or check",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/answer-checks/{check_id}/resolve": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Close a disagreement after looking at it (Q-01)",
+        "operationId": "resolve_check_api_v1_answer_checks__check_id__resolve_post",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "check_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Check Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveCheck"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerCheckOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERMISSION_DENIED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such question or check",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`AI_CHECK_CLOSED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/features": {
       "get": {
         "tags": [
@@ -18777,6 +19063,100 @@
         ],
         "title": "AdjustUsage"
       },
+      "AnswerCheckOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "question_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Question Id"
+          },
+          "outcome": {
+            "type": "string",
+            "title": "Outcome",
+            "description": "`AGREES`, `DISAGREES` or `UNFINISHED` (a model failed)."
+          },
+          "key": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Key",
+            "description": "The stored answer when it was checked."
+          },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/ModelAnswer"
+            },
+            "type": "array",
+            "title": "Answers"
+          },
+          "question_changed": {
+            "type": "boolean",
+            "title": "Question Changed",
+            "description": "The question was edited after this check."
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "resolution_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Note"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "question_id",
+          "outcome",
+          "key",
+          "answers",
+          "question_changed",
+          "resolved_at",
+          "resolution_note",
+          "created_at"
+        ],
+        "title": "AnswerCheckOut"
+      },
+      "AnswerChecksOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerCheckOut"
+            },
+            "type": "array",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "AnswerChecksOut"
+      },
       "AnswerRulesOut": {
         "properties": {
           "revision": {
@@ -19911,6 +20291,33 @@
           "new_role"
         ],
         "title": "ChangeRole"
+      },
+      "CheckRequest": {
+        "properties": {
+          "model_ids": {
+            "prefixItems": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "string",
+                "format": "uuid"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Model Ids",
+            "description": "Two different enabled models."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model_ids"
+        ],
+        "title": "CheckRequest"
       },
       "ConceptOut": {
         "properties": {
@@ -22394,6 +22801,46 @@
         "title": "Mode",
         "description": "Now runs at once; Economy is a batch run at the provider's lower price, finished later."
       },
+      "ModelAnswer": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer",
+            "description": "Null when the run failed."
+          },
+          "agrees": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agrees",
+            "description": "With the stored key. Null when there is no answer."
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "answer",
+          "agrees"
+        ],
+        "title": "ModelAnswer"
+      },
       "ModelChoiceOut": {
         "properties": {
           "id": {
@@ -24506,6 +24953,22 @@
           "expected_role"
         ],
         "title": "RemoveMember"
+      },
+      "ResolveCheck": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "note"
+        ],
+        "title": "ResolveCheck"
       },
       "ResolveRun": {
         "properties": {
