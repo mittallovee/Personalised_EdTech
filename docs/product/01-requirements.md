@@ -173,6 +173,19 @@ Admins/Owner hold all grants implicitly.
 | H-17 | **Live model catalogue**: the list of models is fetched from each provider's model-list API with the coaching's key (refresh on demand + daily), so users always choose from what the provider offers *today*; admin enables models; capability (text/vision/JSON) and price info come from provider data or an admin-editable overlay; unknown price → cost shown as "unknown", budget rules still apply | P1 | **N** |
 | H-18 | **Economy AI runs (batch mode)**: for work that is not urgent, a run can use the provider's Batch API (Anthropic, OpenAI, Google and OpenRouter offer one, typically about half price with results within 24 hours, often much sooner). Each run offers "Now (normal price)" or "Economy (about half price, done within 24 h)"; admins set the default per operation; Economy appears only for **models** that support batch and have a known price (support, discount and price are recorded per model in the H-17 catalogue, since providers decide this model by model). The user keeps working; each run remembers the question revision it was based on (H-15). Budgets (H-06) reserve the estimated cost at submission, and every ending settles the reservation: success replaces it with the actual charge, while cancelled, expired or failed batches release it (keeping only any charge the provider actually made), so a dead batch never blocks the budget. When results arrive they are recorded like any other run (H-05 ledger at the actual discounted cost) and applied **only if the question is still at that revision and the submitter is still allowed to make that change** (B-10); otherwise the result is kept unapplied (**"out of date"** or **"needs review"**) for an authorised user to review, apply by hand or re-run, and never overwrites newer work. A batch is submitted at most once, even after a crash or a cancellation in flight; a run whose submission outcome is unknown is reconciled with the provider, never silently re-sent (N-05; see ADR-0009). An in-app notification (I-01) links to the results. Economy runs can be cancelled while waiting (a result that still arrives after cancelling is kept but never applied); expired or failed batches are reported, never silently retried at full price | P1 | N (19 Oct) |
 
+### Q. Quality and insight (added by the owner on 2026-12-12)
+
+| ID | Requirement | Phase | Origin |
+|---|---|---|---|
+| Q-01 | Two-model answer check: two different AI models solve a question; an answer that disagrees with the stored key goes to review | P2 | N |
+| Q-02 | Syllabus coverage map: published questions by concept, difficulty and format, showing where the bank is thin | P2 | N |
+| Q-03 | Free rule checks on save, before any paid AI run (identical options, numerical answer format and so on) | P2 | N |
+| Q-04 | Past-paper trend view: chapter and concept weight per year for JEE Main, JEE Advanced and NEET, from the stored past-paper fields | P2 | N |
+| Q-05 | Misconception tags on wrong options: each distractor names the mistake it targets | P2 | N |
+| Q-06 | Export as HTML with inline MathML (QBG format), the reverse of the equation import | P2 | N |
+| Q-07 | Reviewer routing: review items go by subject; wait times and reviewer speed are shown; items waiting too long are flagged | P2 | N |
+| Q-08 | Template numericals: one physics numerical with value ranges and an answer formula generates many versions with calculated answers | P2 | N |
+
 ### I. Notifications, admin & audit
 
 | ID | Requirement | Phase | Origin |

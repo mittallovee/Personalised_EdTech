@@ -65,7 +65,7 @@ def check_options(content: dict[str, object], rules: Rules, out: Findings) -> li
             )
             continue
         for key in obj:
-            if key not in ("id", "content"):
+            if key not in ("id", "content", "misconception"):
                 out.error(at_key(where, str(key)), "UNKNOWN_FIELD", f"An option has no '{key}'.")
         option_id = obj.get("id")
         if not isinstance(option_id, str) or not is_id(option_id):
