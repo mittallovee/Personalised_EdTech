@@ -95,6 +95,8 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `AI_PROMPT_PERSONAL_NOT_ACTIVATED` | 409 | A personal prompt is picked when running; it has no active version | M5 |
 | `AI_PROMPT_NOT_RESETTABLE` | 409 | Only a coaching's own prompt can be reset to the platform default | M5 |
 | `AI_PROMPT_NO_UPDATE` | 409 | There is no newer platform default to adopt or dismiss | M5 |
+| `ALREADY_ARCHIVED` | n/a | Bulk archive only, as a per-question `reason` in a 200 answer: it was already archived, so nothing changed | M8 |
+| `NOT_ARCHIVED` | n/a | Bulk restore only, as a per-question `reason`: it was not archived | M8 |
 
 Feature modules add specific codes here (e.g. `QUESTION_NOT_EDITABLE`, `TWO_DECIMAL_PLACES_REQUIRED`) in the
 same pull request that introduces them.
