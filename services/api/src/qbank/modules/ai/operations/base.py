@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from qbank.core.auth import Principal
 from qbank.core.errors import ValidationFailed
-from qbank.modules.questions.public import Applied
+from qbank.modules.questions.public import Applied, validate_content
 
 
 class BadOutput(Exception):
@@ -48,10 +48,32 @@ class PrepareContext:
 ApplyStep = Callable[[Session, Principal, RunBase, dict[str, Any]], Applied]
 
 
+# Findings that make paying for a run pointless until a person has fixed them (Q-03).
+_POINTLESS_TO_RUN = frozenset({"OPTIONS_IDENTICAL", "MAPPING_IDENTICAL"})
+
+
+def require_rule_checks(content: dict[str, Any]) -> None:
+    """Refuse a paid run on a question that the free checks already show to be broken."""
+    for finding in validate_content(content):
+        if finding.code in _POINTLESS_TO_RUN:
+            raise ValidationFailed(
+                f"Fix this before using the AI: {finding.message}", code="AI_RULE_CHECKS_FAILED"
+            )
+
+
 def question_json(content: dict[str, Any], leave_out: Iterable[str]) -> str:
     """The question as JSON text for a prompt, without the parts the operation must not see (the
     labels always; for solving also the answer and solution). Refuses one too large to send."""
     hidden = set(leave_out)
+    if "answer" in hidden and isinstance(content.get("options"), list):
+        # Only wrong options carry a misconception, so the tags would give the answer away.
+        content = {
+            **content,
+            "options": [
+                {k: v for k, v in o.items() if k != "misconception"} if isinstance(o, dict) else o
+                for o in content["options"]
+            ],
+        }
     text = json.dumps(
         {key: value for key, value in content.items() if key not in hidden},
         ensure_ascii=False,
