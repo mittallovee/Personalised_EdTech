@@ -72,6 +72,8 @@ class ItemResult:
     outcome: Outcome
     reason: str | None = None
     message: str | None = None
+    # A preview of submit says which working copy it looked at; the real run sends it back.
+    etag: str | None = None
 
 
 def _apply(
@@ -81,6 +83,7 @@ def _apply(
     item: Item,
     request_id: str | None,
     change: LabelChange | None,
+    preview: bool,
 ) -> ItemResult:
     done = ItemResult(str(item.question_id), Outcome.OK)
     try:
@@ -103,14 +106,17 @@ def _apply(
                     "These labels are already so.",
                 )
             if action is BulkAction.SUBMIT:
+                if_match = item.if_match
+                if if_match is None and preview:
+                    if_match = service.working_etag(session, principal, item.question_id)
                 service.submit(
                     session,
                     principal,
                     item.question_id,
-                    if_match=item.if_match,
+                    if_match=if_match,
                     request_id=request_id,
                 )
-                return done
+                return ItemResult(done.question_id, Outcome.OK, etag=if_match)
             archive = action is BulkAction.ARCHIVE
             # Locked before the service's own lock, to tell "changed" from "was already so".
             archived_at = session.execute(
@@ -156,6 +162,7 @@ def run(
     *,
     request_id: str | None,
     change: LabelChange | None = None,
+    preview: bool = False,
 ) -> list[ItemResult]:
     """Do ``action`` to each item; the results are in the order asked for.
 
@@ -163,7 +170,7 @@ def run(
     """
     require(principal, Action.CREATE_QUESTIONS)
     results = {
-        item.question_id: _apply(session, principal, action, item, request_id, change)
+        item.question_id: _apply(session, principal, action, item, request_id, change, preview)
         for item in sorted(items, key=lambda item: item.question_id)
     }
     return [results[item.question_id] for item in items]

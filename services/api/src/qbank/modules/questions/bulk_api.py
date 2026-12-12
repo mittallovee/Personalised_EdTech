@@ -99,6 +99,9 @@ class BulkItemOut(BaseModel):
     outcome: bulk.Outcome
     reason: str | None = Field(description="The error code the single action would have given")
     message: str | None
+    etag: str | None = Field(
+        description="Submit only: the working copy looked at; send it as `if_match` to submit it."
+    )
 
 
 class BulkActionOut(BaseModel):
@@ -145,7 +148,13 @@ def _bulk(
             if dry_run:
                 raise _Preview(
                     bulk.run(
-                        session, principal, action, items, request_id=request_id, change=change
+                        session,
+                        principal,
+                        action,
+                        items,
+                        request_id=request_id,
+                        change=change,
+                        preview=True,
                     )
                 )
             results = bulk.run_once(
@@ -169,7 +178,11 @@ def _bulk(
         failed=sum(r.outcome is bulk.Outcome.FAILED for r in results),
         results=[
             BulkItemOut(
-                id=UUID(r.question_id), outcome=r.outcome, reason=r.reason, message=r.message
+                id=UUID(r.question_id),
+                outcome=r.outcome,
+                reason=r.reason,
+                message=r.message,
+                etag=r.etag,
             )
             for r in results
         ],
@@ -226,6 +239,10 @@ def bulk_label_questions(
     )
 
 
-_route(bulk.BulkAction.SUBMIT, "Send many questions for review", "Each item needs `if_match`.")
+_route(
+    bulk.BulkAction.SUBMIT,
+    "Send many questions for review",
+    "Each item needs `if_match`; a preview without it returns the `etag` to send.",
+)
 _route(bulk.BulkAction.ARCHIVE, "Archive many questions", "Its author or an admin only.")
 _route(bulk.BulkAction.RESTORE, "Restore many archived questions", "Its author or an admin only.")

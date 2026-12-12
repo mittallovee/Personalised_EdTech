@@ -28,6 +28,7 @@ from qbank.modules.questions.formats import (
 )
 from qbank.modules.questions.metadata import check_metadata
 from qbank.modules.questions.misconceptions import check_misconceptions
+from qbank.modules.questions.rule_checks import check_rules
 from qbank.modules.questions.rules import DEFAULT_RULES, Rules
 
 SCHEMA_VERSION = 1
@@ -107,6 +108,7 @@ def validate_content(content: object, rules: Rules = DEFAULT_RULES) -> list[Find
     if question_type is not None:
         _check_type(question_type, obj, rules, out)
         check_misconceptions(obj, out)
+        check_rules(obj, out)
     return out.items
 
 

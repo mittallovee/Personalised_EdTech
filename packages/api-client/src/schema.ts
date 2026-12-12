@@ -1168,7 +1168,7 @@ export interface paths {
         put?: never;
         /**
          * Send many questions for review
-         * @description Each item needs `if_match`. Up to 100 questions; each is done or refused on its own, exactly as the single action would. Use `dry_run=true` for a preview.
+         * @description Each item needs `if_match`; a preview without it returns the `etag` to send. Up to 100 questions; each is done or refused on its own, exactly as the single action would. Use `dry_run=true` for a preview.
          */
         post: operations["bulk_submit_questions_api_v1_questions_bulk_submit_post"];
         delete?: never;
@@ -3458,6 +3458,11 @@ export interface components {
             reason: string | null;
             /** Message */
             message: string | null;
+            /**
+             * Etag
+             * @description Submit only: the working copy looked at; send it as `if_match` to submit it.
+             */
+            etag: string | null;
         };
         /** BulkLabelsIn */
         BulkLabelsIn: {
