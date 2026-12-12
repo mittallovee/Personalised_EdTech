@@ -287,3 +287,18 @@ class ReviewerSubject(Base):
     organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), primary_key=True)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
     subject_id: Mapped[UUID] = mapped_column(primary_key=True)
+
+
+class QuestionTemplate(Base):
+    """The value ranges and answer formula of a template question (migration 0061, Q-08)."""
+
+    __tablename__ = "question_templates"
+
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), primary_key=True)
+    question_id: Mapped[UUID] = mapped_column(primary_key=True)
+    variables: Mapped[list[dict[str, str]]] = mapped_column(JSONB)
+    formula: Mapped[str]
+    updated_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

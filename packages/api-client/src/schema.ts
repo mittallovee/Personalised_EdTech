@@ -1833,6 +1833,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/questions/{question_id}/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A question's template (Q-08) */
+        get: operations["get_template_api_v1_questions__question_id__template_get"];
+        /**
+         * Save the value ranges and answer formula of a template (Q-08)
+         * @description The question's text holds `[[name]]` where a value goes, and may use `[[answer]]` in the solution.
+         */
+        put: operations["put_template_api_v1_questions__question_id__template_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/{question_id}/template/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview or make versions of a template (Q-08) */
+        post: operations["make_versions_api_v1_questions__question_id__template_versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications": {
         parameters: {
             query?: never;
@@ -4315,6 +4353,22 @@ export interface components {
              */
             message: string;
         };
+        /** GenerateIn */
+        GenerateIn: {
+            /** Count */
+            count: number;
+            /**
+             * Seed
+             * @description The same seed gives the same versions.
+             */
+            seed: number;
+            /**
+             * Create
+             * @description Make drafts; otherwise only preview.
+             * @default false
+             */
+            create: boolean;
+        };
         /** GlossaryEntryOut */
         GlossaryEntryOut: {
             /**
@@ -5234,6 +5288,68 @@ export interface components {
             /** Data */
             data: components["schemas"]["NotificationOut"][];
             page: components["schemas"]["PageInfo"];
+        };
+        /** NumericTemplateIn */
+        NumericTemplateIn: {
+            /** Variables */
+            variables: components["schemas"]["NumericVariable"][];
+            /**
+             * Formula
+             * @description For example `u + a * t`.
+             */
+            formula: string;
+        };
+        /** NumericTemplateOut */
+        NumericTemplateOut: {
+            template: components["schemas"]["NumericTemplateIn"] | null;
+        };
+        /** NumericVariable */
+        NumericVariable: {
+            /** Name */
+            name: string;
+            /**
+             * Minimum
+             * @description A decimal number as text.
+             */
+            minimum: string;
+            /**
+             * Maximum
+             * @description A decimal number as text.
+             */
+            maximum: string;
+            /**
+             * Step
+             * @description A decimal number as text.
+             */
+            step: string;
+        };
+        /** NumericVersionOut */
+        NumericVersionOut: {
+            /** Values */
+            values: {
+                [key: string]: string;
+            };
+            /** Answer */
+            answer: string;
+            /** Stem */
+            stem: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Question Id
+             * @description Set when a draft was made.
+             */
+            question_id: string | null;
+            /** Code */
+            code: string | null;
+        };
+        /** NumericVersionsOut */
+        NumericVersionsOut: {
+            /**
+             * Versions
+             * @description Fewer than asked if the ranges run out.
+             */
+            versions: components["schemas"]["NumericVersionOut"][];
         };
         /**
          * Op
@@ -14745,6 +14861,206 @@ export interface operations {
             };
             /** @description `If-Match` is missing (`IF_MATCH_REQUIRED`) */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_template_api_v1_questions__question_id__template_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NumericTemplateOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question or template */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `TEMPLATE_INVALID`: the message says what to fix */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_template_api_v1_questions__question_id__template_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NumericTemplateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NumericTemplateOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question or template */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `TEMPLATE_INVALID`: the message says what to fix */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    make_versions_api_v1_questions__question_id__template_versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NumericVersionsOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question or template */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `TEMPLATE_INVALID`: the message says what to fix */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

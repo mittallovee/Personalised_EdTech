@@ -21,10 +21,12 @@ import { OptionsField } from "@/components/options-field";
 import { PassagePanel } from "@/components/passage-panel";
 import { ReturnForm } from "@/components/return-form";
 import { TypedAnswerField } from "@/components/typed-answer-field";
+import { TemplatePanel } from "@/components/template-panel";
 import { StateBadge, WorkflowBar } from "@/components/workflow-bar";
 import { api, errorMessage, ifMatch } from "@/lib/api";
 import { moveToCheckpoint, pinOf } from "@/lib/passage-pin";
 import { blocksOf, formatLabel, savedLabel, withField } from "@/lib/question-content";
+import { NUMERIC_TYPES } from "@/lib/template";
 import { useAutosave, type SaveState } from "@/lib/use-autosave";
 import { NETWORK } from "@/lib/use-catalogue";
 import { useMe } from "@/lib/use-me";
@@ -663,6 +665,9 @@ function Editor({ initial, myId }: { initial: Question; myId: string }) {
         <div className="grid content-start gap-4">
           <FindingsPanel findings={save.findings} title={findingsTitle(flow.review_revision_id)} />
           <DuplicatesPanel questionId={initial.id} myId={myId} stamp={steps} state={flow.state} />
+          {editable && !archived && NUMERIC_TYPES.includes(String(save.content.question_type)) && (
+            <TemplatePanel questionId={initial.id} content={save.content} prepare={save.flush} />
+          )}
         </div>
       </div>
     </div>
