@@ -53,6 +53,61 @@ resource "aws_cloudwatch_metric_alarm" "http_5xx" {
   alarm_actions       = [aws_sns_topic.alerts.arn]
 }
 
+# Two things the error alarms above do not see. A request that is slow but succeeds logs no error. A background job
+# that has used up all its attempts is logged as a warning ("job_failed"), not an error: retries are expected, so
+# only the final failure is worth an email.
+resource "aws_cloudwatch_log_metric_filter" "slow_requests" {
+  name           = "qbank-slow-requests"
+  log_group_name = aws_cloudwatch_log_group.app.name
+  pattern        = "{ ($.event = \"request_completed\") && ($.duration_ms > 2000) }"
+  metric_transformation {
+    name          = "SlowRequests"
+    namespace     = "Qbank"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_log_metric_filter" "jobs_failed" {
+  name           = "qbank-jobs-failed"
+  log_group_name = aws_cloudwatch_log_group.app.name
+  pattern        = "{ $.event = \"job_failed\" }"
+  metric_transformation {
+    name          = "JobsFailed"
+    namespace     = "Qbank"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "slow_requests" {
+  alarm_name          = "qbank-slow-requests"
+  alarm_description   = "At least ${var.slow_request_threshold} requests took over 2 seconds in 15 minutes. Is the server or database CPU high too?"
+  namespace           = "Qbank"
+  metric_name         = "SlowRequests"
+  statistic           = "Sum"
+  period              = 900
+  evaluation_periods  = 1
+  threshold           = var.slow_request_threshold
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+}
+
+resource "aws_cloudwatch_metric_alarm" "jobs_failed" {
+  alarm_name          = "qbank-jobs-failed"
+  alarm_description   = "A background job failed after all its attempts. Logs Insights on /qbank/app: filter event = 'job_failed'."
+  namespace           = "Qbank"
+  metric_name         = "JobsFailed"
+  statistic           = "Sum"
+  period              = 900
+  evaluation_periods  = 1
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+}
+
 # One page to look at (the first three dashboards in an account are free).
 resource "aws_cloudwatch_dashboard" "main" {
   dashboard_name = "qbank"
@@ -78,8 +133,8 @@ resource "aws_cloudwatch_dashboard" "main" {
       {
         type = "metric", x = 0, y = 6, width = 12, height = 6
         properties = {
-          title   = "Application errors and failed requests (5 min)", region = var.region, stat = "Sum", period = 300
-          metrics = [["Qbank", "AppErrors"], ["Qbank", "Http5xx"]]
+          title   = "Errors, failed and slow requests, failed jobs (5 min)", region = var.region, stat = "Sum", period = 300
+          metrics = [["Qbank", "AppErrors"], ["Qbank", "Http5xx"], ["Qbank", "SlowRequests"], ["Qbank", "JobsFailed"]]
         }
       },
       {
@@ -101,6 +156,8 @@ resource "aws_cloudwatch_dashboard" "main" {
               aws_cloudwatch_metric_alarm.database_cpu.arn,
               aws_cloudwatch_metric_alarm.app_errors.arn,
               aws_cloudwatch_metric_alarm.http_5xx.arn,
+              aws_cloudwatch_metric_alarm.slow_requests.arn,
+              aws_cloudwatch_metric_alarm.jobs_failed.arn,
             ],
             aws_cloudwatch_metric_alarm.site_down[*].arn,
           )
