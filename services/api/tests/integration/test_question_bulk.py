@@ -93,7 +93,9 @@ def events(owner_db: Database, org_id: Any) -> list[str]:
             session.scalars(
                 select(AuditEvent.action).where(
                     AuditEvent.organization_id == org_id,
-                    AuditEvent.action.in_(["QUESTION_SUBMITTED", "BULK_ACTION"]),
+                    AuditEvent.action.in_(
+                        ["QUESTION_SUBMITTED", "QUESTION_LABELS_CHANGED", "BULK_ACTION"]
+                    ),
                 )
             )
         )
@@ -215,3 +217,108 @@ def test_a_bad_list_is_refused(
 ) -> None:
     headers = sign_in(client, team["author"].email)
     assert bulk(client, headers, "archive", items).status_code == 400
+
+
+# --- Labels (8f) ------------------------------------------------------------------------------
+
+
+def label(
+    client: TestClient,
+    headers: dict[str, str],
+    items: list[dict[str, str]],
+    labels: dict[str, Any],
+    *,
+    dry_run: bool = False,
+    key: str | None = None,
+) -> Any:
+    return client.post(
+        f"{PATH}/bulk/labels",
+        json={"items": [{"id": item["id"]} for item in items], "labels": labels},
+        params={"dry_run": dry_run},
+        headers={**headers, **({"Idempotency-Key": key} if key else {})},
+    )
+
+
+def metadata(client: TestClient, headers: dict[str, str], item: dict[str, str]) -> dict[str, Any]:
+    body = client.get(f"{PATH}/{item['id']}", headers=headers).json()
+    return dict(body["content"]["metadata"])
+
+
+def test_labels_change_only_what_was_sent(
+    client: TestClient, owner_db: Database, team: dict[str, Member], content: dict[str, Any]
+) -> None:
+    headers = sign_in(client, team["author"].email)
+    item = start(client, headers, content)
+    before = metadata(client, headers, item)
+
+    preview = label(client, headers, [item], {"difficulty": 9}, dry_run=True)
+    assert outcomes(preview) == [("OK", None)]
+    assert metadata(client, headers, item) == before
+
+    done = label(client, headers, [item], {"difficulty": 9, "bloom_level": "EVALUATE"}, key="l-1")
+    assert outcomes(done) == [("OK", None)]
+    assert metadata(client, headers, item) == before | {"difficulty": 9, "bloom_level": "EVALUATE"}
+    assert events(owner_db, team["owner"].org_id).count("QUESTION_LABELS_CHANGED") == 1
+
+    again = label(client, headers, [item], {"difficulty": 9, "bloom_level": "EVALUATE"})
+    assert outcomes(again) == [("SKIPPED", "NO_CHANGE")]
+    retried = label(
+        client, headers, [item], {"difficulty": 9, "bloom_level": "EVALUATE"}, key="l-1"
+    )
+    assert outcomes(retried) == [("OK", None)]
+    other_body = label(client, headers, [item], {"difficulty": 2}, key="l-1")
+    assert other_body.status_code == 409
+
+
+def test_labels_that_would_break_a_question_are_refused_for_it(
+    client: TestClient, team: dict[str, Member], content: dict[str, Any]
+) -> None:
+    headers = sign_in(client, team["author"].email)
+    item = start(client, headers, content)
+    before = metadata(client, headers, item)
+
+    response = label(client, headers, [item], {"chapter_id": str(uuid4())})
+
+    assert outcomes(response) == [("SKIPPED", "CATALOGUE_ID_UNKNOWN")]
+    assert metadata(client, headers, item) == before
+
+
+def test_labels_leave_published_and_in_review_questions_and_others_drafts(
+    client: TestClient, team: dict[str, Member], content: dict[str, Any]
+) -> None:
+    headers = sign_in(client, team["author"].email)
+    draft, sent = start(client, headers, content), start(client, headers, content)
+    assert outcomes(bulk(client, headers, "submit", [sent])) == [("OK", None)]
+
+    response = label(client, headers, [draft, sent], {"difficulty": 8})
+    assert outcomes(response) == [("OK", None), ("SKIPPED", "QUESTION_NOT_EDITABLE")]
+
+    other = sign_in(client, team["other"].email)
+    assert outcomes(label(client, other, [draft], {"difficulty": 1})) == [("FAILED", "NOT_FOUND")]
+
+
+@pytest.mark.parametrize("labels", [{}, {"difficulty": 11}, {"colour": "red"}])
+def test_a_label_request_must_name_real_labels(
+    client: TestClient,
+    team: dict[str, Member],
+    content: dict[str, Any],
+    labels: dict[str, Any],
+) -> None:
+    headers = sign_in(client, team["author"].email)
+    item = start(client, headers, content)
+    assert label(client, headers, [item], labels).status_code == 400
+
+
+def test_a_submit_preview_says_which_copy_it_looked_at(
+    client: TestClient, team: dict[str, Member], content: dict[str, Any]
+) -> None:
+    headers = sign_in(client, team["author"].email)
+    item = start(client, headers, content)
+    unread = {"id": item["id"]}
+
+    preview = bulk(client, headers, "submit", [unread], dry_run=True)
+
+    assert preview.json()["results"][0]["etag"] == item["if_match"]
+    assert state(client, headers, item) == ("DRAFT", False)
+    assert outcomes(bulk(client, headers, "submit", [unread])) == [("FAILED", "IF_MATCH_REQUIRED")]
+    assert outcomes(bulk(client, headers, "submit", [item])) == [("OK", None)]

@@ -7208,13 +7208,135 @@
         }
       }
     },
+    "/api/v1/questions/bulk/labels": {
+      "post": {
+        "tags": [
+          "questions"
+        ],
+        "summary": "Set labels on many questions",
+        "description": "Changes only the labels sent, on up to 100 working copies; `if_match` is not needed. A published question is skipped. A change that would add a mistake to a question's labels is refused for that question. Use `dry_run=true` for a preview.",
+        "operationId": "bulk_label_questions_api_v1_questions_bulk_labels_post",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only say what would happen; change nothing.",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Only say what would happen; change nothing."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Any unique string (e.g. a UUID). Retrying with the same key never creates twice.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Any unique string (e.g. a UUID). Retrying with the same key never creates twice."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkLabelsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkActionOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not do this (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `Idempotency-Key` was used for a different request (`IDEMPOTENCY_KEY_REUSED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/questions/bulk/submit": {
       "post": {
         "tags": [
           "questions"
         ],
         "summary": "Send many questions for review",
-        "description": "Each item needs `if_match`. Up to 100 questions; each is done or refused on its own, exactly as the single action would. Use `dry_run=true` for a preview.",
+        "description": "Each item needs `if_match`; a preview without it returns the `etag` to send. Up to 100 questions; each is done or refused on its own, exactly as the single action would. Use `dry_run=true` for a preview.",
         "operationId": "bulk_submit_questions_api_v1_questions_bulk_submit_post",
         "security": [
           {
@@ -12045,6 +12167,120 @@
           },
           "422": {
             "description": "Not a code (`INVALID_CODE`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bank/trends": {
+      "get": {
+        "tags": [
+          "bank"
+        ],
+        "summary": "Past papers: chapter and concept weight per year (Q-04)",
+        "description": "Counts the published past-year questions of one exam in this coaching's bank, by year, chapter and main concept. One language is counted at a time, so a translation is not counted twice. It reflects only the past papers the bank holds.",
+        "operationId": "past_paper_trends_api_v1_bank_trends_get",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "exam_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Exam Id"
+            }
+          },
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Subject Id"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20,
+                  "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrendsOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You may not use the bank (`PERMISSION_DENIED`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -19688,6 +19924,18 @@
               }
             ],
             "title": "Message"
+          },
+          "etag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etag",
+            "description": "Submit only: the working copy looked at; send it as `if_match` to submit it."
           }
         },
         "type": "object",
@@ -19695,9 +19943,33 @@
           "id",
           "outcome",
           "reason",
-          "message"
+          "message",
+          "etag"
         ],
         "title": "BulkItemOut"
+      },
+      "BulkLabelsIn": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BulkItemIn"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items"
+          },
+          "labels": {
+            "$ref": "#/components/schemas/LabelPatchIn"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "labels"
+        ],
+        "title": "BulkLabelsIn"
       },
       "CandidateDuplicateOut": {
         "properties": {
@@ -21943,6 +22215,242 @@
           "data"
         ],
         "title": "KeysOut"
+      },
+      "LabelPatchIn": {
+        "properties": {
+          "class_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Id"
+          },
+          "subject_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Id"
+          },
+          "chapter_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Id"
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id"
+          },
+          "subtopic_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtopic Id"
+          },
+          "primary_concept_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary Concept Id"
+          },
+          "secondary_concept_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secondary Concept Ids"
+          },
+          "secondary_concepts_mode": {
+            "type": "string",
+            "enum": [
+              "add",
+              "replace"
+            ],
+            "title": "Secondary Concepts Mode",
+            "default": "replace"
+          },
+          "difficulty": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difficulty"
+          },
+          "bloom_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "REMEMBER",
+                  "UNDERSTAND",
+                  "APPLY",
+                  "ANALYZE",
+                  "EVALUATE",
+                  "CREATE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bloom Level"
+          },
+          "is_pyq": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Pyq"
+          },
+          "exam_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Id"
+          },
+          "exam_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2100.0,
+                "minimum": 1950.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Year"
+          },
+          "exam_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Date"
+          },
+          "exam_shift": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Shift"
+          },
+          "paper_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paper Code"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "source_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LabelPatchIn",
+        "description": "Only the labels sent are changed; `null` removes one."
       },
       "LanguageOut": {
         "properties": {
@@ -25961,6 +26469,142 @@
         ],
         "title": "TranslationOfOut",
         "description": "Set on a question that was made by translating another one."
+      },
+      "TrendCount": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "questions": {
+            "type": "integer",
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "questions"
+        ],
+        "title": "TrendCount"
+      },
+      "TrendWeight": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "Null for the questions with no such label."
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "counts": {
+            "items": {
+              "$ref": "#/components/schemas/TrendCount"
+            },
+            "type": "array",
+            "title": "Counts",
+            "description": "Only the years in which it appeared."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "counts"
+        ],
+        "title": "TrendWeight"
+      },
+      "TrendYear": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "questions": {
+            "type": "integer",
+            "title": "Questions",
+            "description": "Past-year questions of that year counted here."
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "questions"
+        ],
+        "title": "TrendYear"
+      },
+      "TrendsOut": {
+        "properties": {
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/TrendYear"
+            },
+            "type": "array",
+            "title": "Years"
+          },
+          "chapters": {
+            "items": {
+              "$ref": "#/components/schemas/TrendWeight"
+            },
+            "type": "array",
+            "title": "Chapters",
+            "description": "The heaviest first."
+          },
+          "concepts": {
+            "items": {
+              "$ref": "#/components/schemas/TrendWeight"
+            },
+            "type": "array",
+            "title": "Concepts",
+            "description": "By main concept, the heaviest first."
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language",
+            "description": "The one language counted."
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Languages",
+            "description": "Every language these past papers are stored in."
+          }
+        },
+        "type": "object",
+        "required": [
+          "years",
+          "chapters",
+          "concepts",
+          "language",
+          "languages"
+        ],
+        "title": "TrendsOut"
       },
       "UnreadCount": {
         "properties": {
