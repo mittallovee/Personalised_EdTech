@@ -17,6 +17,7 @@ from qbank.modules.ai.operations.base import (
     Prepared,
     RunBase,
     question_json,
+    require_rule_checks,
 )
 from qbank.modules.questions.public import (
     QUESTION_TYPES,
@@ -101,6 +102,7 @@ def prepare(session: Session, question: QuestionForAi, context: PrepareContext) 
     del context
     del session
     content = question.content
+    require_rule_checks(content)
     question_type = content.get("question_type")
     if question_type not in (*QUESTION_TYPES, "PASSAGE_CHILD"):
         raise ValidationFailed(

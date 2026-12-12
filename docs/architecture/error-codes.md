@@ -100,5 +100,7 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `PUBLISHED_START_CORRECTION` | n/a | Bulk label editing only, as a per-question `reason`: a published version never changes; start a correction first | M8 |
 | `NO_CHANGE` | n/a | Bulk label editing only, as a per-question `reason`: the labels were already so | M8 |
 
+| `AI_RULE_CHECKS_FAILED` | 422 | The free checks found a mistake that makes a paid AI run pointless (two identical options); fix it first | Q-03 |
+
 Feature modules add specific codes here (e.g. `QUESTION_NOT_EDITABLE`, `TWO_DECIMAL_PLACES_REQUIRED`) in the
 same pull request that introduces them.
