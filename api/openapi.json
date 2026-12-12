@@ -7696,6 +7696,90 @@
         }
       }
     },
+    "/api/v1/questions/export/qbg": {
+      "post": {
+        "tags": [
+          "questions"
+        ],
+        "summary": "Published questions as HTML with native MathML, for QBG (Q-06)",
+        "description": "Owner and admins. Each question is followed by its solution. All or nothing: if any question cannot be written faithfully, nothing is, and every reason is listed.",
+        "operationId": "export_qbg_api_v1_questions_export_qbg_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The page",
+            "content": {
+              "text/html": {}
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the Owner and admins (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A question or picture was not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`EXPORT_REFUSED`: `details.problems` says which question and why",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ]
+      }
+    },
     "/api/v1/questions": {
       "post": {
         "tags": [
@@ -21348,6 +21432,27 @@
           "page"
         ],
         "title": "ExamPage"
+      },
+      "ExportIn": {
+        "properties": {
+          "question_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Question Ids",
+            "description": "In this order."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question_ids"
+        ],
+        "title": "ExportIn"
       },
       "FeatureFlagsOut": {
         "properties": {

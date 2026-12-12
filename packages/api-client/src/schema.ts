@@ -1217,6 +1217,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/questions/export/qbg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Published questions as HTML with native MathML, for QBG (Q-06)
+         * @description Owner and admins. Each question is followed by its solution. All or nothing: if any question cannot be written faithfully, nothing is, and every reason is listed.
+         */
+        post: operations["export_qbg_api_v1_questions_export_qbg_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/questions": {
         parameters: {
             query?: never;
@@ -4209,6 +4229,14 @@ export interface components {
             /** Data */
             data: components["schemas"]["ExamOut"][];
             page: components["schemas"]["PageInfo"];
+        };
+        /** ExportIn */
+        ExportIn: {
+            /**
+             * Question Ids
+             * @description In this order.
+             */
+            question_ids: string[];
         };
         /** FeatureFlagsOut */
         FeatureFlagsOut: {
@@ -12039,6 +12067,75 @@ export interface operations {
             };
             /** @description The `Idempotency-Key` was used for a different request (`IDEMPOTENCY_KEY_REUSED`) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_qbg_api_v1_questions_export_qbg_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportIn"];
+            };
+        };
+        responses: {
+            /** @description The page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": unknown;
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A question or picture was not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `EXPORT_REFUSED`: `details.problems` says which question and why */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
