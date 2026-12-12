@@ -28,6 +28,11 @@ class QueueItem(BaseModel):
     version_number: int = Field(description="2 or more for a correction of a published question.")
     submitted_by: UUID = Field(description="Whoever sent this version in for review.")
     waiting_since: datetime = Field(description="When it entered its present state.")
+    review_barred: bool = Field(
+        default=False,
+        description="You sent this version in and the coaching requires someone else to review"
+        " it (E-03), so you may not pass QC on it or approve it.",
+    )
 
 
 class QueuePage(BaseModel):

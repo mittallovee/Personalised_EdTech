@@ -11,6 +11,7 @@ import { AGE_CHOICES, QUEUE_TABS, waited, type QueueCounts, type QueueState } fr
 import { useAll } from "@/lib/use-all";
 import { NETWORK } from "@/lib/use-catalogue";
 import { useMe } from "@/lib/use-me";
+import { REVIEW_BARRED_NOTE } from "@/lib/workflow";
 
 type Row = components["schemas"]["QueueItem"];
 type Node = components["schemas"]["NodeOut"];
@@ -285,6 +286,9 @@ function Queue() {
                     <span className="ml-2 text-xs text-zinc-600 dark:text-zinc-400">
                       correction, version {row.version_number}
                     </span>
+                  )}
+                  {row.review_barred && (
+                    <p className="text-xs text-zinc-600 dark:text-zinc-400">{REVIEW_BARRED_NOTE}</p>
                   )}
                 </td>
                 <td className="py-2 pr-3">{formatLabel(row.question_type ?? undefined)}</td>

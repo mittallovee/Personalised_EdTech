@@ -81,6 +81,7 @@ def get_queue(
                 version_number=row.version_number,
                 submitted_by=row.submitted_by,
                 waiting_since=row.waiting_since,
+                review_barred=row.review_barred,
             )
             for row in rows
         ]

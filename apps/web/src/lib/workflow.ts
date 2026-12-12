@@ -118,6 +118,10 @@ export const RETURN_REASONS: readonly { code: ReturnReason; label: string }[] = 
 ];
 
 /** The note's limits, as the API states them (`ReturnIn`). */
+/** Why the review steps are missing for the person who sent a question in, when the coaching
+ * requires someone else to review it (E-03). Shown when the API says `review_barred`. */
+export const REVIEW_BARRED_NOTE = "You sent this in, so someone else must review it.";
+
 export const NOTE_MIN = 10;
 export const NOTE_MAX = 2000;
 

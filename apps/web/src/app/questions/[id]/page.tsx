@@ -80,7 +80,10 @@ function outOfStep(error: unknown): boolean {
 }
 
 /** Where the question stands in the review workflow, as the API last said. */
-type Flow = Pick<Question, "state" | "flow_etag" | "allowed_steps" | "review_revision_id">;
+type Flow = Pick<
+  Question,
+  "state" | "flow_etag" | "allowed_steps" | "review_revision_id" | "review_barred"
+>;
 
 function flowOf(question: Question): Flow {
   return {
@@ -88,6 +91,7 @@ function flowOf(question: Question): Flow {
     flow_etag: question.flow_etag,
     allowed_steps: question.allowed_steps,
     review_revision_id: question.review_revision_id,
+    review_barred: question.review_barred,
   };
 }
 
@@ -421,6 +425,7 @@ function Editor({ initial, myId }: { initial: Question; myId: string }) {
         <div className="mt-3">
           <WorkflowBar
             allowed={flow.allowed_steps}
+            barred={flow.review_barred ?? false}
             disabled={busy || aiBusy || asking !== null || save.state === "conflict"}
             onStep={chooseStep}
           />

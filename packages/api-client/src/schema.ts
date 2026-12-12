@@ -5464,6 +5464,12 @@ export interface components {
              */
             allowed_steps: components["schemas"]["Step"][];
             /**
+             * Review Barred
+             * @description You sent this version in and the coaching requires someone else to review it (E-03): that is why passing QC and approving are not among your steps.
+             * @default false
+             */
+            review_barred: boolean;
+            /**
              * Review Revision Id
              * @description The frozen revision under review, shown instead of the working copy; null while the question is a draft or returned.
              */
@@ -5597,6 +5603,12 @@ export interface components {
              * @description When it entered its present state.
              */
             waiting_since: string;
+            /**
+             * Review Barred
+             * @description You sent this version in and the coaching requires someone else to review it (E-03), so you may not pass QC on it or approve it.
+             * @default false
+             */
+            review_barred: boolean;
         };
         /** QueuePage */
         QueuePage: {
