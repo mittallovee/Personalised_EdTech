@@ -67,6 +67,7 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `AI_MODEL_UNAVAILABLE` | 409 | The provider no longer lists the model, so it cannot be enabled or chosen as a default | M5 |
 | `AI_MODEL_NOT_ENABLED` | 409 | A model chosen as an operation's default or fallback is not enabled yet | M5 |
 | `AI_MODEL_NO_JSON` | 409 | The model cannot return the structured answers the operations need | M5 |
+| `AI_MODEL_NOT_CHAT` | 409 | An embedding model was chosen for something that needs a model that answers | M11 |
 | `AI_ECONOMY_UNAVAILABLE` | 409 | Economy (batch) was chosen for a model the admin has not marked as offering it, or whose provider cannot find a batch again by tag | M5 |
 | `AI_MODEL_NOT_FOUND` | 422 | A model id in an operation's setting is not one of this coaching's models | M5 |
 | `AI_MODEL_REPEATED` | 422 | A model appears twice in an operation's chain | M5 |

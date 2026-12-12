@@ -43,6 +43,8 @@ section 4 (`uv run ruff check . && uv run ruff format --check . && uv run mypy &
 
 **Migration order since the two branches were joined (2026-12-12):** 0047, 0048, 0059, 0060, 0061, then 0049 to 0058. `0049`'s `down_revision` is `"0061"`; this replaces the `"0048"` mentioned in the table above.
 
+**M11 has started (11a, ADR-0031).** The database image is now `pgvector/pgvector:0.8.6-pg17-trixie` (PostgreSQL 17 with pgvector): the next `docker compose up` downloads it once and keeps the data volume. Migration `0062` follows `0058`.
+
 ## The AWS deployment (what exists now)
 - **Account:** the owner's own AWS account on the **Paid plan** (the Free plan blocked S3), region **us-east-1**. Credits carry over.
 - **What runs:** one `t4g.small` server (all containers via `compose.yaml` + `compose.aws.yaml`, HTTPS by Caddy), RDS PostgreSQL 17

@@ -15390,6 +15390,22 @@
               ],
               "title": "Available"
             }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ModelKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
           }
         ],
         "responses": {
@@ -27210,6 +27226,15 @@
         ],
         "title": "ModelChoiceOut"
       },
+      "ModelKind": {
+        "type": "string",
+        "enum": [
+          "CHAT",
+          "EMBEDDING"
+        ],
+        "title": "ModelKind",
+        "description": "What a model is for: answering (``CHAT``) or turning text into numbers that can be compared\n(``EMBEDDING``, M11, ADR-0031)."
+      },
       "ModelOut": {
         "properties": {
           "id": {
@@ -27236,6 +27261,10 @@
             "type": "boolean",
             "title": "Available",
             "description": "False when the provider's list no longer includes it; it cannot be enabled."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ModelKind",
+            "description": "Effective: `CHAT` answers questions, `EMBEDDING` is only for Find similar."
           },
           "supports_vision": {
             "anyOf": [
@@ -27342,6 +27371,7 @@
           "display_name",
           "enabled",
           "available",
+          "kind",
           "supports_vision",
           "supports_json",
           "context_tokens",
@@ -28080,6 +28110,16 @@
       },
       "OverlayIn": {
         "properties": {
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "supports_vision": {
             "anyOf": [
               {
@@ -28169,6 +28209,16 @@
       },
       "OverlayOut": {
         "properties": {
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "supports_vision": {
             "anyOf": [
               {
@@ -28238,6 +28288,7 @@
         },
         "type": "object",
         "required": [
+          "kind",
           "supports_vision",
           "supports_json",
           "price_in",

@@ -285,6 +285,11 @@ function ModelRow({ model, reload }: { model: Model; reload: () => void }) {
         <div>
           <p className="font-medium">{model.display_name}</p>
           <p className="text-xs text-zinc-600 dark:text-zinc-400">{model.model_id}</p>
+          {model.kind === "EMBEDDING" && (
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">
+              Embedding model: it cannot answer, so it is not offered for the AI operations.
+            </p>
+          )}
         </div>
         <label className="flex items-center gap-2 text-sm">
           <input

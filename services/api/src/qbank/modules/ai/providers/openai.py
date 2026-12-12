@@ -17,7 +17,7 @@ import json
 import re
 from typing import Any
 
-from qbank.modules.ai.names import Provider
+from qbank.modules.ai.names import ModelKind, Provider
 from qbank.modules.ai.providers.base import (
     BatchAnswer,
     BatchState,
@@ -50,7 +50,6 @@ _GOING = frozenset({"validating", "in_progress", "finalizing", "cancelling"})
 _MAYBE_ANSWERED = {"cancelled": BatchState.CANCELLED, "expired": BatchState.EXPIRED}
 # The list holds every kind of model; these are not ones that read and write text.
 _NOT_TEXT = (
-    "embedding",
     "whisper",
     "tts",
     "dall-e",
@@ -93,7 +92,11 @@ class OpenAIProvider:
             model_id = item.get("id") if isinstance(item, dict) else None
             if not isinstance(model_id, str) or not model_id:
                 continue
-            if any(word in model_id.lower() for word in _NOT_TEXT):
+            lowered = model_id.lower()
+            if "embedding" in lowered:
+                models.append(ModelInfo(model_id, model_id, kind=ModelKind.EMBEDDING))
+                continue
+            if any(word in lowered for word in _NOT_TEXT):
                 continue
             models.append(ModelInfo(model_id, model_id))
         return models

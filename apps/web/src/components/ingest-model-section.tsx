@@ -34,7 +34,9 @@ export function IngestModelSection({ version }: { version: number }) {
       try {
         const [settings, models] = await Promise.all([
           api().GET("/api/v1/ingest/settings"),
-          api().GET("/api/v1/ai/models", { params: { query: { enabled: true, available: true } } }),
+          api().GET("/api/v1/ai/models", {
+            params: { query: { enabled: true, available: true, kind: "CHAT" } },
+          }),
         ]);
         if (cancelled) return;
         if (settings.data) {

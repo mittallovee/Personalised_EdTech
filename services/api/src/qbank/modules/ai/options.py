@@ -19,7 +19,7 @@ from qbank.core.errors import PreconditionFailed
 from qbank.core.permissions import Action, require
 from qbank.modules.ai.catalogue import effective
 from qbank.modules.ai.models import AiModel, OperationSetting, ProviderKey
-from qbank.modules.ai.names import Mode, Operation, Provider
+from qbank.modules.ai.names import Mode, ModelKind, Operation, Provider
 from qbank.modules.ai.providers.base import AIProvider, BatchProvider
 
 
@@ -67,7 +67,11 @@ def read_options(
         .order_by(AiModel.provider, AiModel.display_name)
     ):
         facts = effective(model)
-        if facts.supports_json is False or model.provider not in keyed:
+        if (
+            facts.kind is not ModelKind.CHAT
+            or facts.supports_json is False
+            or model.provider not in keyed
+        ):
             continue
         priced = facts.price_in is not None and facts.price_out is not None
         batch = facts.batch_supported and isinstance(
