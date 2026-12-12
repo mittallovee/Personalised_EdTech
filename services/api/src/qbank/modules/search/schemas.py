@@ -82,3 +82,24 @@ class TrendsOut(BaseModel):
     concepts: list[TrendWeight] = Field(description="By main concept, the heaviest first.")
     language: str | None = Field(description="The one language counted.")
     languages: list[str] = Field(description="Every language these past papers are stored in.")
+
+
+class CoverageConcept(BaseModel):
+    id: UUID
+    name: str
+
+
+class CoverageCell(BaseModel):
+    concept_id: UUID
+    difficulty: int | None
+    question_type: str | None
+    questions: int
+
+
+class CoverageOut(BaseModel):
+    concepts: list[CoverageConcept] = Field(
+        description="Every active concept of the subject, by name, with or without questions."
+    )
+    cells: list[CoverageCell] = Field(description="Only the combinations that have questions.")
+    language: str | None = Field(description="The one language counted.")
+    languages: list[str]
