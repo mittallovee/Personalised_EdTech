@@ -6,7 +6,7 @@ sub-transaction), so one refusal undoes only that question. A preview is the sam
 by the caller.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from enum import StrEnum
 from uuid import UUID
@@ -27,6 +27,7 @@ from qbank.core.ids import new_id
 from qbank.core.permissions import Action, require
 from qbank.modules.audit.public import entity_actions, record_event
 from qbank.modules.questions import service
+from qbank.modules.questions.domain.workflow import State
 from qbank.modules.questions.models import QuestionMaster
 
 MAX_ITEMS = 100
@@ -35,6 +36,7 @@ _AUDIT_ACTION = "BULK_ACTION"
 
 
 class BulkAction(StrEnum):
+    LABELS = "labels"
     SUBMIT = "submit"
     ARCHIVE = "archive"
     RESTORE = "restore"
@@ -57,6 +59,14 @@ class Item:
 
 
 @dataclass(frozen=True, slots=True)
+class LabelChange:
+    """What bulk label editing sets on every item."""
+
+    labels: Mapping[str, object]
+    add_concepts: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class ItemResult:
     question_id: str
     outcome: Outcome
@@ -70,10 +80,28 @@ def _apply(
     action: BulkAction,
     item: Item,
     request_id: str | None,
+    change: LabelChange | None,
 ) -> ItemResult:
     done = ItemResult(str(item.question_id), Outcome.OK)
     try:
         with session.begin_nested():
+            if action is BulkAction.LABELS:
+                wanted = change or LabelChange({})
+                if service.set_labels(
+                    session,
+                    principal,
+                    item.question_id,
+                    wanted.labels,
+                    add_concepts=wanted.add_concepts,
+                    request_id=request_id,
+                ):
+                    return done
+                return ItemResult(
+                    done.question_id,
+                    Outcome.SKIPPED,
+                    "NO_CHANGE",
+                    "These labels are already so.",
+                )
             if action is BulkAction.SUBMIT:
                 service.submit(
                     session,
@@ -104,6 +132,18 @@ def _apply(
                 )
             return done
     except AppError as error:
+        # A published version never changes (ADR-0020): say what to do instead (M8-D4).
+        if (
+            action is BulkAction.LABELS
+            and error.code == "QUESTION_NOT_EDITABLE"
+            and (error.details or {}).get("state") == State.PUBLISHED
+        ):
+            return ItemResult(
+                done.question_id,
+                Outcome.SKIPPED,
+                "PUBLISHED_START_CORRECTION",
+                "This question is published. Start a correction first.",
+            )
         outcome = Outcome.FAILED if isinstance(error, _FAILURES) else Outcome.SKIPPED
         return ItemResult(done.question_id, outcome, error.code, error.message)
 
@@ -115,6 +155,7 @@ def run(
     items: Sequence[Item],
     *,
     request_id: str | None,
+    change: LabelChange | None = None,
 ) -> list[ItemResult]:
     """Do ``action`` to each item; the results are in the order asked for.
 
@@ -122,7 +163,7 @@ def run(
     """
     require(principal, Action.CREATE_QUESTIONS)
     results = {
-        item.question_id: _apply(session, principal, action, item, request_id)
+        item.question_id: _apply(session, principal, action, item, request_id, change)
         for item in sorted(items, key=lambda item: item.question_id)
     }
     return [results[item.question_id] for item in items]
@@ -136,6 +177,7 @@ def run_once(
     *,
     key: str | None,
     request_id: str | None,
+    change: LabelChange | None = None,
 ) -> list[ItemResult]:
     """``run`` for real, with one ``BULK_ACTION`` summary event. A retry with the same
     ``Idempotency-Key`` and body returns the first results, read back from that event, and does
@@ -151,7 +193,11 @@ def run_once(
             actor_user_id=principal.user_id,
             operation=f"questions.bulk.{action}",
             key=key,
-            body={"organization_id": organization_id, "items": [asdict(item) for item in items]},
+            body={
+                "organization_id": organization_id,
+                "items": [asdict(item) for item in items],
+                **({} if change is None else {"change": asdict(change)}),
+            },
             new_resource_id=bulk_id,
         )
         if claimed != bulk_id:
@@ -164,7 +210,7 @@ def run_once(
             )
             stored = (event.after or {})["results"]
             return [ItemResult(**{**row, "outcome": Outcome(row["outcome"])}) for row in stored]
-    results = run(session, principal, action, items, request_id=request_id)
+    results = run(session, principal, action, items, request_id=request_id, change=change)
     record_event(
         session,
         action=_AUDIT_ACTION,

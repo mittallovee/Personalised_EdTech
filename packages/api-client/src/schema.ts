@@ -1137,6 +1137,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/questions/bulk/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set labels on many questions
+         * @description Changes only the labels sent, on up to 100 working copies; `if_match` is not needed. A published question is skipped. A change that would add a mistake to a question's labels is refused for that question. Use `dry_run=true` for a preview.
+         */
+        post: operations["bulk_label_questions_api_v1_questions_bulk_labels_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/questions/bulk/submit": {
         parameters: {
             query?: never;
@@ -3439,6 +3459,12 @@ export interface components {
             /** Message */
             message: string | null;
         };
+        /** BulkLabelsIn */
+        BulkLabelsIn: {
+            /** Items */
+            items: components["schemas"]["BulkItemIn"][];
+            labels: components["schemas"]["LabelPatchIn"];
+        };
         /** CandidateDuplicateOut */
         CandidateDuplicateOut: {
             /**
@@ -4489,6 +4515,52 @@ export interface components {
             encryption_ready: boolean;
             /** Data */
             data: components["schemas"]["ProviderKeyOut"][];
+        };
+        /**
+         * LabelPatchIn
+         * @description Only the labels sent are changed; `null` removes one.
+         */
+        LabelPatchIn: {
+            /** Class Id */
+            class_id?: string | null;
+            /** Subject Id */
+            subject_id?: string | null;
+            /** Chapter Id */
+            chapter_id?: string | null;
+            /** Topic Id */
+            topic_id?: string | null;
+            /** Subtopic Id */
+            subtopic_id?: string | null;
+            /** Primary Concept Id */
+            primary_concept_id?: string | null;
+            /** Secondary Concept Ids */
+            secondary_concept_ids?: string[] | null;
+            /**
+             * Secondary Concepts Mode
+             * @default replace
+             * @enum {string}
+             */
+            secondary_concepts_mode: "add" | "replace";
+            /** Difficulty */
+            difficulty?: number | null;
+            /** Bloom Level */
+            bloom_level?: ("REMEMBER" | "UNDERSTAND" | "APPLY" | "ANALYZE" | "EVALUATE" | "CREATE") | null;
+            /** Is Pyq */
+            is_pyq?: boolean | null;
+            /** Exam Id */
+            exam_id?: string | null;
+            /** Exam Year */
+            exam_year?: number | null;
+            /** Exam Date */
+            exam_date?: string | null;
+            /** Exam Shift */
+            exam_shift?: string | null;
+            /** Paper Code */
+            paper_code?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+            /** Source Note */
+            source_note?: string | null;
         };
         /** LanguageOut */
         LanguageOut: {
@@ -11373,6 +11445,81 @@ export interface operations {
             };
             /** @description `If-Match` is missing (`IF_MATCH_REQUIRED`) */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    bulk_label_questions_api_v1_questions_bulk_labels_post: {
+        parameters: {
+            query?: {
+                /** @description Only say what would happen; change nothing. */
+                dry_run?: boolean;
+            };
+            header?: {
+                /** @description Any unique string (e.g. a UUID). Retrying with the same key never creates twice. */
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkLabelsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkActionOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The `Idempotency-Key` was used for a different request (`IDEMPOTENCY_KEY_REUSED`) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
