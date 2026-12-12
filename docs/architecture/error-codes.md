@@ -97,6 +97,8 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `AI_PROMPT_NO_UPDATE` | 409 | There is no newer platform default to adopt or dismiss | M5 |
 | `ALREADY_ARCHIVED` | n/a | Bulk archive only, as a per-question `reason` in a 200 answer: it was already archived, so nothing changed | M8 |
 | `NOT_ARCHIVED` | n/a | Bulk restore only, as a per-question `reason`: it was not archived | M8 |
+| `PUBLISHED_START_CORRECTION` | n/a | Bulk label editing only, as a per-question `reason`: a published version never changes; start a correction first | M8 |
+| `NO_CHANGE` | n/a | Bulk label editing only, as a per-question `reason`: the labels were already so | M8 |
 
 Feature modules add specific codes here (e.g. `QUESTION_NOT_EDITABLE`, `TWO_DECIMAL_PLACES_REQUIRED`) in the
 same pull request that introduces them.
