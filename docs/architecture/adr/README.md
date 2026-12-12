@@ -31,6 +31,7 @@ Status values: `Proposed` → `Accepted` (owner approved) → `Superseded by ADR
 | [0023](./0023-ai-keys-encryption-and-provider-access.md) | Coaching AI keys: AES-256-GCM with an outside master key, write-only; providers reached over plain HTTPS (refines 0009) | Proposed |
 | [0024](./0024-untrusted-documents-parsed-only-in-a-sandboxed-worker.md) | Untrusted documents are parsed only in a sandboxed worker with a restricted database role (K-17) | **Accepted** |
 | [0025](./0025-aws-single-host-with-rds.md) | Host on AWS, cost first: one small server for the containers, RDS for the database, S3 for files | Proposed |
+| [0026](./0026-migration-rehearsal-on-a-template-copy.md) | New migrations are rehearsed on a template copy of the live database inside each deploy (K-19) | Proposed |
 | [0027](./0027-platform-admin-two-factor.md) | Platform admins sign in with a second factor (TOTP), recovered by one-time codes or an operator command (B-12) | **Accepted** |
 | [0028](./0028-legacy-word-files-converted-in-the-sandbox.md) | Old Word files (`.doc`) are converted to PDF by LibreOffice, only inside the sandbox, behind a flag (G-02) | **Accepted** |
 | [0029](./0029-equations-converted-by-our-own-small-converter.md) | Equations from Word and the web are converted to LaTeX by our own small converter, after a 43-equation evaluation (D-06) | **Accepted** |
