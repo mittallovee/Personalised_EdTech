@@ -6,10 +6,12 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from qbank.core.errors import NotFound
+from qbank.core.storage import Missing, Storage
 from qbank.modules.assets.images import MAX_BYTES, MAX_PIXELS
 from qbank.modules.assets.models import Asset
 
-__all__ = ["MAX_BYTES", "MAX_PIXELS", "existing_image_ids"]
+__all__ = ["MAX_BYTES", "MAX_PIXELS", "existing_image_ids", "read_image"]
 
 
 def existing_image_ids(session: Session, ids: Collection[UUID]) -> set[UUID]:
@@ -21,3 +23,16 @@ def existing_image_ids(session: Session, ids: Collection[UUID]) -> set[UUID]:
     if not ids:
         return set()
     return set(session.scalars(select(Asset.id).where(Asset.id.in_(ids), Asset.kind == "IMAGE")))
+
+
+def read_image(session: Session, storage: Storage, asset_id: UUID) -> tuple[str, bytes]:
+    """The content type and bytes of one of the coaching's pictures; not found otherwise."""
+    asset = session.scalars(
+        select(Asset).where(Asset.id == asset_id, Asset.kind == "IMAGE")
+    ).first()
+    if asset is None:
+        raise NotFound("No such picture.")
+    try:
+        return asset.content_type, storage.get(asset.storage_key)
+    except Missing as exc:
+        raise NotFound("No such picture.") from exc

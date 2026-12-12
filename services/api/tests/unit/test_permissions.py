@@ -60,6 +60,7 @@ TABLE = {
     Action.MANAGE_CATALOGUES: (False, True, True, False, True),
     Action.CREATE_QUESTIONS: (True, True, True, False, True),
     Action.ARCHIVE_ANY_QUESTION: (False, True, True, False, True),
+    Action.EXPORT_QUESTIONS: (False, True, True, False, True),
     Action.USE_ASSETS: (True, True, True, False, True),
     Action.MANAGE_ANSWER_RULES: (False, True, True, False, True),
     Action.MANAGE_REVIEW_SETTINGS: (False, True, True, False, True),
