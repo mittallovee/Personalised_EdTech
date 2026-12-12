@@ -12188,6 +12188,120 @@
         }
       }
     },
+    "/api/v1/bank/trends": {
+      "get": {
+        "tags": [
+          "bank"
+        ],
+        "summary": "Past papers: chapter and concept weight per year (Q-04)",
+        "description": "Counts the published past-year questions of one exam in this coaching's bank, by year, chapter and main concept. One language is counted at a time, so a translation is not counted twice. It reflects only the past papers the bank holds.",
+        "operationId": "past_paper_trends_api_v1_bank_trends_get",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "exam_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Exam Id"
+            }
+          },
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Subject Id"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20,
+                  "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrendsOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You may not use the bank (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/review/queue": {
       "get": {
         "tags": [
@@ -25892,6 +26006,142 @@
         ],
         "title": "TranslationOfOut",
         "description": "Set on a question that was made by translating another one."
+      },
+      "TrendCount": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "questions": {
+            "type": "integer",
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "questions"
+        ],
+        "title": "TrendCount"
+      },
+      "TrendWeight": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "Null for the questions with no such label."
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "counts": {
+            "items": {
+              "$ref": "#/components/schemas/TrendCount"
+            },
+            "type": "array",
+            "title": "Counts",
+            "description": "Only the years in which it appeared."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "counts"
+        ],
+        "title": "TrendWeight"
+      },
+      "TrendYear": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "questions": {
+            "type": "integer",
+            "title": "Questions",
+            "description": "Past-year questions of that year counted here."
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "questions"
+        ],
+        "title": "TrendYear"
+      },
+      "TrendsOut": {
+        "properties": {
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/TrendYear"
+            },
+            "type": "array",
+            "title": "Years"
+          },
+          "chapters": {
+            "items": {
+              "$ref": "#/components/schemas/TrendWeight"
+            },
+            "type": "array",
+            "title": "Chapters",
+            "description": "The heaviest first."
+          },
+          "concepts": {
+            "items": {
+              "$ref": "#/components/schemas/TrendWeight"
+            },
+            "type": "array",
+            "title": "Concepts",
+            "description": "By main concept, the heaviest first."
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language",
+            "description": "The one language counted."
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Languages",
+            "description": "Every language these past papers are stored in."
+          }
+        },
+        "type": "object",
+        "required": [
+          "years",
+          "chapters",
+          "concepts",
+          "language",
+          "languages"
+        ],
+        "title": "TrendsOut"
       },
       "UnreadCount": {
         "properties": {
