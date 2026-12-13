@@ -56,8 +56,7 @@ Coordinates on a canvas of at most 1,200 by 900; at most 200 shapes and 40 chara
 entities; the same size limits; turned into a PNG by a rasteriser (software that draws vector files as pixels; `resvg` is my candidate, **to be checked** for licence, wheels for our images and
 that it fetches nothing). The SVG text is **never** sent to a browser.
 
-**The command.** `qbank diagram-spike --provider … --model … --out <folder>` runs on your computer with your key (read from an environment variable, never stored, never printed, as `ai-smoke`
-does), writes the PNGs, a page that shows them in random order for judging, and a small table: calls, tokens, cost from the model's listed price, refusals and why. CI uses made-up model answers,
+**The command.** `qbank diagram-spike --provider … --model … --out <folder>` runs on your computer with your key (read from an environment variable, never stored, never printed), writes the PNGs, a page that shows them in random order for judging, and a small table: calls, tokens, cost from the model's listed price, refusals and why. CI uses made-up model answers,
 so **CI proves the drawing and the refusals, not the quality**.
 
 **Cost of the spike:** 15 requests per approach and model. I expect well under US$2 in total, **not verified**; the command prints the estimate before it calls anything.
