@@ -1,7 +1,8 @@
 # Service targets and alerts (K-13)
 
 > Requirement **K-13**: written uptime and speed targets, with alerts that are tested. **Proposed by Claude; the owner agrees or changes them** (edit this page).
-> Built in `infra/aws/` (`uptime.tf`, `app-alarms.tf`, `monitoring.tf`, `schedule.tf`); the data targets come from [ADR-0017](../architecture/adr/0017-backups-and-restore.md).
+> Built in `infra/aws/` (`uptime.tf`, `app-alarms.tf`, `monitoring.tf`, `schedule.tf`), checked offline by `terraform test` (`infra/aws/tests/`) and by
+> `tests/unit/test_aws_alarm_patterns.py` (the log filters against the lines the app really writes); the data targets come from [ADR-0017](../architecture/adr/0017-backups-and-restore.md).
 
 ## Targets
 
@@ -26,6 +27,8 @@ The system is used for **development and testing** now, and is stopped at night 
 | `qbank-database-storage-low` | under 2 GB of database disk left | RDS grows by itself up to 3 times its size; check what is filling it |
 | `qbank-app-errors` | the application logged 5 or more errors in 5 minutes | CloudWatch, Log groups, `/qbank/app`, search `"level": "error"` |
 | `qbank-http-5xx` | 5 or more requests failed with a server error in 5 minutes | same |
+| `qbank-slow-requests` | 20 or more requests took over 2 seconds in 15 minutes (the speed target is at risk) | Dashboard: is the server or database CPU high at the same time? Logs Insights on `/qbank/app`: `filter duration_ms > 2000 \| stats count() by route` |
+| `qbank-jobs-failed` | a background job (an AI run, a document reading) failed after all its attempts. It is logged as a warning, so `qbank-app-errors` does not see it | Logs Insights on `/qbank/app`: `filter event = 'job_failed' \| fields job_type, error` |
 | Budget emails (50%, 80%, 100% of US$30) | spending is above the limit's share | Cost Explorer; stop what is not needed |
 
 One page to look at: the CloudWatch **dashboard `qbank`** (the link is printed by `terraform apply` as `dashboard_url`).
@@ -52,5 +55,5 @@ sudo docker stop qbank-web-1 && sleep 300 && sudo docker start qbank-web-1
 | Real outage (site down) | | |
 
 ## What this does not cover yet
-- No phone notification (email only), no error-tracking service (Sentry, planned in ADR-0019), no alert on slow requests, and the speed targets are not measured on this server yet.
+- No phone notification (email only), no error-tracking service (Sentry, planned in ADR-0019), and the speed targets are not measured on this server yet (the slow-request alarm watches for trouble, it does not measure the p95).
 - The uptime check costs about US$2 a month (Route 53) and only works in region `us-east-1`.
