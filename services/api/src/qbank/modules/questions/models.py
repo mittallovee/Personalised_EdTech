@@ -237,6 +237,18 @@ class AnswerRuleSettings(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class ReviewSettings(Base):
+    """A coaching's review rules (migration 0048, E-03): one row per coaching, made on save."""
+
+    __tablename__ = "review_settings"
+
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), primary_key=True)
+    reviewer_must_differ: Mapped[bool] = mapped_column(default=False)
+    revision: Mapped[int] = mapped_column(default=1)  # the ETag
+    updated_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class QuestionLink(Base):
     """A translated question's link to its source (migration 0041, M5 design note §4, D-13).
 
@@ -265,3 +277,28 @@ class QuestionLink(Base):
     language: Mapped[str] = mapped_column(String(3))
     created_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ReviewerSubject(Base):
+    """A subject whose review items go to this reviewer (migration 0060, Q-07)."""
+
+    __tablename__ = "reviewer_subjects"
+
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    subject_id: Mapped[UUID] = mapped_column(primary_key=True)
+
+
+class QuestionTemplate(Base):
+    """The value ranges and answer formula of a template question (migration 0061, Q-08)."""
+
+    __tablename__ = "question_templates"
+
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), primary_key=True)
+    question_id: Mapped[UUID] = mapped_column(primary_key=True)
+    variables: Mapped[list[dict[str, str]]] = mapped_column(JSONB)
+    formula: Mapped[str]
+    updated_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

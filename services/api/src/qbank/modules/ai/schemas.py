@@ -1,11 +1,11 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
-from qbank.modules.ai.names import Mode, Operation, Provider, Scope
+from qbank.modules.ai.names import Mode, ModelKind, Operation, Provider, Scope
 
 
 class SetKey(BaseModel):
@@ -43,6 +43,7 @@ Discount = Annotated[Decimal, Field(gt=0, le=1, max_digits=5, decimal_places=4)]
 class OverlayOut(BaseModel):
     """What the admin entered; null where nothing was entered (the provider's value counts)."""
 
+    kind: ModelKind | None
     supports_vision: bool | None
     supports_json: bool | None
     price_in: str | None
@@ -59,6 +60,9 @@ class ModelOut(BaseModel):
     enabled: bool
     available: bool = Field(
         description="False when the provider's list no longer includes it; it cannot be enabled."
+    )
+    kind: ModelKind = Field(
+        description="Effective: `CHAT` answers questions, `EMBEDDING` is only for Find similar."
     )
     supports_vision: bool | None = Field(description="Effective: the overlay, else the provider's.")
     supports_json: bool | None = Field(description="Effective: the overlay, else the provider's.")
@@ -100,6 +104,7 @@ class OverlayIn(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    kind: ModelKind | None = None
     supports_vision: bool | None = None
     supports_json: bool | None = None
     price_in: Price | None = None
@@ -537,3 +542,42 @@ class OperationChoiceOut(BaseModel):
 class RunOptionsOut(BaseModel):
     operations: list[OperationChoiceOut]
     models: list[ModelChoiceOut]
+
+
+class QualityRowOut(BaseModel):
+    operation: Operation
+    model: str | None = Field(description="The model that answered; empty when none did.")
+    prompt_name: str | None = Field(description="The prompt's name; empty for a one-off prompt.")
+    prompt_version: int | None = Field(description="The prompt's version number, if it has one.")
+    prompt_source: str = Field(description="ONE_OFF, PERSONAL, COACHING or PLATFORM.")
+    runs: int = Field(description="Finished runs counted: succeeded and failed.")
+    succeeded: int
+    failed: int
+    success_percent: int | None = Field(description="Succeeded out of finished, in whole percent.")
+    offered: int = Field(
+        description="Succeeded runs that suggested a change a person must apply (solve, verify,"
+        " translate)."
+    )
+    applied: int = Field(description="Of those, how many a person applied.")
+    applied_percent: int | None
+    fields_checked: int = Field(
+        description="Fields the AI wrote (labels, or answer and solution) in applied runs whose"
+        " question was later sent for review."
+    )
+    fields_kept: int = Field(description="Of those, how many are unchanged in what was sent in.")
+    kept_percent: int | None
+    median_cost_usd: str | None = Field(description="Typical cost of a run in US dollars.")
+    median_seconds: str | None = Field(description="Typical time of a run, in seconds.")
+    too_few: bool = Field(description="Fewer than 20 runs: the shares mean little.")
+
+
+class QualityOut(BaseModel):
+    start: date
+    end: date
+    data: list[QualityRowOut]
+    test_runs: int = Field(description="Runs left out because they were tests.")
+    cancelled_runs: int = Field(description="Runs left out because they were cancelled.")
+    unfinished_runs: int = Field(description="Runs left out because they had not finished.")
+    truncated: bool = Field(
+        description="More runs than the 5,000 the table reads: narrow the dates to see them all."
+    )

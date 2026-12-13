@@ -9,6 +9,10 @@ MAX_PAGE_POINTS = 14_400  # a PDF page larger than 200 inches a side is not a pa
 RENDER_SECONDS = 300  # wall-clock time for one file; checked between pages
 MAX_TEXT_CHARS = 20_000  # of text kept per page
 
+# Old Word files, converted to PDF by LibreOffice (ADR-0028)
+CONVERT_SECONDS = 120  # wall-clock time for one conversion; the whole group of processes is killed
+MAX_CONVERTED_PDF_BYTES = 100 * 1024 * 1024  # the PDF it may make
+
 # Word files (a ZIP of XML parts), read in memory and never unpacked to disk
 DOCX_MAX_PARTS = 500
 DOCX_MAX_UNPACKED = 100 * 1024 * 1024  # declared, all parts together

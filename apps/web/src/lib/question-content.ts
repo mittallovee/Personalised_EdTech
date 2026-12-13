@@ -123,6 +123,27 @@ export function setOptionContent(content: Content, optionId: string, blocks: Blo
   return withField(content, "options", options);
 }
 
+/** The mistake a wrong option targets (Q-05), or "" when none is written. */
+export function misconceptionOf(content: Content, optionId: string): string {
+  const raw = Array.isArray(content.options) ? content.options : [];
+  const found = raw.filter(isOption).find((o) => o.id === optionId);
+  const value = (found as { misconception?: unknown } | undefined)?.misconception;
+  return typeof value === "string" ? value : "";
+}
+
+/** A copy of ``content`` with that option's misconception; an empty one is removed. */
+export function setMisconception(content: Content, optionId: string, text: string): Content {
+  const raw = Array.isArray(content.options) ? content.options : [];
+  if (!raw.some((o) => isOption(o) && o.id === optionId)) return content;
+  const options = raw.map((o) => {
+    if (!isOption(o) || o.id !== optionId) return o;
+    const rest: Record<string, unknown> = { ...o };
+    delete rest.misconception;
+    return text ? { ...rest, misconception: text } : rest;
+  });
+  return withField(content, "options", options);
+}
+
 const isOption = (o: unknown): o is { id: string; content?: unknown } =>
   typeof o === "object" && o !== null && typeof (o as { id?: unknown }).id === "string";
 

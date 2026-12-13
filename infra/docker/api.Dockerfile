@@ -24,3 +24,16 @@ EXPOSE 8000
 # --no-proxy-headers: never rewrite the client address from X-Forwarded-For (anyone can send it);
 # the trusted client-IP header is handled in core/clientip.py (ADR-0014).
 CMD ["uvicorn", "qbank.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers"]
+
+# The sandboxed document worker (ADR-0024, ADR-0028): this image plus LibreOffice, which turns old Word
+# files (.doc) into PDF. Only the ingest-worker service builds this target, so the API and the worker stay
+# small and carry no office program. `--no-install-recommends` keeps it to the Writer part and a few fonts.
+FROM runtime AS ingest
+USER root
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libreoffice-writer fonts-dejavu-core fonts-liberation \
+ && rm -rf /var/lib/apt/lists/*
+USER app
+
+# Last on purpose: a build without --target (the API, the worker, the migrations) gets the plain image.
+FROM runtime AS default

@@ -34,7 +34,7 @@ trap cleanup EXIT
 docker network create "$net" > /dev/null
 docker run -d --name "$run-s3" --network "$net" -e initialBuckets=drill adobe/s3mock@sha256:ab01a6946750f451ca215a47e91030695b260e4003b8a5a6201d25029b8fca92 > /dev/null
 docker run -d --name "$run-pg" --network "$net" -e POSTGRES_USER=qbank_owner -e POSTGRES_PASSWORD=drillpw \
-  -e POSTGRES_DB=qbank_dev postgres:17 > /dev/null
+  -e POSTGRES_DB=qbank_dev pgvector/pgvector:0.8.6-pg17-trixie > /dev/null
 for _ in $(seq 1 60); do
   docker exec "$run-pg" pg_isready -U qbank_owner -d qbank_dev > /dev/null 2>&1 && break
   sleep 1

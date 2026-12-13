@@ -70,6 +70,9 @@ class AiModel(Base):
     supports_vision: Mapped[bool | None] = mapped_column(Boolean)
     supports_json: Mapped[bool | None] = mapped_column(Boolean)
     context_tokens: Mapped[int | None] = mapped_column(Integer)
+    # CHAT or EMBEDDING (migration 0062): from the provider's list, unless the admin corrected it.
+    kind: Mapped[str] = mapped_column(String(10), default="CHAT", server_default="CHAT")
+    overlay_kind: Mapped[str | None] = mapped_column(String(10))
     price_in: Mapped[Decimal | None] = mapped_column(Numeric(14, 6))
     price_out: Mapped[Decimal | None] = mapped_column(Numeric(14, 6))
     overlay_supports_vision: Mapped[bool | None] = mapped_column(Boolean)
@@ -317,6 +320,29 @@ class AiRunAttempt(Base):
     tokens_out: Mapped[int | None] = mapped_column(Integer)
     latency_ms: Mapped[int | None] = mapped_column(Integer)
     cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(14, 6))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), server_default=func.now()
+    )
+
+
+class AnswerCheck(Base):
+    """Two models' answers to one revision, beside its stored key (migration 0059, Q-01)."""
+
+    __tablename__ = "answer_checks"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=new_id)
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"))
+    question_id: Mapped[UUID]
+    question_revision_id: Mapped[UUID]
+    question_revision: Mapped[int] = mapped_column(Integer)
+    requested_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    run_a_id: Mapped[UUID]
+    run_b_id: Mapped[UUID]
+    outcome: Mapped[str] = mapped_column(String(12))
+    detail: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    resolved_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolution_note: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), server_default=func.now()
     )

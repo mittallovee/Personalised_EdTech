@@ -8,6 +8,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { BlocksField } from "@/components/blocks-field";
 import { FindingsPanel } from "@/components/findings-panel";
+import { KeyPanel } from "@/components/key-panel";
 import { ItemsField } from "@/components/items-field";
 import { MatchingField } from "@/components/matching-field";
 import { OptionsField } from "@/components/options-field";
@@ -482,6 +483,17 @@ function Screen() {
                   ))}
                 </ul>
               )}
+              <KeyPanel
+                candidate={current}
+                unsaved={dirty}
+                onUsed={(updated) => {
+                  replace(updated);
+                  select(
+                    list.map((c) => (c.id === updated.id ? updated : c)),
+                    updated.id,
+                  );
+                }}
+              />
               <FindingsPanel findings={current.findings as unknown as Finding[]} title="Checks" />
               <section
                 aria-label="Possible duplicates"

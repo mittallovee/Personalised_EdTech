@@ -18,7 +18,7 @@ from qbank.modules.ai import catalogue
 from qbank.modules.ai.jobs import REFRESH_MODELS
 from qbank.modules.ai.keys import not_configured
 from qbank.modules.ai.models import AiModel, ProviderKey
-from qbank.modules.ai.names import Provider
+from qbank.modules.ai.names import ModelKind, Provider
 from qbank.modules.ai.schemas import (
     ModelOut,
     ModelsOut,
@@ -50,6 +50,7 @@ def _out(row: AiModel) -> ModelOut:
         display_name=row.display_name,
         enabled=row.enabled,
         available=row.available,
+        kind=facts.kind,
         supports_vision=facts.supports_vision,
         supports_json=facts.supports_json,
         context_tokens=row.context_tokens,
@@ -59,6 +60,7 @@ def _out(row: AiModel) -> ModelOut:
         batch_supported=facts.batch_supported,
         batch_discount=_text(facts.batch_discount),
         overlay=OverlayOut(
+            kind=ModelKind(row.overlay_kind) if row.overlay_kind else None,
             supports_vision=row.overlay_supports_vision,
             supports_json=row.overlay_supports_json,
             price_in=_text(row.overlay_price_in),
@@ -87,10 +89,16 @@ def list_models(
     provider: Provider | None = None,
     enabled: bool | None = None,
     available: bool | None = None,
+    kind: ModelKind | None = None,
 ) -> ModelsOut:
     with database.transaction(principal.tenant_context) as session:
         rows, states = catalogue.list_models(
-            session, principal, provider=provider, enabled=enabled, available=available
+            session,
+            principal,
+            provider=provider,
+            enabled=enabled,
+            available=available,
+            kind=kind,
         )
         return ModelsOut(
             data=[_out(row) for row in rows],

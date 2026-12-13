@@ -58,3 +58,61 @@ class BankPage(BaseModel):
         description="A search (`q`) matched more questions than it shows: narrow it with a more"
         " specific word or a filter. Always false for the plain list, which has pages.",
     )
+
+
+class TrendYear(BaseModel):
+    year: int
+    questions: int = Field(description="Past-year questions of that year counted here.")
+
+
+class TrendCount(BaseModel):
+    year: int
+    questions: int
+
+
+class TrendWeight(BaseModel):
+    id: UUID | None = Field(description="Null for the questions with no such label.")
+    name: str | None
+    counts: list[TrendCount] = Field(description="Only the years in which it appeared.")
+
+
+class TrendsOut(BaseModel):
+    years: list[TrendYear]
+    chapters: list[TrendWeight] = Field(description="The heaviest first.")
+    concepts: list[TrendWeight] = Field(description="By main concept, the heaviest first.")
+    language: str | None = Field(description="The one language counted.")
+    languages: list[str] = Field(description="Every language these past papers are stored in.")
+
+
+class CoverageConcept(BaseModel):
+    id: UUID
+    name: str
+
+
+class CoverageCell(BaseModel):
+    concept_id: UUID
+    difficulty: int | None
+    question_type: str | None
+    questions: int
+
+
+class CoverageOut(BaseModel):
+    concepts: list[CoverageConcept] = Field(
+        description="Every active concept of the subject, by name, with or without questions."
+    )
+    cells: list[CoverageCell] = Field(description="Only the combinations that have questions.")
+    language: str | None = Field(description="The one language counted.")
+    languages: list[str]
+
+
+class ConceptCount(BaseModel):
+    concept_id: UUID
+    questions: int = Field(ge=1)
+
+
+class ConceptCounts(BaseModel):
+    subject_id: UUID
+    data: list[ConceptCount] = Field(
+        description="Only concepts that have at least one question you may see. A concept merged"
+        " into another is counted under that one, and a question is counted once."
+    )

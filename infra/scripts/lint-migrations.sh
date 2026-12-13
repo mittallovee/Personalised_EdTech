@@ -16,7 +16,9 @@ command -v squawk > /dev/null || { echo "squawk is not installed (npm install -g
 baseline="${SQUAWK_BASELINE:-$(tr -d '[:space:]' < migrations/.squawk-baseline)}"   # the override is for tests
 sql="$(MIGRATION_DATABASE_URL=postgresql://offline/none uv run --quiet alembic upgrade "$baseline:head" --sql 2> /dev/null)" \
   || { echo "Could not print the migrations after $baseline (a migration that needs a live database cannot be linted)." >&2; exit 1; }
-if ! printf '%s\n' "$sql" | grep -qiE '^(CREATE|ALTER|DROP|INSERT|UPDATE|DELETE|GRANT|REVOKE|COMMENT)'; then
+# A here-string, not a pipe: with `set -o pipefail`, `grep -q` quitting at the first match makes the printing
+# side die of SIGPIPE on a big output (more than a pipe holds), and "nothing to check" would be said wrongly.
+if ! grep -qiE '^(CREATE|ALTER|DROP|INSERT|UPDATE|DELETE|GRANT|REVOKE|COMMENT)' <<< "$sql"; then
   echo "No migration after $baseline: nothing to check."
   exit 0
 fi

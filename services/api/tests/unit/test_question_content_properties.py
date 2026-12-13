@@ -198,7 +198,9 @@ def prop_a_shared_right_item_in_the_correct_mapping_is_flagged_exactly(
     content = copy.deepcopy(FIXTURES["MATCHING"]["ready"])  # the answer is option A
     content["options"][0]["mapping"] = {"L1": sorted(first), "L2": sorted(second)}
     shares = bool(first & second)
-    assert codes(content) == (["ANSWER_MAPPING_SHARES_RIGHT"] if shares else [])
+    # The new mapping may by chance equal another option's: that is its own rule (Q-03).
+    found = [code for code in codes(content) if code != "MAPPING_IDENTICAL"]
+    assert found == (["ANSWER_MAPPING_SHARES_RIGHT"] if shares else [])
 
 
 @PROP

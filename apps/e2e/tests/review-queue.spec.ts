@@ -31,7 +31,7 @@ test("the queue lists what waits, by tab and filter, and a return reaches the au
   await page.goto("/");
   await page
     .getByRole("navigation", { name: "Modules" })
-    .getByRole("link", { name: "Review" })
+    .getByRole("link", { name: "Review", exact: true })
     .click();
   await expect(page.getByRole("heading", { level: 1, name: "Review" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Waiting for QC (1)" })).toHaveAttribute(

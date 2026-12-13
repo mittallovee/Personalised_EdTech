@@ -1,6 +1,13 @@
 "use client";
 
-import { STATE_LABEL, STEP_LABEL, visibleSteps, type State, type Step } from "@/lib/workflow";
+import {
+  REVIEW_BARRED_NOTE,
+  STATE_LABEL,
+  STEP_LABEL,
+  visibleSteps,
+  type State,
+  type Step,
+} from "@/lib/workflow";
 
 const BADGE: Record<State, string> = {
   DRAFT: "bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200",
@@ -27,21 +34,25 @@ export function StateBadge({ state }: { state: State }) {
 
 /**
  * The review steps this person may take now (E-01): exactly the API's `allowed_steps`, nothing
- * worked out here. The first one is the main button.
+ * worked out here. The first one is the main button. `barred` (the API's `review_barred`) adds why
+ * the review steps are missing for the person who sent the question in (E-03).
  */
 export function WorkflowBar({
   allowed,
+  barred = false,
   disabled,
   onStep,
 }: {
   allowed: readonly Step[];
+  barred?: boolean;
   disabled: boolean;
   onStep: (step: Step) => void;
 }) {
   const steps = visibleSteps(allowed);
-  if (steps.length === 0) return null;
+  if (steps.length === 0 && !barred) return null;
   return (
     <div role="group" aria-label="Review steps" className="flex flex-wrap items-center gap-2">
+      {barred && <p className="text-sm text-zinc-700 dark:text-zinc-300">{REVIEW_BARRED_NOTE}</p>}
       {steps.map((step, index) => (
         <button
           key={step}

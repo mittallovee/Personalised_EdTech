@@ -87,6 +87,7 @@ def test_platform_admin_signs_in_and_sees_themselves(
         "id": str(user_id),
         "display_name": "Platform Admin",
         "is_platform_admin": True,
+        "second_factor": "PENDING",  # the password alone is not enough for a platform admin
         "organization": None,
         "acting_organization_id": None,
         "acting_organization_name": None,

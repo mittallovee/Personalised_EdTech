@@ -19,6 +19,7 @@ import {
 import { NETWORK } from "@/lib/use-catalogue";
 
 import { RunForm } from "./ai-run-form";
+import { AnswerCheckForm } from "./answer-check";
 import { RunResult } from "./ai-result";
 
 type Operation = components["schemas"]["Operation"];
@@ -298,6 +299,13 @@ export function AiPanel({
       )}
 
       {shown && <RunResult run={shown} busy={busy} onApply={apply} onCancel={cancel} />}
+
+      <AnswerCheckForm
+        questionId={questionId}
+        models={loaded.options.models}
+        busy={busy}
+        working={working}
+      />
 
       <section aria-label="AI history">
         <h3 className="text-base font-semibold">AI history</h3>

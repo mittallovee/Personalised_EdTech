@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from qbank.modules.organizations.models import Membership, MembershipGrant, Organization
@@ -54,6 +54,27 @@ def lock_membership(session: Session, membership_id: UUID) -> None:
     """Hold the membership row until the transaction ends, so changes for one member (e.g. issuing
     a new link) run one after another. Needs its coaching in the tenant context."""
     session.execute(select(Membership.id).where(Membership.id == membership_id).with_for_update())
+
+
+def grant_holder_count(session: Session, organization_id: UUID, grant_name: str) -> int:
+    """How many active members hold a review right (the Owner and admins hold every one), for the
+    "reviewer must differ" check (E-03, M8-D2). Needs that coaching in the tenant context."""
+    granted = select(MembershipGrant.membership_id).where(
+        MembershipGrant.organization_id == organization_id,
+        MembershipGrant.grant_name == grant_name,
+    )
+    return int(
+        session.scalar(
+            select(func.count())
+            .select_from(Membership)
+            .where(
+                Membership.organization_id == organization_id,
+                Membership.status == "ACTIVE",
+                or_(Membership.role.in_(("OWNER", "ADMIN")), Membership.id.in_(granted)),
+            )
+        )
+        or 0
+    )
 
 
 def admin_user_ids(session: Session, organization_id: UUID) -> list[UUID]:

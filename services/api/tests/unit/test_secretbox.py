@@ -144,7 +144,10 @@ def test_settings_refuse_a_malformed_master_key_at_start_and_never_quote_it() ->
 
 def test_settings_accept_no_key_a_blank_key_and_a_good_key() -> None:
     url = "postgresql+psycopg://x:y@127.0.0.1:1/z"
-    assert Settings(app_env=AppEnv.TEST, database_url=url).ai_keyring() is None
+    # (The tests' own environment sets a key, because platform admins need one to sign in; say
+    # explicitly that there is none.)
+    none = Settings(app_env=AppEnv.TEST, database_url=url, ai_keys_master_key="")  # type: ignore[arg-type]
+    assert none.ai_keyring() is None
     blank = Settings(app_env=AppEnv.TEST, database_url=url, ai_keys_master_key="  ")  # type: ignore[arg-type]
     assert blank.ai_keyring() is None
     good = Settings(

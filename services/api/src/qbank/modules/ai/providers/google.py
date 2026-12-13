@@ -16,7 +16,7 @@ read, and in the state names, so both ``BATCH_STATE_*`` and ``JOB_STATE_*`` are 
 import re
 from typing import Any
 
-from qbank.modules.ai.names import Provider
+from qbank.modules.ai.names import ModelKind, Provider
 from qbank.modules.ai.providers.base import (
     BatchAnswer,
     BatchState,
@@ -91,7 +91,13 @@ class GoogleProvider:
                     continue
                 name = item.get("name")
                 methods = item.get("supportedGenerationMethods")
-                if not isinstance(name, str) or "generateContent" not in (methods or []):
+                if not isinstance(name, str):
+                    continue
+                if "generateContent" in (methods or []):
+                    kind = ModelKind.CHAT
+                elif "embedContent" in (methods or []):
+                    kind = ModelKind.EMBEDDING
+                else:
                     continue
                 model_id = name.removeprefix("models/")
                 display = item.get("displayName")
@@ -100,6 +106,7 @@ class GoogleProvider:
                         model_id,
                         display if isinstance(display, str) and display else model_id,
                         context_tokens=count(item.get("inputTokenLimit")),
+                        kind=kind,
                     )
                 )
             following = page.get("nextPageToken")

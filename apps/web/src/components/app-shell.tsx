@@ -45,15 +45,20 @@ export type Page =
   | "coachings"
   | "audit"
   | "questions"
+  | "trends"
+  | "coverage"
   | "review"
   | "notifications"
   | "passages"
   | "syllabus"
   | "concepts"
+  | "concept-links"
   | "exams-sources"
   | "import"
   | "answer-limits"
+  | "review-rules"
   | "ai"
+  | "ai-quality"
   | "prompts"
   | "uploads"
   | "usage"
@@ -147,6 +152,28 @@ export function AppShell({
                 </Link>
               </li>
             )}
+            {showsSyllabus(me) && (
+              <li>
+                <Link
+                  href="/trends"
+                  aria-current={current === "trends" ? "page" : undefined}
+                  className={`${ITEM} ${current === "trends" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+                >
+                  Past papers
+                </Link>
+              </li>
+            )}
+            {showsSyllabus(me) && (
+              <li>
+                <Link
+                  href="/coverage"
+                  aria-current={current === "coverage" ? "page" : undefined}
+                  className={`${ITEM} ${current === "coverage" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+                >
+                  Coverage
+                </Link>
+              </li>
+            )}
             {showsReview(me) && (
               <li>
                 <Link
@@ -216,6 +243,17 @@ export function AppShell({
             {showsSyllabus(me) && (
               <li>
                 <Link
+                  href="/admin/concept-links"
+                  aria-current={current === "concept-links" ? "page" : undefined}
+                  className={`${ITEM} ${current === "concept-links" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+                >
+                  Concept links
+                </Link>
+              </li>
+            )}
+            {showsSyllabus(me) && (
+              <li>
+                <Link
                   href="/admin/exams-sources"
                   aria-current={current === "exams-sources" ? "page" : undefined}
                   className={`${ITEM} ${current === "exams-sources" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
@@ -249,11 +287,33 @@ export function AppShell({
             {showsUsers(me) && (
               <li>
                 <Link
+                  href="/admin/review-rules"
+                  aria-current={current === "review-rules" ? "page" : undefined}
+                  className={`${ITEM} ${current === "review-rules" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+                >
+                  Review rules
+                </Link>
+              </li>
+            )}
+            {showsUsers(me) && (
+              <li>
+                <Link
                   href="/admin/ai"
                   aria-current={current === "ai" ? "page" : undefined}
                   className={`${ITEM} ${current === "ai" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
                 >
                   AI
+                </Link>
+              </li>
+            )}
+            {showsUsers(me) && (
+              <li>
+                <Link
+                  href="/admin/ai-quality"
+                  aria-current={current === "ai-quality" ? "page" : undefined}
+                  className={`${ITEM} ${current === "ai-quality" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+                >
+                  AI quality
                 </Link>
               </li>
             )}

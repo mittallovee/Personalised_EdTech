@@ -1,14 +1,22 @@
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 
 from qbank.core.auth import CurrentPrincipal
 from qbank.core.db import Database, get_database
 from qbank.core.pagination import DEFAULT_LIMIT, MAX_LIMIT, PageInfo, decode_cursor, encode_cursor
 from qbank.modules.questions.public import State
 from qbank.modules.review import service
-from qbank.modules.review.schemas import QueueCounts, QueueItem, QueuePage, QueueState
+from qbank.modules.review.schemas import (
+    QueueCounts,
+    QueueItem,
+    QueuePage,
+    QueueState,
+    ReviewerOut,
+    ReviewersOut,
+    ReviewerSubjectsIn,
+)
 
 router = APIRouter(prefix="/api/v1/review", tags=["review"])
 
@@ -52,6 +60,10 @@ def get_queue(
         int | None,
         Query(ge=1, le=3650, description="Only what has waited at least this many days."),
     ] = None,
+    mine: Annotated[
+        bool,
+        Query(description="Only your own subjects; everything if you have none (Q-07)."),
+    ] = False,
     limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT,
     cursor: Annotated[str | None, Query(max_length=_MAX_CURSOR_LENGTH)] = None,
 ) -> QueuePage:
@@ -66,6 +78,7 @@ def get_queue(
             author_id=author_id,
             language=language,
             older_than_days=older_than_days,
+            mine=mine,
             limit=limit,
             after=after,
         )
@@ -81,6 +94,8 @@ def get_queue(
                 version_number=row.version_number,
                 submitted_by=row.submitted_by,
                 waiting_since=row.waiting_since,
+                review_barred=row.review_barred,
+                overdue=row.overdue,
             )
             for row in rows
         ]
@@ -107,3 +122,51 @@ def get_counts(
         waiting_to_publish=found.waiting_to_publish,
         returned_to_me=found.returned_to_me,
     )
+
+
+_ADMINS: dict[int | str, dict[str, Any]] = {403: {"description": "Only the Owner and admins"}}
+
+
+@router.get(
+    "/reviewers",
+    summary="Reviewers: their subjects and how fast they decide (Q-07)",
+    description="Owner and admins. Everyone with a subject or a review step in the last 30 days.",
+    responses=_ADMINS,
+)
+def get_reviewers(
+    principal: CurrentPrincipal, database: Annotated[Database, Depends(get_database)]
+) -> ReviewersOut:
+    with database.transaction(principal.tenant_context) as session:
+        found = service.list_reviewers(session, principal)
+    return ReviewersOut(
+        data=[
+            ReviewerOut(
+                user_id=r.user_id,
+                subject_ids=r.subject_ids,
+                decisions=r.decisions,
+                median_hours=r.median_hours,
+            )
+            for r in found
+        ]
+    )
+
+
+@router.put(
+    "/reviewers/{user_id}/subjects",
+    summary="Choose whose review items go to this member (Q-07)",
+    description='Owner and admins. Narrows their "my subjects" view; it gives no permission.',
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={**_ADMINS, 404: {"description": "No such member or subject"}},
+)
+def put_subjects(
+    user_id: UUID,
+    body: ReviewerSubjectsIn,
+    request: Request,
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+) -> Response:
+    with database.transaction(principal.tenant_context) as session:
+        service.set_subjects(
+            session, principal, user_id, body.subject_ids, request_id=request.state.request_id
+        )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

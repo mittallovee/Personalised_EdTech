@@ -5,6 +5,7 @@ import {
   addOtherConcept,
   metadataOf,
   removeOtherConcept,
+  replaceConcept,
   setDifficulty,
   setMainConcept,
   setPastYear,
@@ -153,5 +154,31 @@ describe("past-year details", () => {
       expect(off).not.toHaveProperty(field);
     }
     expect(off.class_id).toBe(cls);
+  });
+});
+
+describe("swapping a merged concept for the one it was merged into", () => {
+  const withConcepts = (): ReturnType<typeof setMainConcept> =>
+    addOtherConcept(addOtherConcept(setMainConcept({}, c1), c2), c3);
+
+  it("keeps the main concept as the main concept", () => {
+    const next = metadataOf(replaceConcept(withConcepts(), c1, nine));
+    expect(next.primary_concept_id).toBe(nine);
+    expect(next.secondary_concept_ids).toEqual([c2, c3]);
+  });
+
+  it("keeps another concept among the others, once", () => {
+    const next = metadataOf(replaceConcept(withConcepts(), c2, nine));
+    expect(next.primary_concept_id).toBe(c1);
+    expect(next.secondary_concept_ids).toEqual([c3, nine]);
+    // The target was already chosen: it is not listed twice.
+    const twice = metadataOf(replaceConcept(withConcepts(), c2, c3));
+    expect(twice.secondary_concept_ids).toEqual([c3]);
+  });
+
+  it("does nothing for a concept the question does not carry", () => {
+    const before = withConcepts();
+    expect(replaceConcept(before, ten, nine)).toBe(before);
+    expect(replaceConcept(before, c1, c1)).toBe(before);
   });
 });

@@ -87,6 +87,8 @@ class IngestRunPage(Base):
     state: Mapped[str] = mapped_column(String(8))
     ledger_id: Mapped[UUID]
     error_code: Mapped[str | None]
+    page_kind: Mapped[str | None]  # what the page was (migration 0052)
+    paper_title: Mapped[str | None]  # the title or code of the paper, if a header showed one
     candidate_count: Mapped[int] = mapped_column(default=0)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -107,6 +109,11 @@ class IngestCandidate(Base):
     findings: Mapped[list[dict[str, str]]] = mapped_column(JSONB, default=list)
     confidence: Mapped[str] = mapped_column(String(6))
     warnings: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    printed_number: Mapped[str | None]  # the number as the page prints it (migration 0052)
+    section: Mapped[str | None]
+    pairing: Mapped[str] = mapped_column(String(10), default="NONE")  # migration 0054
+    key_entry_id: Mapped[UUID | None]  # the key line it was matched to: a suggestion, never content
+    pairing_note: Mapped[str | None]
     state: Mapped[str] = mapped_column(String(10), default="NEW")
     question_id: Mapped[UUID | None]
     reject_reason: Mapped[str | None]
@@ -128,12 +135,32 @@ class IngestCandidateEvent(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class IngestKeyEntry(Base):
+    """One line of an answer-key or solutions page (migration 0052, M9 G-07). Evidence only."""
+
+    __tablename__ = "ingest_key_entries"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=new_id)
+    organization_id: Mapped[UUID]
+    file_id: Mapped[UUID]
+    run_id: Mapped[UUID]
+    page_no: Mapped[int]
+    ordinal: Mapped[int]
+    number: Mapped[str]
+    section: Mapped[str | None]
+    answer_text: Mapped[str | None]
+    solution_text: Mapped[str | None]
+    confidence: Mapped[str] = mapped_column(String(6))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class GoldenSet(Base):
     __tablename__ = "golden_sets"
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=new_id)
     organization_id: Mapped[UUID]
     name: Mapped[str]
+    kind: Mapped[str] = mapped_column(String(12), default="PRINTED", server_default="PRINTED")
     created_by: Mapped[UUID]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -150,3 +177,35 @@ class GoldenCase(Base):
     expected: Mapped[dict[str, object]] = mapped_column(JSONB)
     created_by: Mapped[UUID]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class IngestGroup(Base):
+    """One paper and the files that belong to it (migration 0053, M9 G-07)."""
+
+    __tablename__ = "ingest_groups"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=new_id)
+    organization_id: Mapped[UUID]
+    label: Mapped[str]
+    title_key: Mapped[
+        str | None
+    ]  # the cleaned title the AI joined files by (None: a person's group)
+    source: Mapped[str] = mapped_column(String(6))  # AI or PERSON
+    created_by: Mapped[UUID | None]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class IngestGroupFile(Base):
+    """A file's place in a group: its role, who decided it, and why (migration 0053)."""
+
+    __tablename__ = "ingest_group_files"
+
+    file_id: Mapped[UUID] = mapped_column(primary_key=True)
+    organization_id: Mapped[UUID]
+    group_id: Mapped[UUID]
+    role: Mapped[str] = mapped_column(String(10))
+    source: Mapped[str] = mapped_column(String(6))  # AI or PERSON: a person's choice is final
+    evidence: Mapped[str | None]
+    changed_by: Mapped[UUID | None]
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

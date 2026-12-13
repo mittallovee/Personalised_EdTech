@@ -50,6 +50,23 @@ def test_the_sandbox_has_a_read_only_filesystem_and_no_privileges(sandbox: dict[
     assert all(tmp.startswith("/tmp:") for tmp in sandbox["tmpfs"])  # noqa: S108  # only a scratch folder
 
 
+def test_only_the_sandbox_is_built_with_libreoffice(compose: dict[str, Any]) -> None:
+    """LibreOffice (ADR-0028) is a large program that opens strangers' files: it is in the sandbox's
+    image and in no other service's."""
+    built = {
+        name: (service.get("build") or {}).get("target")
+        for name, service in compose["services"].items()
+        if service.get("build")
+    }
+    assert built["ingest-worker"] == "ingest"
+    assert all(target is None for name, target in built.items() if name != "ingest-worker"), built
+    dockerfile = (COMPOSE.parent / "infra" / "docker" / "api.Dockerfile").read_text()
+    stages = [line for line in dockerfile.splitlines() if line.startswith("FROM ")]
+    assert stages[-1] == "FROM runtime AS default"  # a build with no target gets the plain image
+    plain = dockerfile.split("FROM runtime AS ingest")[0]
+    assert "libreoffice" not in plain
+
+
 def test_the_sandbox_has_resource_caps(sandbox: dict[str, Any]) -> None:
     assert sandbox["mem_limit"] == "1g"
     assert float(sandbox["cpus"]) <= 1.0

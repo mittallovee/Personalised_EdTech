@@ -16,6 +16,7 @@ match no key question are counted as ``extra`` (they may be a missed key, or a m
 
 import re
 from dataclasses import dataclass, field
+from decimal import Decimal
 from difflib import SequenceMatcher
 from typing import Any
 
@@ -122,6 +123,10 @@ class Report:
     pages_failed: int
     tokens_in: int
     tokens_out: int
+    pages: int = 0  # pages read (one call to the model each)
+    read_questions: int = 0  # questions the model gave back, in the key or not
+    flagged_handwritten: int = 0  # of those, how many it marked as handwriting
+    cost_usd: Decimal | None = None  # None: not known, not zero
 
     def lines(self) -> list[str]:
         def pct(n: int, of: int) -> str:
@@ -134,14 +139,48 @@ class Report:
         ]
         out += [f"  {name}: {pct(self.right[name], self.found)}" for name in FIELDS]
         out.append(f"Questions read that are not in the key: {self.extra}")
+        out.append(
+            f"Marked as handwriting: {pct(self.flagged_handwritten, self.read_questions)}"
+            " of the questions read"
+        )
         if self.pages_failed:
             out.append(f"Pages the model could not read: {self.pages_failed}")
         out.append(f"Tokens used: {self.tokens_in} in, {self.tokens_out} out")
+        out.extend(self.per_page_lines())
+        return out
+
+    def per_page_lines(self) -> list[str]:
+        """Calls, tokens and cost per page of reading; a number that was not measured says so."""
+        if not self.pages:
+            return []
+        out = [
+            f"Pages read: {self.pages} (one call each)",
+            f"Tokens per page: {self.tokens_in // self.pages} in,"
+            f" {self.tokens_out // self.pages} out",
+        ]
+        if self.cost_usd is None:
+            out.append(
+                "Cost per page: not known (the provider gave no figure;"
+                " pass --price-in and --price-out)"
+            )
+        else:
+            out.append(
+                f"Cost per page: ${self.cost_usd / self.pages:.5f} (${self.cost_usd:.4f} in all)"
+            )
         return out
 
 
 def summarise(
-    results: list[CaseResult], *, extra: int, pages_failed: int, tokens_in: int, tokens_out: int
+    results: list[CaseResult],
+    *,
+    extra: int,
+    pages_failed: int,
+    tokens_in: int,
+    tokens_out: int,
+    pages: int = 0,
+    read_questions: int = 0,
+    flagged_handwritten: int = 0,
+    cost_usd: Decimal | None = None,
 ) -> Report:
     found = [r for r in results if r.found]
     return Report(
@@ -153,4 +192,8 @@ def summarise(
         pages_failed=pages_failed,
         tokens_in=tokens_in,
         tokens_out=tokens_out,
+        pages=pages,
+        read_questions=read_questions,
+        flagged_handwritten=flagged_handwritten,
+        cost_usd=cost_usd,
     )

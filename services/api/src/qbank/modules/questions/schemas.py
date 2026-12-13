@@ -68,6 +68,11 @@ class QuestionOut(BaseModel):
     allowed_steps: list[Step] = Field(
         description="The steps you may take now. The screen shows exactly these."
     )
+    review_barred: bool = Field(
+        default=False,
+        description="You sent this version in and the coaching requires someone else to review it"
+        " (E-03): that is why passing QC and approving are not among your steps.",
+    )
     review_revision_id: UUID | None = Field(
         description="The frozen revision under review, shown instead of the working copy;"
         " null while the question is a draft or returned."
@@ -263,6 +268,22 @@ class SaveAnswerRules(BaseModel):
         description="Values by exam id, each on top of the coaching's own. An exam with none is"
         " left out.",
     )
+
+
+class ReviewSettingsOut(BaseModel):
+    revision: int = Field(description="Also the ETag; 0 until the coaching first saves.")
+    reviewer_must_differ: bool = Field(
+        description="On: the person who sent a version for review may not pass QC on it or"
+        " approve it (E-03). Off until an Owner or admin turns it on."
+    )
+    can_qc: int = Field(description="Active members who may pass QC (Owner and admins included).")
+    can_approve: int = Field(description="Active members who may approve (the same way).")
+
+
+class SaveReviewSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reviewer_must_differ: bool = Field(description="Turn the rule on or off.")
 
 
 class ReturnIn(BaseModel):

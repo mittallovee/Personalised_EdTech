@@ -1,8 +1,14 @@
 """M6 PR 6j (T63): scoring what a model read against a key a person finished."""
 
+from decimal import Decimal
 from typing import Any
+from uuid import UUID, uuid4
 
+from qbank.modules.ingestion.golden import PageRead, Prices, measure, sign_off_table
 from qbank.modules.ingestion.golden_score import compare, score_page, summarise
+from qbank.modules.ingestion.models import GoldenCase
+
+FILE = uuid4()
 
 
 def paragraph(text: str) -> list[dict[str, str]]:
@@ -95,3 +101,45 @@ def test_blank_texts_never_match_each_other() -> None:
     blank = {"question_type": "SCQ", "stem": paragraph("")}
     results, extra = score_page([blank], [blank])
     assert results[0].found is False and extra == 1
+
+
+def _case(page: int) -> GoldenCase:
+    return GoldenCase(file_id=FILE, page_no=page, expected={"type": "SINGLE_CORRECT"})
+
+
+def test_prices_given_by_the_person_work_out_a_cost_per_page_when_the_provider_gives_none() -> None:
+    def read(_file: UUID, _page: int) -> PageRead:
+        return PageRead([], tokens_in=2_000, tokens_out=500)
+
+    report = measure([_case(1), _case(2)], read, prices=Prices(Decimal(3), Decimal(15)))
+    assert report.pages == 2 and report.cost_usd == Decimal("0.027")
+    assert "Cost per page: $0.01350 ($0.0270 in all)" in report.lines()
+
+
+def test_a_cost_the_provider_reports_is_used_and_one_missing_page_makes_the_total_unknown() -> None:
+    def reports(_file: UUID, page: int) -> PageRead:
+        return PageRead([], cost_usd=Decimal("0.004") if page == 1 else None)
+
+    one = measure([_case(1)], reports)
+    assert one.cost_usd == Decimal("0.004")
+    both = measure([_case(1), _case(2)], reports)
+    assert both.cost_usd is None  # never shown as the cost of the pages that happened to report
+
+
+def test_a_page_with_no_questions_asked_for_is_not_a_division_by_zero() -> None:
+    report = measure([], lambda _f, _p: PageRead([]))
+    assert report.pages == 0 and report.per_page_lines() == []
+
+
+def test_the_sign_off_table_has_one_row_per_kind_and_says_what_is_not_known() -> None:
+    printed = measure([_case(1)], lambda _f, _p: PageRead([], 1_000, 200, cost_usd=Decimal("0.01")))
+    hand = measure([_case(1)], lambda _f, _p: PageRead([], 3_000, 400, handwritten=0))
+    table = sign_off_table("model-x", {"PRINTED": [("a", printed)], "HANDWRITTEN": [("b", hand)]})
+    rows = table.splitlines()
+    assert rows[0].startswith("| Kind | Model |") and len(rows) == 4
+    assert rows[2].startswith("| PRINTED | model-x | 1 |") and rows[2].endswith(
+        "| 1000/200 | $0.01000 |"
+    )
+    assert rows[3].startswith("| HANDWRITTEN | model-x |") and rows[3].endswith(
+        "| 3000/400 | not known |"
+    )

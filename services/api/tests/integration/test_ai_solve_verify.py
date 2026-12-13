@@ -290,3 +290,23 @@ def test_the_run_record_keeps_who_what_and_the_revision(world: World) -> None:
         assert row is not None
         assert (row.operation, row.user_id) == ("VERIFY", world.author.user_id)
         assert row.question_revision == world.question["revision"]
+
+
+@pytest.mark.parametrize("body", [SOLVE, VERIFY])
+def test_a_question_that_fails_the_free_checks_is_not_sent_to_the_model(
+    world: World, body: dict[str, str]
+) -> None:
+    current = world.client.get(f"{QUESTIONS}/{world.question['id']}", headers=world.author_headers)
+    content = current.json()["content"]
+    content["options"][1]["content"] = content["options"][0]["content"]
+    saved = world.client.put(
+        f"{QUESTIONS}/{world.question['id']}/working-revision",
+        json={"content": content},
+        headers={**world.author_headers, "If-Match": current.headers["ETag"]},
+    )
+    assert saved.status_code == 200, saved.text
+
+    refused = world.run(body)
+
+    assert refused.json()["error"]["code"] == "AI_RULE_CHECKS_FAILED"
+    assert world.provider.calls == []

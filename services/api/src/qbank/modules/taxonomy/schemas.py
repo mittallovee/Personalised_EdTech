@@ -180,7 +180,14 @@ class ConceptOut(BaseModel):
     name: str
     labels: dict[str, str]
     aliases: list[str] = Field(description="In alphabetical order.")
-    state: NodeState = Field(description="DEPRECATED concepts cannot be chosen for new questions.")
+    state: NodeState = Field(
+        description="DEPRECATED concepts cannot be chosen for new questions. A concept that was"
+        " merged into another also reads DEPRECATED here; `merged_into_id` tells them apart."
+    )
+    merged_into_id: UUID | None = Field(
+        description="Set only for a concept merged into another: use that one instead. Null for"
+        " every other concept."
+    )
     revision: int
     created_at: datetime
     updated_at: datetime

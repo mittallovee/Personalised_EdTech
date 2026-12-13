@@ -22,7 +22,12 @@
 | **Browser protections on every page**: no framing (`X-Frame-Options`, CSP `frame-ancestors`), `nosniff`, referrer policy, permissions policy | **added today** | test: `security-headers.test.ts`; seen on a production build |
 | Always-https (HSTS) | **added today**, one week at first | built: `infra/aws/Caddyfile`; raise `max-age` once all is well; no `includeSubDomains` because the domain has other sites |
 | A strict script policy (full CSP with nonces) | **gap** | needs its own piece of work (Next.js nonces); the app has no known script injection path, but this is the standard second line of defence |
-| Sign-in for app users with a second step (OTP/MFA) | gap | planned for Phase 2 (B-03) |
+| **Platform admins** sign in with a second factor (authenticator app), on every sign-in path; only the database can mark a session verified | **built in M8 (8a to 8c); not yet deployed. Read [the M8 demo notes](./m8-demo.md#0-before-you-deploy-anything-read-this-once) first** | code + tests `test_second_factor*`, ADR-0027. If the phone *and* the recovery codes are lost: `qbank reset-platform-2fa --email ...` on the server |
+| **Old Word files (`.doc`)** are opened only by LibreOffice inside the sandbox, with macros and link updates off, a fresh profile, a time limit and a kill of the whole process | **built in M9 (9b); flag `ingest_legacy_doc` is off; image never built, nothing measured on the server, hostile-sample tests not written** | ADR-0028, [threat model §6](../architecture/threat-model-uploads.md), `test_ingest_legacy.py`. **Do not turn the flag on until the server measurement and hostile samples are done** |
+| **Pasted MathML and Word equations** are read without entities, bounded in size and depth, and written as LaTeX only from our own commands | **built in M9 (9c/9d)** | ADR-0029, [threat model §7](../architecture/threat-model-uploads.md), `test_mathconv.py`, `test_equation_api.py` |
+| **Concept names sent to the AI are data, not instructions**: one name per line between markers, the closing marker escaped, a fixed instruction that says so; the answer is read against a locked format and every id, self-link, duplicate, loop and over-long reason is dropped and counted; the AI can only **propose** (a person approves each link) | **built in M10 (10d); never tried against a real model** | [M10 design note §9](../architecture/m10-design-note.md), `test_link_suggestions.py`, `test_concept_link_runs.py` (hostile names). A real model may still be nudged by a name: the effect is bounded to a wasted proposal that a person rejects |
+| **Concept links and runs are tenant-isolated and cannot be forged**: forced row-level security, composite foreign keys, a database trigger for loops, discipline and limits; the coaching comes from the session, never from the request | **built in M10 (10a, 10d)** | ADR-0030, `test_concept_edges.py`, `test_every_tenant_table_is_isolated.py` |
+| Sign-in for coaching users with a second step (OTP/MFA) | gap | planned for Phase 2 (B-03, M13) |
 | Audit log of significant actions | done | code + test |
 
 ## 2. The code and the pipeline
@@ -66,11 +71,10 @@
 ## 5. Before real users (the production list, not for now)
 Cloudflare proxy or a WAF in front; a strict script policy (CSP with nonces); two servers behind a load balancer and database failover; CloudTrail and GuardDuty; a second AWS account for staging; separate break-glass access; a penetration test.
 
-## 6. K-19: rehearse a migration on a copy of real-shaped data (the procedure)
+## 6. K-19: rehearse a migration on a copy of real-shaped data
 
-Before a deploy that includes a new migration, try it on a copy of the live data so nothing surprises production. On the server:
-
-1. Restore the latest backup beside the live data (the drill does this, then deletes it; to keep the copy, restore by hand with `restore-offsite.sh latest <folder>` and `restore-db.sh <folder>/stage/qbank.dump qbank_rehearsal`).
-2. Point the migration at the copy and run it, timed (the new code's `migrate` image, with `MIGRATION_DATABASE_URL` ending in `/qbank_rehearsal`): `docker compose -f compose.yaml -f compose.aws.yaml run --rm -e MIGRATION_DATABASE_URL=... migrate alembic upgrade head`.
-3. Check it ended with no error, note how long it took, and drop the copy (`DROP DATABASE qbank_rehearsal`).
-4. Only then run the real deploy. Record the date and result in the pull request.
+Automatic: `deploy.sh` runs `qbank rehearse-migrations` whenever the new code brings migrations. It copies the live database inside
+RDS, runs the new migrations on the copy, checks that tenant isolation survived, and drops the copy. The live database is migrated only
+if that passes. What it prints and what to do when it fails: [migration-rehearsal.md](./migration-rehearsal.md)
+([ADR-0026](../architecture/adr/0026-migration-rehearsal-on-a-template-copy.md)). Record the date and result of the first real one in
+the pull request that brought the migration.

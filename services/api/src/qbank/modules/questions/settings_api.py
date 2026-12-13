@@ -1,4 +1,5 @@
-"""Routes for the answer limits of a coaching (M3 design note §5.4, D-03)."""
+"""Routes for a coaching's settings: the answer limits (M3 design note §5.4, D-03) and the review
+rules (M8 design note §6.1, E-03)."""
 
 from decimal import Decimal
 from typing import Annotated, Any
@@ -9,13 +10,16 @@ from fastapi import APIRouter, Depends, Request, Response
 from qbank.core.auth import CurrentPrincipal
 from qbank.core.db import Database, get_database
 from qbank.core.etag import IfMatchHeader, etag
+from qbank.modules.questions import review_settings
 from qbank.modules.questions import settings_service as service
 from qbank.modules.questions.limits import FIELDS
 from qbank.modules.questions.rules import DEFAULT_RULES
 from qbank.modules.questions.schemas import (
     AnswerRulesOut,
     ExamLimits,
+    ReviewSettingsOut,
     SaveAnswerRules,
+    SaveReviewSettings,
     SettingBounds,
 )
 
@@ -97,5 +101,72 @@ def save_answer_rules(
             request_id=request.state.request_id,
         )
         result = _out(view)
+    response.headers["ETag"] = etag(result.revision)
+    return result
+
+
+def _review_out(view: review_settings.ReviewSettingsView) -> ReviewSettingsOut:
+    return ReviewSettingsOut(
+        revision=view.revision,
+        reviewer_must_differ=view.reviewer_must_differ,
+        can_qc=view.can_qc,
+        can_approve=view.can_approve,
+    )
+
+
+@router.get(
+    "/review",
+    summary="The review rules of the coaching",
+    description="Owner and admins. Whether the reviewer must differ from the person who sent a"
+    " question in (E-03), and how many active members can pass QC and approve. The ETag is for the"
+    " save.",
+    responses=_DENIED,
+)
+def get_review_settings(
+    principal: CurrentPrincipal,
+    response: Response,
+    database: Annotated[Database, Depends(get_database)],
+) -> ReviewSettingsOut:
+    with database.transaction(principal.tenant_context) as session:
+        result = _review_out(review_settings.get_settings(session, principal))
+    response.headers["ETag"] = etag(result.revision)
+    return result
+
+
+@router.put(
+    "/review",
+    summary="Change the review rules of the coaching",
+    description="Owner and admins. With `reviewer_must_differ` on, the person who sent a version"
+    " for review may not pass QC on it or approve it (`REVIEWER_IS_AUTHOR`); they may still"
+    ' withdraw it. Send the ETag you last read in `If-Match` (`"rev-0"` before the first save).'
+    " Turning it on is refused while fewer than two people can pass QC or fewer than two can"
+    " approve, since nothing could then be published (`REVIEW_SETTING_WOULD_BLOCK`, with the"
+    " counts in `details`). Turning it off is always allowed. The change is written to the audit"
+    " log.",
+    responses={
+        **_DENIED,
+        409: {"description": "Too few reviewers to turn it on (`REVIEW_SETTING_WOULD_BLOCK`)"},
+        412: {"description": "Changed since you read it; reload (`REVISION_STALE`)"},
+        428: {"description": "`If-Match` is missing (`IF_MATCH_REQUIRED`)"},
+    },
+)
+def save_review_settings(
+    body: SaveReviewSettings,
+    principal: CurrentPrincipal,
+    request: Request,
+    response: Response,
+    database: Annotated[Database, Depends(get_database)],
+    if_match: Annotated[str | None, IfMatchHeader] = None,
+) -> ReviewSettingsOut:
+    with database.transaction(principal.tenant_context) as session:
+        result = _review_out(
+            review_settings.save_settings(
+                session,
+                principal,
+                reviewer_must_differ=body.reviewer_must_differ,
+                if_match=if_match,
+                request_id=request.state.request_id,
+            )
+        )
     response.headers["ETag"] = etag(result.revision)
     return result

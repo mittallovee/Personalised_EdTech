@@ -8,6 +8,7 @@ refused. Findings are computed from the content on every read and never stored.
 import copy
 import hashlib
 import json
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -19,7 +20,7 @@ from sqlalchemy.orm import Session, aliased
 from qbank.core.auth import Principal
 from qbank.core.codes import normalize_code, reserve_code
 from qbank.core.errors import Conflict, NotFound, PermissionDenied, ValidationFailed
-from qbank.core.etag import require_flow_if_match, require_if_match
+from qbank.core.etag import etag, require_flow_if_match, require_if_match
 from qbank.core.idempotency import claim
 from qbank.core.ids import new_id
 from qbank.core.permissions import (
@@ -46,10 +47,11 @@ from qbank.modules.questions.domain.workflow import (
     allowed_steps,
     find_transition,
 )
-from qbank.modules.questions.domain.workflow_access import may_take_step
+from qbank.modules.questions.domain.workflow_access import is_barred_reviewer, may_take_step
 from qbank.modules.questions.duplicates import require_no_duplicate_blockers
 from qbank.modules.questions.findings import Finding, Level
 from qbank.modules.questions.image_checks import check_images, image_ids
+from qbank.modules.questions.label_patch import patched_content
 from qbank.modules.questions.label_snapshot import label_ids, snapshot_labels
 from qbank.modules.questions.limits import effective_rules, exam_of
 from qbank.modules.questions.models import (
@@ -62,6 +64,7 @@ from qbank.modules.questions.models import (
 )
 from qbank.modules.questions.passage_lookup import checkpoint_ids
 from qbank.modules.questions.picture_records import record_pictures
+from qbank.modules.questions.review_settings import barred_reviewer
 from qbank.modules.questions.rules import DEFAULT_RULES, Rules
 from qbank.modules.questions.settings_service import load_overrides
 from qbank.modules.questions.translation import TranslationOf, translation_of
@@ -418,6 +421,67 @@ def save_working_revision(
     return QuestionView(master, version, revision, _findings(session, content, rules))
 
 
+def set_labels(
+    session: Session,
+    principal: Principal,
+    question_id: UUID,
+    labels: Mapping[str, object],
+    *,
+    add_concepts: Sequence[str] = (),
+    request_id: str | None,
+    rules: Rules = DEFAULT_RULES,
+) -> bool:
+    """Change some labels of the working copy, leaving the rest of the content as it is (D-17).
+
+    No ``If-Match``: the change is applied to whatever is there, under the row lock, so nobody's
+    edit is lost. Refused if it would add a mistake to the labels (mistakes already there do not
+    block it). Audited, unlike autosave. False if the labels were already so.
+    """
+    require(principal, Action.CREATE_QUESTIONS)
+    master, _, revision = _lock_for_change(session, principal, question_id)
+    content = patched_content(revision.content, labels, add_concepts=add_concepts)
+    if content == revision.content:
+        return False
+    check_storable(content, rules)
+    before = {(f.path, f.code) for f in _findings(session, revision.content, rules)}
+    new_errors = [
+        f
+        for f in _findings(session, content, rules)
+        if f.level == Level.ERROR and (f.path, f.code) not in before
+    ]
+    if new_errors:
+        raise ValidationFailed(new_errors[0].message, code=new_errors[0].code)
+    revision.content = content
+    revision.author_id = principal.user_id
+    revision.revision += 1
+    revision.updated_at = datetime.now(UTC)
+    session.flush()
+    _record_pictures(session, revision)
+    sync_bank(session, master)
+    changed = {*labels, *(["secondary_concept_ids"] if add_concepts else [])}
+    record_event(
+        session,
+        action="QUESTION_LABELS_CHANGED",
+        entity_type=ENTITY_TYPE,
+        entity_id=master.id,
+        organization_id=master.organization_id,
+        actor_user_id=principal.user_id,
+        actor_is_platform=principal.acting_organization_id is not None,
+        request_id=request_id,
+        after={
+            "code": master.code,
+            "labels": sorted(changed),
+        },
+    )
+    return True
+
+
+def working_etag(session: Session, principal: Principal, question_id: UUID) -> str:
+    """The ETag of the working copy, for a bulk preview to say what it looked at."""
+    require(principal, Action.CREATE_QUESTIONS)
+    return etag(_lock(session, principal, question_id)[2].revision)
+
+
 def content_hash(content: dict[str, Any]) -> str:
     canonical = json.dumps(content, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
@@ -495,27 +559,39 @@ def checkpoint(
 # --- Workflow steps (M4 design note section 4, ADR-0020) ---------------------------------------
 
 
-def steps_for(principal: Principal, view: QuestionView) -> list[Step]:
+def steps_for(session: Session, principal: Principal, view: QuestionView) -> list[Step]:
     """The steps this person may take now. The web shows exactly these and holds no rules."""
     if view.master.archived_at is not None:
         return []
     state = State(view.version.state)
+    barred = barred_reviewer(session, view.version)
     return [
         step
         for step in allowed_steps(state)
-        if may_take_step(principal, state, step, author_id=view.master.created_by)
+        if may_take_step(principal, state, step, author_id=view.master.created_by, barred=barred)
     ]
 
 
+def review_barred(session: Session, principal: Principal, view: QuestionView) -> bool:
+    """True when this person sent the version in and the coaching requires someone else to review
+    it (E-03): the screen then says why the review steps are missing."""
+    return barred_reviewer(session, view.version) == principal.user_id
+
+
 def _require_step(
-    principal: Principal, master: QuestionMaster, version: QuestionVersion, step: Step
+    session: Session,
+    principal: Principal,
+    master: QuestionMaster,
+    version: QuestionVersion,
+    step: Step,
 ) -> Transition:
     """The transition if the version's state allows the step and this person may take it.
 
     The caller has already checked ``If-Match``, so a person who read an older state hears
     "changed, reload" (412) before anything else. After that, the state is told first (409):
     anyone who got this far may read the question, so it gives nothing away. A step the person
-    may not take is 403.
+    may not take is 403; when only the "reviewer must differ" rule stops them, the code says so
+    (``REVIEWER_IS_AUTHOR``), so the screen can explain it.
     """
     state = State(version.state)
     transition = find_transition(state, step)
@@ -525,7 +601,13 @@ def _require_step(
             code="WORKFLOW_STEP_INVALID",
             details={"state": state.value, "allowed": [s.value for s in allowed_steps(state)]},
         )
-    if not may_take_step(principal, state, step, author_id=master.created_by):
+    barred = barred_reviewer(session, version)
+    if is_barred_reviewer(principal, transition.needs, barred=barred):
+        raise PermissionDenied(
+            "You sent this question in, so someone else must review it.",
+            code="REVIEWER_IS_AUTHOR",
+        )
+    if not may_take_step(principal, state, step, author_id=master.created_by, barred=barred):
         raise PermissionDenied("You don't have permission to do this.")
     return transition
 
@@ -611,7 +693,7 @@ def submit(
     require(principal, Action.CREATE_QUESTIONS)
     master, version, working = _lock(session, principal, question_id)
     require_if_match(if_match, working.revision)
-    transition = _require_step(principal, master, version, Step.SUBMIT)
+    transition = _require_step(session, principal, master, version, Step.SUBMIT)
     found = _findings(session, working.content, rules)
     errors = [f for f in found if f.level == Level.ERROR]
     if errors:
@@ -654,7 +736,7 @@ def withdraw(
     require(principal, Action.CREATE_QUESTIONS)
     master, version, working = _lock(session, principal, question_id)
     require_flow_if_match(if_match, version.flow_revision)
-    transition = _require_step(principal, master, version, Step.WITHDRAW)
+    transition = _require_step(session, principal, master, version, Step.WITHDRAW)
     reviewed = version.review_revision_id
     if reviewed is None:  # the database already guarantees this for a state that can be withdrawn
         raise Conflict("This question has nothing under review.", code="WORKFLOW_STEP_INVALID")
@@ -811,7 +893,7 @@ def _checked_step(
     require(principal, Action.CREATE_QUESTIONS)
     master, version, working = _lock(session, principal, question_id)
     require_flow_if_match(if_match, version.flow_revision)
-    transition = _require_step(principal, master, version, step)
+    transition = _require_step(session, principal, master, version, step)
     reviewed = _under_review(session, version)
     found, checklist = _publication_checklist(session, reviewed, rules)
     if step is Step.PASS_QC:  # an exact copy must be decided first (D-16)
@@ -941,7 +1023,7 @@ def return_question(
     require(principal, Action.CREATE_QUESTIONS)
     master, version, working = _lock(session, principal, question_id)
     require_flow_if_match(if_match, version.flow_revision)
-    transition = _require_step(principal, master, version, Step.RETURN)
+    transition = _require_step(session, principal, master, version, Step.RETURN)
     kept, text = _clean_reasons(reasons, note)
     reviewed = _under_review(session, version)
     _move(
@@ -983,7 +1065,7 @@ def publish(
     require(principal, Action.CREATE_QUESTIONS)
     master, version, working = _lock(session, principal, question_id)
     require_flow_if_match(if_match, version.flow_revision)
-    transition = _require_step(principal, master, version, Step.PUBLISH)
+    transition = _require_step(session, principal, master, version, Step.PUBLISH)
     reviewed = _under_review(session, version)
     found, checklist = _publication_checklist(session, reviewed, rules)
     labels = snapshot_labels(reviewed.content, names_of(session, label_ids(reviewed.content)))
@@ -1044,7 +1126,7 @@ def start_correction(
     ).first()
     target = published or newest
     require_flow_if_match(if_match, target.flow_revision)
-    _require_step(principal, master, target, Step.START_CORRECTION)
+    _require_step(session, principal, master, target, Step.START_CORRECTION)
     if newest.id != target.id:
         raise Conflict(
             "A correction of this question is already open.",

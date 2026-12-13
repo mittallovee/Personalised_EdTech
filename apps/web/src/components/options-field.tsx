@@ -1,6 +1,7 @@
 "use client";
 
 import { BlocksField } from "@/components/blocks-field";
+import { MisconceptionField } from "@/components/misconception-field";
 import {
   correctIds,
   optionsOf,
@@ -60,6 +61,14 @@ export function OptionsField({
               blocks={option.content}
               onChange={(next) => onChange(setOptionContent(content, option.id, next))}
             />
+            {!correct.has(option.id) && (
+              <MisconceptionField
+                content={content}
+                optionId={option.id}
+                letter={letter}
+                onChange={onChange}
+              />
+            )}
           </div>
         );
       })}

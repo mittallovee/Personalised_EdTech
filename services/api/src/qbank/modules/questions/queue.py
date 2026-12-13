@@ -27,11 +27,16 @@ from qbank.modules.questions.models import (
     QuestionVersion,
     ReviewDecision,
 )
+from qbank.modules.questions.review_settings import reviewer_must_differ
 from qbank.modules.questions.visibility import readable
 
+# Waiting longer than this at one step is flagged (Q-07).
+OVERDUE_AFTER = timedelta(days=3)
 # The states a reviewer works through, in the order a question passes them.
 QUEUE_STATES = (State.IN_REVIEW, State.QC_PASSED, State.APPROVED)
 _WAITING = [state.value for state in QUEUE_STATES]
+# The states in which the submitter may be barred from the next step (QC and approval, E-03).
+_UNDER_REVIEW = frozenset({State.IN_REVIEW.value, State.QC_PASSED.value})
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,6 +50,7 @@ class QueueFilters:
     author_id: UUID | None = None
     language: str | None = None
     older_than_days: int | None = None
+    subject_ids: tuple[UUID, ...] = ()  # any of these (a reviewer's own subjects)
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,6 +65,9 @@ class QueueRow:
     version_number: int
     submitted_by: UUID
     waiting_since: datetime
+    # The caller sent this version in and the coaching requires someone else to review it (E-03).
+    review_barred: bool = False
+    overdue: bool = False  # it has waited too long (Q-07)
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,6 +162,9 @@ def _narrowed(
     query = query.where(_in_view(principal, filters.state))
     if filters.subject_id is not None:
         query = query.where(_field("metadata", "subject_id") == str(filters.subject_id))
+    if filters.subject_ids:
+        wanted = [str(subject) for subject in filters.subject_ids]
+        query = query.where(_field("metadata", "subject_id").in_(wanted))
     if filters.chapter_id is not None:
         query = query.where(_field("metadata", "chapter_id") == str(filters.chapter_id))
     if filters.author_id is not None:
@@ -195,6 +207,8 @@ def list_queue(
         query = query.where(tuple_(QuestionVersion.state_changed_at, QuestionMaster.id) > after)
     query = query.order_by(QuestionVersion.state_changed_at, QuestionMaster.id).limit(limit + 1)
     found = session.execute(query).all()
+    must_differ = reviewer_must_differ(session)
+    late_before = datetime.now(UTC) - OVERDUE_AFTER
     rows = [
         QueueRow(
             question_id=master.id,
@@ -207,6 +221,10 @@ def list_queue(
             version_number=version.number,
             submitted_by=submitted_by,
             waiting_since=version.state_changed_at,
+            review_barred=must_differ
+            and submitted_by == principal.user_id
+            and version.state in _UNDER_REVIEW,
+            overdue=version.state in _WAITING and version.state_changed_at <= late_before,
         )
         for master, version, content, submitted_by in found[:limit]
     ]

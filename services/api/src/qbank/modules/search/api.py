@@ -11,9 +11,21 @@ from qbank.core.errors import MalformedRequest, TooManyRequests
 from qbank.core.metrics import RATE_LIMITED
 from qbank.core.pagination import DEFAULT_LIMIT, MAX_LIMIT, PageInfo, decode_cursor, encode_cursor
 from qbank.core.ratelimit import SlidingWindowLimiter
-from qbank.modules.search import service
+from qbank.modules.search import coverage, service, trends
 from qbank.modules.search.models import BankRow
-from qbank.modules.search.schemas import BankItem, BankPage
+from qbank.modules.search.schemas import (
+    BankItem,
+    BankPage,
+    ConceptCount,
+    ConceptCounts,
+    CoverageCell,
+    CoverageConcept,
+    CoverageOut,
+    TrendCount,
+    TrendsOut,
+    TrendWeight,
+    TrendYear,
+)
 
 router = APIRouter(prefix="/api/v1/bank", tags=["bank"])
 
@@ -212,3 +224,99 @@ def get_by_code(
 ) -> BankItem:
     with database.transaction(principal.tenant_context) as session:
         return _item(service.find_by_code(session, principal, code))
+
+
+def _weight(weight: trends.Weight) -> TrendWeight:
+    return TrendWeight(
+        id=weight.id,
+        name=weight.name,
+        counts=[TrendCount(year=y, questions=n) for y, n in sorted(weight.counts.items())],
+    )
+
+
+@router.get(
+    "/trends",
+    summary="Past papers: chapter and concept weight per year (Q-04)",
+    description="Counts the published past-year questions of one exam in this coaching's bank,"
+    " by year, chapter and main concept. One language is counted at a time, so a translation is"
+    " not counted twice. It reflects only the past papers the bank holds.",
+    responses=_DENIED,
+)
+def past_paper_trends(
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+    exam_id: UUID,
+    subject_id: UUID | None = None,
+    language: Annotated[
+        str | None, Query(pattern=r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$", max_length=20)
+    ] = None,
+) -> TrendsOut:
+    with database.transaction(
+        principal.tenant_context, isolation_level="REPEATABLE READ"
+    ) as session:
+        found = trends.past_paper_trends(
+            session, principal, exam_id, subject_id=subject_id, language=language
+        )
+    return TrendsOut(
+        years=[TrendYear(year=year, questions=found.totals[year]) for year in found.years],
+        chapters=[_weight(w) for w in found.chapters],
+        concepts=[_weight(w) for w in found.concepts],
+        language=found.language,
+        languages=found.languages,
+    )
+
+
+@router.get(
+    "/coverage",
+    summary="Where the bank is thin: published questions by concept, difficulty and format (Q-02)",
+    description="One subject, by main concept, one language at a time.",
+    responses={**_DENIED, 404: {"description": "No such subject"}},
+)
+def coverage_map(
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+    subject_id: UUID,
+    language: Annotated[
+        str | None, Query(pattern=r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$", max_length=20)
+    ] = None,
+) -> CoverageOut:
+    with database.transaction(
+        principal.tenant_context, isolation_level="REPEATABLE READ"
+    ) as session:
+        found = coverage.coverage(session, principal, subject_id, language=language)
+    return CoverageOut(
+        concepts=[CoverageConcept(id=i, name=name) for i, name in found.concepts],
+        cells=[
+            CoverageCell(
+                concept_id=c.concept_id,
+                difficulty=c.difficulty,
+                question_type=c.question_type,
+                questions=c.questions,
+            )
+            for c in found.cells
+        ],
+        language=found.language,
+        languages=found.languages,
+    )
+
+
+@router.get(
+    "/concept-counts",
+    summary="How many questions carry each concept of a subject (C-07)",
+    description="Counts only questions you may see, the same ones the bank lists for the filter"
+    " `concept_id`: a concept merged into another is counted under that one. Archived questions"
+    " are not counted. One call per subject, so a screen does not ask once per concept.",
+    responses=_DENIED,
+)
+def concept_counts(
+    subject_id: UUID,
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+) -> ConceptCounts:
+    with database.transaction(principal.tenant_context) as session:
+        found = service.concept_counts(session, principal, subject_id)
+    ordered = sorted(found.items(), key=lambda item: (-item[1], str(item[0])))
+    return ConceptCounts(
+        subject_id=subject_id,
+        data=[ConceptCount(concept_id=concept, questions=n) for concept, n in ordered],
+    )

@@ -289,6 +289,7 @@ def _start(
     mode: Mode | None,
     test: bool,
     request_id: str | None,
+    fallbacks: bool = True,
 ) -> Started:
     """Steps 1 to 6: permission, inputs, prompt, model, estimate, and the budget reserved."""
     require(principal, Action.USE_AI)
@@ -322,6 +323,8 @@ def _start(
     )
     system, user = compose(resolved.instructions, prepared.values, extra_instructions)
     chain = _chain(session, keyring, organization_id, operation, model_id)
+    if not fallbacks:
+        chain = chain[:1]  # the caller needs this model's own answer (Q-01)
     economy = chosen_mode is Mode.ECONOMY
     discount: Decimal | None = None
     if economy:
@@ -511,6 +514,7 @@ def run_operation(
     mode: Mode | None = None,
     test: bool = False,
     request_id: str | None = None,
+    fallbacks: bool = True,
 ) -> RunView:
     """Run one operation on one question and return the finished run (it may have FAILED: a failed
     run is a result, with its error code, not an exception). An Economy run returns at once, queued;
@@ -531,6 +535,7 @@ def run_operation(
             mode=mode,
             test=test,
             request_id=request_id,
+            fallbacks=fallbacks,
         )
         if started.economy:
             queued = session.get(AiRun, started.run_id)
