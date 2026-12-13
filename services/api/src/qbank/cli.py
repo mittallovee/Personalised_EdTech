@@ -26,11 +26,16 @@ from qbank.modules.ai.public import (
     BatchProvider,
     KeyUnreadable,
     Provider,
+    SpikeError,
     open_key,
     provider_for,
     reseal_all,
+    run_spike,
+    scan_from,
+    score_spike,
     smoke,
     smoke_batch,
+    spike_estimate,
 )
 from qbank.modules.identity import second_factor
 from qbank.modules.identity.service import create_platform_admin
@@ -253,6 +258,47 @@ def _ai_smoke(args: argparse.Namespace) -> int:
     return 0 if worked else 1
 
 
+def _diagram_spike(args: argparse.Namespace) -> int:
+    """The M12 spike: ask one model to draw the 15 test figures (design note §5). It needs no
+    database: the key comes from the environment, is used for the calls and is never written or
+    printed. Without --yes it only says what a run could cost."""
+    from decimal import Decimal, InvalidOperation
+
+    api_key = os.environ.get("QBANK_SPIKE_API_KEY")
+    if not api_key:
+        print("Set QBANK_SPIKE_API_KEY to the provider's key, in this terminal only.")
+        return 2
+    try:
+        provider = Provider(args.provider.upper())
+        prices = None
+        if (args.price_in is None) != (args.price_out is None):
+            raise ValueError("give both --price-in and --price-out, or neither")
+        if args.price_in is not None:
+            prices = (Decimal(args.price_in), Decimal(args.price_out))
+        scan = scan_from(Path(args.scan)) if args.scan else None
+        print(spike_estimate(args.model, prices))
+        if not args.yes:
+            print("Nothing was called. Run it again with --yes to go ahead.")
+            return 0
+        run_spike(
+            provider_for(provider), api_key, args.model, Path(args.out), prices=prices, scan=scan
+        )
+    except (ValueError, InvalidOperation, SpikeError) as problem:
+        print(f"Cannot run the spike: {problem}", file=sys.stderr)
+        return 2
+    return 0
+
+
+def _diagram_spike_score(args: argparse.Namespace) -> int:
+    try:
+        lines = score_spike(Path(args.out))
+    except SpikeError as problem:
+        print(problem, file=sys.stderr)
+        return 2
+    print("\n".join(lines))
+    return 0
+
+
 def _ingest_measure(args: argparse.Namespace) -> int:
     """Score a model's reading of the pages in golden sets against the key (M6 6j, K-14; M9 9j).
     Run it before and after a change to the prompt or the model; it calls the real provider with
@@ -423,6 +469,26 @@ def main(argv: list[str] | None = None) -> int:
     )
     measure_cmd.add_argument("--model", required=True, help="The provider's model id")
     measure_cmd.set_defaults(handler=_ingest_measure)
+
+    spike_cmd = commands.add_parser(
+        "diagram-spike", help="M12: ask a model to draw the test figures (calls the real provider)"
+    )
+    spike_cmd.add_argument(
+        "--provider", required=True, help="anthropic, openai, google or openrouter"
+    )
+    spike_cmd.add_argument("--model", required=True, help="The provider's model id")
+    spike_cmd.add_argument("--out", required=True, help="An empty folder for the results")
+    spike_cmd.add_argument("--price-in", help="USD per million input tokens")
+    spike_cmd.add_argument("--price-out", help="USD per million output tokens")
+    spike_cmd.add_argument("--scan", help="A picture of a hand drawing to use for the last request")
+    spike_cmd.add_argument("--yes", action="store_true", help="Go ahead: without it, only estimate")
+    spike_cmd.set_defaults(handler=_diagram_spike)
+
+    spike_score = commands.add_parser(
+        "diagram-spike-score", help="M12: count the marks in a spike's scores.csv"
+    )
+    spike_score.add_argument("--out", required=True, help="The spike's results folder")
+    spike_score.set_defaults(handler=_diagram_spike_score)
 
     openapi = commands.add_parser("export-openapi", help="Write the API contract (OpenAPI JSON)")
     openapi.add_argument("--output", help="Default: api/openapi.json in the repository")

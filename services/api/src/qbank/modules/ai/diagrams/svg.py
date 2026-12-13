@@ -26,9 +26,9 @@ from qbank.modules.ai.diagrams.shapes import (
 
 _NAMESPACE = "http://www.w3.org/2000/svg"
 _FONT = Path(__file__).parent / "fonts" / "DejaVuSans.ttf"
-MAX_CHARS, MAX_ELEMENTS, MAX_DEPTH, MAX_VALUE, MAX_NUMBER = 100_000, 400, 20, 4_000, 10_000
+MAX_CHARS, MAXELEMENTS, MAX_DEPTH, MAX_VALUE, MAX_NUMBER = 100_000, 400, 20, 4_000, 10_000
 
-_ELEMENTS = frozenset(
+ELEMENTS = frozenset(
     [
         "svg",
         "g",
@@ -46,7 +46,7 @@ _ELEMENTS = frozenset(
     ]
 )
 _WORDS = frozenset({"text", "tspan", "title", "desc"})  # the only elements that hold text
-_ATTRIBUTES = frozenset(
+ATTRIBUTES = frozenset(
     [
         "x",
         "y",
@@ -110,16 +110,16 @@ class _Copier:
 
     def copy(self, source: Element, depth: int = 0) -> Element:
         self.elements += 1
-        if self.elements > MAX_ELEMENTS or depth > MAX_DEPTH:
+        if self.elements > MAXELEMENTS or depth > MAX_DEPTH:
             raise DrawingRefused("the drawing has too many or too deeply nested elements")
         name = source.tag.removeprefix(f"{{{_NAMESPACE}}}")
-        if name not in _ELEMENTS:
+        if name not in ELEMENTS:
             raise DrawingRefused(f"element {self.elements} is not an allowed kind")
         made = Element(name)
         for key, value in source.attrib.items():
             if key == "font-family":
                 continue
-            if key not in _ATTRIBUTES:
+            if key not in ATTRIBUTES:
                 raise DrawingRefused(f"an attribute of <{name}> is not allowed")
             _value(key, value)
             made.set(key, value)
