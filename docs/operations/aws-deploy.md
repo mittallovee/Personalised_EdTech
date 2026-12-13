@@ -178,7 +178,7 @@ It asks for a password twice. Then open the `site_address` from step 4 and sign 
 ## 10. Updating later
 
 Until this work is merged the server deploys the branch named by `repo_branch` (default `claude/nice-pascal-k23lo3`); after the
-merge set it to `main` in `/etc/qbank/settings` (`REPO_BRANCH=`) and in `terraform.tfvars`. To update: in Session Manager run `sudo /opt/qbank/deploy.sh` again: it fetches the code, keeps your secrets, rebuilds
+merge set it to `main` in `/etc/qbank/settings` (`REPO_BRANCH=`) and in `terraform.tfvars`. To update: in Session Manager run `sudo /opt/qbank/deploy.sh` again (when the new code brings database migrations, it first rehearses them on a copy of the live database: [migration-rehearsal.md](./migration-rehearsal.md)): it fetches the code, keeps your secrets, rebuilds
 and restarts. Infrastructure changes: edit `infra/aws`, `terraform plan`, review, `terraform apply`.
 
 ## Things to know
