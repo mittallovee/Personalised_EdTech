@@ -1,6 +1,6 @@
 # M12 Design Note: AI diagrams
 
-> Status: **Draft, awaiting the owner's approval** (written 2026-12-13). Fifth milestone of Phase 2
+> Status: **Approved by the owner on 2026-12-13, with all the recommendations (M12-D1 to D7). Nothing is built yet.** (written 2026-12-13). Fifth milestone of Phase 2
 > ([Phase 2 plan](./phase-2-plan.md); **D6 there, accepted: a spike first, the build only after your go/no-go**).
 > Requirement: **H-12** (AI diagram generation and editing, P2). Reference input only: `docs/spec-v1/docs/AI_DIAGRAM_ASSISTANCE.md`.
 > · ADRs 0005 (tenant isolation), 0016 (question content), 0020 (frozen revisions), 0023 (AI keys), 0024 (untrusted files)
