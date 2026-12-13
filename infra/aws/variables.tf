@@ -111,3 +111,9 @@ variable "app_error_threshold" {
   type        = number
   default     = 5
 }
+
+variable "slow_request_threshold" {
+  description = "Alarm when at least this many requests take over 2 seconds in 15 minutes."
+  type        = number
+  default     = 20
+}
