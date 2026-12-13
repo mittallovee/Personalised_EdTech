@@ -31,7 +31,7 @@ class DrawingRefused(Exception):
     """The description cannot be drawn. The message says where and why, never what was written."""
 
 
-def _drawable(text: str) -> str:
+def drawable(text: str) -> str:
     if not all(any(low <= ord(c) <= high for low, high in _DRAWABLE) for c in text):
         raise ValueError("has a character the diagram font cannot draw")
     return text
@@ -42,7 +42,7 @@ Coordinate = Annotated[float, Field(ge=0, le=MAX_WIDTH, allow_inf_nan=False)]
 Point = tuple[Coordinate, Coordinate]
 Length = Annotated[float, Field(gt=0, le=MAX_WIDTH, allow_inf_nan=False)]
 Angle = Annotated[float, Field(ge=-360, le=360, allow_inf_nan=False)]
-Text = Annotated[str, Field(min_length=1, max_length=MAX_LABEL), AfterValidator(_drawable)]
+Text = Annotated[str, Field(min_length=1, max_length=MAX_LABEL), AfterValidator(drawable)]
 
 
 class _Shape(BaseModel):
