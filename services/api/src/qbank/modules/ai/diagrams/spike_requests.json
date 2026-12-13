@@ -1,0 +1,17 @@
+[
+  {"id": "fbd-1", "request": "A 2 kg block at rest on a rough incline of 30 degrees. Show the block, the incline, and the forces on the block: weight mg vertically down, normal force N, friction f up the slope."},
+  {"id": "fbd-2", "request": "Atwood machine: a fixed pulley hung from a ceiling, one string over it, mass m1 on the left and a larger mass m2 on the right. On each mass show tension T and its weight."},
+  {"id": "fbd-3", "request": "A block on a smooth horizontal floor pulled by a force F at 37 degrees above the horizontal to the right. Show F, its angle, mg and N on the block."},
+  {"id": "circuit-1", "request": "A circuit with one cell of emf 12 V, and two resistors R1 = 4 ohm and R2 = 6 ohm in series. Label every component."},
+  {"id": "circuit-2", "request": "A circuit with one cell, two resistors R1 and R2 in parallel, and a third resistor R3 in series with the parallel pair. Label every component."},
+  {"id": "circuit-3", "request": "A Wheatstone bridge with resistors P, Q, R and S on the four arms, a galvanometer G across one diagonal and a cell across the other."},
+  {"id": "optics-1", "request": "A thin convex lens with an object arrow placed beyond 2F on the left. Draw the principal axis, mark F and 2F on both sides, two principal rays with arrows, and the real inverted image."},
+  {"id": "optics-2", "request": "A concave mirror with an object arrow between F and the pole. Mark C, F and P on the principal axis, draw two principal rays, extend them behind the mirror with dashed lines, and show the virtual upright image."},
+  {"id": "optics-3", "request": "A ray of light going from air into glass at an angle of incidence of 45 degrees. Show the boundary, the normal, the incident ray and the refracted ray bent towards the normal, with both angles marked i and r."},
+  {"id": "graph-1", "request": "A velocity against time graph for a car: speeding up uniformly from 0 to 20 m/s in 5 s, constant for the next 10 s, then slowing uniformly to rest in 5 s. Label the axes and mark 5, 15, 20 s and 20 m/s."},
+  {"id": "graph-2", "request": "A displacement against time graph of simple harmonic motion starting from the mean position, two full periods. Label the axes, the amplitude A and the time period T."},
+  {"id": "graph-3", "request": "A pressure against volume diagram of a cycle: isothermal expansion from A to B, then isochoric cooling from B to C, then adiabatic compression from C back to A. Label the points, the axes and arrows for the direction."},
+  {"id": "change-1", "changes": "fbd-1", "request": "Make the incline 45 degrees instead of 30, and write the angle on it."},
+  {"id": "change-2", "changes": "circuit-1", "request": "Add a third resistor R3 = 2 ohm in series and label it."},
+  {"id": "change-scan", "scan": true, "request": "This is a hand drawing. Redraw it neatly with the same parts and connections, and change the label R to R1."}
+]
