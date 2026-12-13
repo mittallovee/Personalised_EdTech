@@ -13,7 +13,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from qbank.core.auth import Principal
@@ -21,7 +21,7 @@ from qbank.core.errors import Conflict, NotFound, PreconditionFailed
 from qbank.core.etag import require_if_match
 from qbank.core.permissions import Action, require
 from qbank.modules.ai.models import AiModel, ProviderKey
-from qbank.modules.ai.names import Provider
+from qbank.modules.ai.names import ModelKind, Provider
 from qbank.modules.ai.providers.base import ModelInfo
 from qbank.modules.audit.public import record_event
 
@@ -37,6 +37,7 @@ PriceSource = Literal["PROVIDER", "ADMIN", "UNKNOWN"]
 class Effective:
     """What a run may rely on: the overlay where the admin set one, else what the provider said."""
 
+    kind: ModelKind
     supports_vision: bool | None
     supports_json: bool | None
     price_in: Decimal | None
@@ -58,6 +59,7 @@ def effective(model: AiModel) -> Effective:
         else "UNKNOWN"
     )
     return Effective(
+        kind=ModelKind(model.overlay_kind or model.kind or ModelKind.CHAT),
         supports_vision=(
             model.overlay_supports_vision
             if model.overlay_supports_vision is not None
@@ -122,6 +124,7 @@ def apply_listing(
             "context_tokens": info.context_tokens,
             "price_in": _price(info.price_in_per_mtok),
             "price_out": _price(info.price_out_per_mtok),
+            "kind": info.kind.value,
         }
         row = existing.get(info.model_id)
         if row is None:
@@ -209,6 +212,7 @@ def list_models(
     provider: Provider | None = None,
     enabled: bool | None = None,
     available: bool | None = None,
+    kind: ModelKind | None = None,
 ) -> tuple[list[AiModel], list[ProviderState]]:
     require(principal, Action.MANAGE_AI_SETTINGS)
     organization_id = principal.tenant_context.organization_id
@@ -221,6 +225,8 @@ def list_models(
         query = query.where(AiModel.enabled.is_(enabled))
     if available is not None:
         query = query.where(AiModel.available.is_(available))
+    if kind is not None:
+        query = query.where(func.coalesce(AiModel.overlay_kind, AiModel.kind) == kind.value)
     rows = list(session.scalars(query.order_by(AiModel.provider, AiModel.model_id)))
     return rows, provider_states(session, organization_id)
 
@@ -233,6 +239,7 @@ class OverlayPatch:
 
 
 _OVERLAY_FIELDS = (
+    "overlay_kind",
     "overlay_supports_vision",
     "overlay_supports_json",
     "overlay_price_in",

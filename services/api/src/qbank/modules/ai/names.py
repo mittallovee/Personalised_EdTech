@@ -19,6 +19,14 @@ class Operation(StrEnum):
     VERIFY = "VERIFY"
 
 
+class ModelKind(StrEnum):
+    """What a model is for: answering (``CHAT``) or turning text into numbers that can be compared
+    (``EMBEDDING``, M11, ADR-0031)."""
+
+    CHAT = "CHAT"
+    EMBEDDING = "EMBEDDING"
+
+
 class Mode(StrEnum):
     """Now runs at once; Economy is a batch run at the provider's lower price, finished later."""
 

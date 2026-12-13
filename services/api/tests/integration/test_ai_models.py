@@ -351,6 +351,7 @@ def test_the_overlay_wins_where_set_and_null_gives_the_provider_back(
     ).json()
     assert third["price_source"] == "UNKNOWN"
     assert third["overlay"] == {
+        "kind": None,
         "supports_vision": None,
         "supports_json": None,
         "price_in": None,

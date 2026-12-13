@@ -200,7 +200,7 @@ function OperationsForm({ version }: { version: number }) {
       try {
         const [ops, list] = await Promise.all([
           api().GET("/api/v1/ai/operations"),
-          api().GET("/api/v1/ai/models"),
+          api().GET("/api/v1/ai/models", { params: { query: { kind: "CHAT" } } }),
         ]);
         if (cancelled) return;
         if (ops.data && list.data) {

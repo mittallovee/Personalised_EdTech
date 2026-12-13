@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
-from qbank.modules.ai.names import Mode, Operation, Provider, Scope
+from qbank.modules.ai.names import Mode, ModelKind, Operation, Provider, Scope
 
 
 class SetKey(BaseModel):
@@ -43,6 +43,7 @@ Discount = Annotated[Decimal, Field(gt=0, le=1, max_digits=5, decimal_places=4)]
 class OverlayOut(BaseModel):
     """What the admin entered; null where nothing was entered (the provider's value counts)."""
 
+    kind: ModelKind | None
     supports_vision: bool | None
     supports_json: bool | None
     price_in: str | None
@@ -59,6 +60,9 @@ class ModelOut(BaseModel):
     enabled: bool
     available: bool = Field(
         description="False when the provider's list no longer includes it; it cannot be enabled."
+    )
+    kind: ModelKind = Field(
+        description="Effective: `CHAT` answers questions, `EMBEDDING` is only for Find similar."
     )
     supports_vision: bool | None = Field(description="Effective: the overlay, else the provider's.")
     supports_json: bool | None = Field(description="Effective: the overlay, else the provider's.")
@@ -100,6 +104,7 @@ class OverlayIn(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    kind: ModelKind | None = None
     supports_vision: bool | None = None
     supports_json: bool | None = None
     price_in: Price | None = None

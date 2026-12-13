@@ -14,7 +14,7 @@ from typing import Any
 import httpx2
 import pytest
 
-from qbank.modules.ai.names import Provider
+from qbank.modules.ai.names import ModelKind, Provider
 from qbank.modules.ai.providers.anthropic import AnthropicProvider
 from qbank.modules.ai.providers.base import (
     AIProvider,
@@ -467,7 +467,7 @@ def test_a_provider_that_always_says_there_is_more_is_read_a_bounded_number_of_t
     assert len(seen.requests) == 10
 
 
-def test_openai_models_leave_out_the_ones_that_do_not_write_text() -> None:
+def test_openai_models_are_the_ones_that_write_text_and_the_embedding_ones() -> None:
     body = {
         "data": [
             {"id": "gpt-x"},
@@ -479,11 +479,15 @@ def test_openai_models_leave_out_the_ones_that_do_not_write_text() -> None:
         ]
     }
     adapter_, seen = adapter(Provider.OPENAI, reply(body))
-    assert [m.model_id for m in adapter_.list_models(KEY)] == ["gpt-x", "gpt-x-mini"]
+    assert [(m.model_id, m.kind) for m in adapter_.list_models(KEY)] == [
+        ("gpt-x", ModelKind.CHAT),
+        ("text-embedding-3-large", ModelKind.EMBEDDING),
+        ("gpt-x-mini", ModelKind.CHAT),
+    ]
     assert str(seen.last.url) == "https://api.openai.com/v1/models"
 
 
-def test_google_models_keep_only_the_ones_that_generate_content_and_follow_pages() -> None:
+def test_google_models_keep_the_ones_that_write_or_embed_and_follow_pages() -> None:
     pages = {
         None: {
             "models": [
@@ -494,6 +498,7 @@ def test_google_models_keep_only_the_ones_that_generate_content_and_follow_pages
                     "inputTokenLimit": 1048576,
                 },
                 {"name": "models/embed-x", "supportedGenerationMethods": ["embedContent"]},
+                {"name": "models/count-x", "supportedGenerationMethods": ["countTokens"]},
             ],
             "nextPageToken": "page-2",
         },
@@ -509,9 +514,10 @@ def test_google_models_keep_only_the_ones_that_generate_content_and_follow_pages
 
     adapter_, seen = adapter(Provider.GOOGLE, handler)
     models = adapter_.list_models(KEY)
-    assert [(m.model_id, m.display_name, m.context_tokens) for m in models] == [
-        ("gemini-a", "Gemini A", 1048576),
-        ("gemini-b", "gemini-b", None),
+    assert [(m.model_id, m.display_name, m.context_tokens, m.kind) for m in models] == [
+        ("gemini-a", "Gemini A", 1048576, ModelKind.CHAT),
+        ("embed-x", "embed-x", None, ModelKind.EMBEDDING),
+        ("gemini-b", "gemini-b", None, ModelKind.CHAT),
     ]
     assert KEY not in str(seen.requests[0].url)
 

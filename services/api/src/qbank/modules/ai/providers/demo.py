@@ -14,17 +14,20 @@ operations' answers need the question itself, which a stateless batch no longer 
 an unusable answer. Documented in ``docs/operations/m5-demo.md``.
 """
 
+import hashlib
 import json
+import math
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from decimal import Decimal
 from typing import Any
 
-from qbank.modules.ai.names import Provider
+from qbank.modules.ai.names import ModelKind, Provider
 from qbank.modules.ai.providers.base import (
     BatchAnswer,
     BatchState,
+    EmbeddingResult,
     ModelInfo,
     ProviderError,
     ProviderErrorKind,
@@ -58,6 +61,28 @@ MODELS = (
         price_out_per_mtok=Decimal("15"),
     ),
 )
+
+EMBEDDING_MODEL = ModelInfo(
+    "demo-embedding",
+    "Demo embedding",
+    context_tokens=8_000,
+    price_in_per_mtok=Decimal("0.02"),
+    price_out_per_mtok=Decimal("0"),
+    kind=ModelKind.EMBEDDING,
+)
+_EMBEDS = (Provider.OPENAI, Provider.GOOGLE)
+
+
+def demo_vector(text: str, dimensions: int) -> tuple[float, ...]:
+    """A made-up embedding: each word adds to the place its hash picks, so texts that share words
+    come out close. The same in every process."""
+    values = [0.0] * dimensions
+    for word in re.findall(r"\w+", text.lower()) or [""]:
+        place = int.from_bytes(hashlib.sha256(word.encode()).digest()[:4]) % dimensions
+        values[place] += 1.0
+    length = math.sqrt(sum(value * value for value in values))
+    return tuple(value / length for value in values)
+
 
 _REVIEW_FINDINGS = [
     {
@@ -146,7 +171,16 @@ class DemoProvider:
 
     def list_models(self, api_key: str) -> list[ModelInfo]:
         del api_key
-        return list(MODELS)
+        return [*MODELS, EMBEDDING_MODEL] if self.name in _EMBEDS else list(MODELS)
+
+    def embed(
+        self, api_key: str, *, model_id: str, texts: Sequence[str], dimensions: int
+    ) -> EmbeddingResult:
+        del api_key, model_id
+        if self.name not in _EMBEDS:
+            raise ProviderError(ProviderErrorKind.BAD_REQUEST)
+        vectors = tuple(demo_vector(text, dimensions) for text in texts)
+        return EmbeddingResult(vectors, sum(max(1, len(text) // 4) for text in texts))
 
     # --- The answers, one per locked schema ------------------------------------------------------
 

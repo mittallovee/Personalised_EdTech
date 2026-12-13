@@ -70,6 +70,9 @@ class AiModel(Base):
     supports_vision: Mapped[bool | None] = mapped_column(Boolean)
     supports_json: Mapped[bool | None] = mapped_column(Boolean)
     context_tokens: Mapped[int | None] = mapped_column(Integer)
+    # CHAT or EMBEDDING (migration 0062): from the provider's list, unless the admin corrected it.
+    kind: Mapped[str] = mapped_column(String(10), default="CHAT", server_default="CHAT")
+    overlay_kind: Mapped[str | None] = mapped_column(String(10))
     price_in: Mapped[Decimal | None] = mapped_column(Numeric(14, 6))
     price_out: Mapped[Decimal | None] = mapped_column(Numeric(14, 6))
     overlay_supports_vision: Mapped[bool | None] = mapped_column(Boolean)

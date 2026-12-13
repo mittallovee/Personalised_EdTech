@@ -6,6 +6,7 @@ running app selects it unless a later step turns it on for local development.
 """
 
 from collections import deque
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 
@@ -13,12 +14,14 @@ from qbank.modules.ai.names import Provider
 from qbank.modules.ai.providers.base import (
     BatchAnswer,
     BatchState,
+    EmbeddingResult,
     ModelInfo,
     ProviderError,
     ProviderErrorKind,
     StructuredRequest,
     StructuredResult,
 )
+from qbank.modules.ai.providers.demo import demo_vector
 
 DEFAULT_MODELS = (
     ModelInfo(
@@ -53,6 +56,9 @@ class FakeProvider:
     script: deque[StructuredResult | ProviderError] = field(default_factory=deque)
     calls: list[tuple[str, StructuredRequest]] = field(default_factory=list)
     listed: list[str] = field(default_factory=list)
+    # Embeddings: the texts of each call, and failures to raise first.
+    embedded: list[list[str]] = field(default_factory=list)
+    embed_errors: deque[ProviderError] = field(default_factory=deque)
     # Batch service (Economy runs). ``submit_calls`` counts every call to ``submit_batch``, so a
     # test can prove a run was handed over at most once.
     batches: dict[str, FakeBatch] = field(default_factory=dict)
@@ -71,6 +77,16 @@ class FakeProvider:
         if isinstance(outcome, ProviderError):
             raise outcome
         return outcome
+
+    def embed(
+        self, api_key: str, *, model_id: str, texts: Sequence[str], dimensions: int
+    ) -> EmbeddingResult:
+        del api_key, model_id
+        self.embedded.append(list(texts))
+        if self.embed_errors:
+            raise self.embed_errors.popleft()
+        vectors = tuple(demo_vector(text, dimensions) for text in texts)
+        return EmbeddingResult(vectors, 10 * len(texts))
 
     # --- the batch service ---------------------------------------------------------------------
 

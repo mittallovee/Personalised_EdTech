@@ -57,7 +57,7 @@ export function LinkRuns({ subjectId, onFinished }: { subjectId: string; onFinis
     void (async () => {
       try {
         const answer = await api().GET("/api/v1/ai/models", {
-          params: { query: { enabled: true, available: true } },
+          params: { query: { enabled: true, available: true, kind: "CHAT" } },
         });
         if (answer.data) {
           setModels(
