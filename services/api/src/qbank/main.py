@@ -20,6 +20,7 @@ from qbank.core.ratelimit import ConcurrencyGate, LoginRateLimiter, SlidingWindo
 from qbank.core.telemetry import install_request_tracing, instrument_database, setup_tracing
 from qbank.modules.ai.api import router as ai_router
 from qbank.modules.ai.checks_api import router as ai_checks_router
+from qbank.modules.ai.embedding_api import router as ai_embedding_router
 from qbank.modules.ai.glossary_api import router as ai_glossary_router
 from qbank.modules.ai.models_api import router as ai_models_router
 from qbank.modules.ai.prompts_api import router as ai_prompts_router
@@ -166,6 +167,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(ai_router)
     app.include_router(ai_models_router)
     app.include_router(ai_settings_router)
+    app.include_router(ai_embedding_router)
     app.include_router(ai_usage_router)
     app.include_router(ai_quality_router)
     app.include_router(ai_prompts_router)

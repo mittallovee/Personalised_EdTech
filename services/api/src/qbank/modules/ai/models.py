@@ -113,6 +113,24 @@ class AiSettings(Base):
     )
 
 
+class EmbeddingSetting(Base):
+    """Whether Find similar is on for a coaching, with which model, its monthly cap in US dollars
+    and the admin who is charged for embedding (migration 0063, M11-D5)."""
+
+    __tablename__ = "ai_embedding_settings"
+
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean)
+    model_id: Mapped[UUID | None] = mapped_column()
+    monthly_cap_usd: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    charged_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    revision: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    updated_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), server_default=func.now()
+    )
+
+
 class OperationSetting(Base):
     """The model, mode and fallbacks a coaching offers first for one operation (migration 0036)."""
 

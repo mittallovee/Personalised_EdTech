@@ -1,6 +1,6 @@
 # M11 Design Note: Find similar and variants
 
-> Status: **Approved by the owner on 2026-12-12, with all the recommendations (M11-D1 to D10). Built so far: 11a, and the embedders of 11b.** (written 2026-12-08). Fourth milestone of Phase 2
+> Status: **Approved by the owner on 2026-12-12, with all the recommendations (M11-D1 to D10). Built so far: 11a and 11b.** (written 2026-12-08). Fourth milestone of Phase 2
 > ([Phase 2 plan](./phase-2-plan.md), D1 to D10 accepted 2026-12-01; **D3 there: keep the `t4g.small` server until M11 measures; D4: the coaching's own key, a smaller embedding, exact search first**).
 > Requirements: **F-04** (semantic "find similar" search, P2), **H-11** (AI variant generation: count, mixed target type and difficulty, instructions, keeps the primary concept, P2)
 > · ADRs 0002 (modular monolith), 0004 and 0008 (they already planned pgvector for Phase 2), 0005 (tenant isolation), 0020 (frozen revisions), 0023 (AI keys)
@@ -68,7 +68,9 @@ Both reuse what exists: the AI operations, the coaching's own keys, the cost sho
 - `ai_models` gains `kind text NOT NULL DEFAULT 'CHAT' CHECK (kind IN ('CHAT','EMBEDDING'))` and the admin's `overlay_kind`. (A `dimensions` column was planned; no provider's list says which sizes a model can return, so it is left out, see ADR-0031.) The model refresh sets `kind` from the provider's list (OpenAI: names with `embedding`; Google: models that support `embedContent`); an admin's overlay can correct it.
 - `question_links.kind` allows `'VARIANT'`.
 
-**0063: the embeddings table** (and the extension). `CREATE EXTENSION IF NOT EXISTS vector` runs as the owner role (the same way `pg_trgm` was added in 0030). New tenant table **`question_embeddings`**, row-level security **forced**, a policy on `organization_id`, and the table is added to the tenant-isolation test:
+**0063 (built in 11b): `ai_embedding_settings`**, one row per coaching: on or off, the model, the monthly cap in US dollars and the admin charged. The two tables below therefore take 0064 and 0065.
+
+**0064: the embeddings table** (and the extension). `CREATE EXTENSION IF NOT EXISTS vector` runs as the owner role (the same way `pg_trgm` was added in 0030). New tenant table **`question_embeddings`**, row-level security **forced**, a policy on `organization_id`, and the table is added to the tenant-isolation test:
 
 | Column | Meaning |
 |---|---|
@@ -83,7 +85,7 @@ Both reuse what exists: the AI operations, the coaching's own keys, the cost sho
 There is **one row per question** (the bank's shown revision), not one per historical revision as the Phase 2 plan sketched: older revisions are never searched, and a row per revision would multiply the storage by the number of edits. If you prefer one per revision anyway, say so (it changes only this table and the cleanup).
 **No vector index in M11** (M11-D3). Grants: the app role reads and writes; the worker role writes; `qbank_ingest` has nothing.
 
-**0064: variant requests** (the grouping of M11-D9). `variant_requests` (tenant table, forced RLS): `id`, `organization_id`, `source_master_id` (composite FK), `source_revision_id`, `source_version_number`, `requested_by`, `model_ref`, `instruction` (at most 500 characters, plain text), `groups` (JSON: list of `{count, question_type, difficulty}`; validated, total at most 10), `state` (`QUEUED`, `RUNNING`, `DONE`, `PARTIAL`, `FAILED`, `CANCELLED`), counts, token and cost totals, timestamps. Each variant is an `ai_runs` row (operation `VARIANTS`, with `variant_request_id` and `variant_index` as two new nullable columns, composite FK) holding the proposed content in `result`, as the translation run does; **applying** one calls `create_variant` and marks it `APPLIED`. Nothing in these tables is the only copy of a question: a created draft is an ordinary question.
+**0065: variant requests** (the grouping of M11-D9). `variant_requests` (tenant table, forced RLS): `id`, `organization_id`, `source_master_id` (composite FK), `source_revision_id`, `source_version_number`, `requested_by`, `model_ref`, `instruction` (at most 500 characters, plain text), `groups` (JSON: list of `{count, question_type, difficulty}`; validated, total at most 10), `state` (`QUEUED`, `RUNNING`, `DONE`, `PARTIAL`, `FAILED`, `CANCELLED`), counts, token and cost totals, timestamps. Each variant is an `ai_runs` row (operation `VARIANTS`, with `variant_request_id` and `variant_index` as two new nullable columns, composite FK) holding the proposed content in `result`, as the translation run does; **applying** one calls `create_variant` and marks it `APPLIED`. Nothing in these tables is the only copy of a question: a created draft is an ordinary question.
 
 ## 6. Embedding the bank (F-04)
 
