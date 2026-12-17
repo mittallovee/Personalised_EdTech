@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AiKeysSection } from "@/components/ai-keys-section";
 import { AiModelsSection } from "@/components/ai-models-section";
 import { AiSettingsSection } from "@/components/ai-settings-section";
+import { FindSimilarSection } from "@/components/find-similar-section";
 import { IngestModelSection } from "@/components/ingest-model-section";
 import { AppShell } from "@/components/app-shell";
 import { canManageCatalogues } from "@/lib/syllabus";
@@ -56,6 +57,7 @@ export default function AiAdminPage() {
             <AiModelsSection version={version} onChanged={() => setVersion((n) => n + 1)} />
             <AiSettingsSection version={version} />
             <IngestModelSection version={version} />
+            <FindSimilarSection version={version} />
           </>
         ) : (
           <p role="alert" className={ALERT}>
