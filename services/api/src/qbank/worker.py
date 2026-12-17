@@ -18,6 +18,7 @@ from qbank.modules.ai.providers.registry import provider_for, use_demo_provider
 from qbank.modules.health.jobs import register_jobs as register_health_jobs
 from qbank.modules.ingestion.extract.job import register_jobs as register_extract_jobs
 from qbank.modules.ingestion.public import SANDBOX_JOB_TYPES
+from qbank.modules.search.embed_job import register_jobs as register_search_jobs
 from qbank.modules.taxonomy.suggest_job import register_jobs as register_taxonomy_jobs
 
 
@@ -33,6 +34,8 @@ def build_registry(
     register_ai_jobs(registry, ai_keyring)
     if database is not None:  # suggesting concept links with AI (M10)
         register_taxonomy_jobs(registry, database, ai_keyring, provider_for)
+    if database is not None:  # embedding questions for Find similar (M11)
+        register_search_jobs(registry, database, ai_keyring, provider_for)
     if database is not None and storage is not None:  # reading uploaded pages with AI (M6)
         register_extract_jobs(registry, database, ai_keyring, provider_for, storage)
     return registry
