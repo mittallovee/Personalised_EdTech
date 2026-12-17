@@ -115,7 +115,7 @@ test("the Owner prepares Find similar, sees a similar question, and keeps 2 of 3
   await expect(variants.getByText("3 variants are ready to look at.")).toBeVisible({
     timeout: 120_000,
   });
-  await expect(variants.getByRole("article")).toHaveCount(3);
+  await expect(variants.getByRole("article", { name: /^Variant \d+$/ })).toHaveCount(3);
   await expectNoSeriousA11yViolations(page);
 
   await variants.getByLabel(/^Keep variant 1 /).check();
