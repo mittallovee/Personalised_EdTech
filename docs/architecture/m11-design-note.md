@@ -1,6 +1,6 @@
 # M11 Design Note: Find similar and variants
 
-> Status: **Approved by the owner on 2026-12-12, with all the recommendations (M11-D1 to D10). Built so far: 11a, 11b and 11c.** (written 2026-12-08). Fourth milestone of Phase 2
+> Status: **Approved by the owner on 2026-12-12, with all the recommendations (M11-D1 to D10). Built so far: 11a to 11d.** (written 2026-12-08). Fourth milestone of Phase 2
 > ([Phase 2 plan](./phase-2-plan.md), D1 to D10 accepted 2026-12-01; **D3 there: keep the `t4g.small` server until M11 measures; D4: the coaching's own key, a smaller embedding, exact search first**).
 > Requirements: **F-04** (semantic "find similar" search, P2), **H-11** (AI variant generation: count, mixed target type and difficulty, instructions, keeps the primary concept, P2)
 > · ADRs 0002 (modular monolith), 0004 and 0008 (they already planned pgvector for Phase 2), 0005 (tenant isolation), 0020 (frozen revisions), 0023 (AI keys)
@@ -107,6 +107,8 @@ There is **one row per question** (the bank's shown revision), not one per histo
 2. Take the question's vector (if it has none: answer `409 EMBEDDING_NOT_READY` with a plain sentence, or `409 FIND_SIMILAR_OFF` when the feature is off).
 3. Find the closest by cosine distance among **the same coaching's vectors with the same model and size**, joined to `bank_index` with the bank's **visibility conditions** (not archived, not the question itself, private only if the person may see it), `ORDER BY distance, master_id LIMIT n`. Exact scan; a statement timeout like the duplicates finder (`SearchTimedOut` becomes the same friendly 503-style answer).
 4. Answer: code, state, preview, language, type, difficulty and the **closeness word** (M11-D7). Also marks which of them are *already* an exact or near duplicate of the question (so the screen does not show them twice) and which are *variants of it or its source* (shown as such).
+
+**As built in 11d:** the cut-offs are cosine distance below **0.10** for "very close" and below **0.25** for "close" (`search/similar.py`), first values from made-up examples, not measured with a real model. The answer also says `other_model` when the question's own vector was made by a model that is no longer the chosen one. Marking *variants* in the list waits for the variant links (11g).
 
 It is **evidence only**. It cannot approve, reject, merge, archive or change anything; the duplicate decision flow is unchanged.
 

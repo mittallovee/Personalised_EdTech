@@ -11,7 +11,7 @@ from qbank.core.errors import MalformedRequest, TooManyRequests
 from qbank.core.metrics import RATE_LIMITED
 from qbank.core.pagination import DEFAULT_LIMIT, MAX_LIMIT, PageInfo, decode_cursor, encode_cursor
 from qbank.core.ratelimit import SlidingWindowLimiter
-from qbank.modules.search import coverage, service, trends
+from qbank.modules.search import coverage, service, similar, trends
 from qbank.modules.search.models import BankRow
 from qbank.modules.search.schemas import (
     BankItem,
@@ -21,6 +21,8 @@ from qbank.modules.search.schemas import (
     CoverageCell,
     CoverageConcept,
     CoverageOut,
+    SimilarOut,
+    SimilarQuestion,
     TrendCount,
     TrendsOut,
     TrendWeight,
@@ -207,6 +209,45 @@ def _search(
         total=found.total,
         truncated=found.truncated,
     )
+
+
+@router.get(
+    "/similar",
+    summary="Questions close in meaning to one question (F-04, Find similar)",
+    description="Closest first, by meaning rather than by words, among the questions you may read"
+    " (never archived ones, never the question itself). Each has `closeness` in words; admins also"
+    " get the `distance`. Needs an admin to have switched Find similar on (`FIND_SIMILAR_OFF`)"
+    " and the question to have been prepared (`EMBEDDING_NOT_READY`, usually a few seconds after a"
+    " save). Evidence only: it changes nothing.",
+    responses={
+        **_DENIED,
+        **_NOT_FOUND,
+        409: {"description": "`FIND_SIMILAR_OFF` or `EMBEDDING_NOT_READY`"},
+        503: {"description": "The search took too long and was stopped (`SEARCH_TIMED_OUT`)"},
+    },
+)
+def find_similar(
+    request: Request,
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+    master_id: Annotated[UUID, Query(description="The question to start from.")],
+    limit: Annotated[int, Query(ge=1, le=similar.MOST)] = similar.DEFAULT,
+) -> SimilarOut:
+    timeout_ms: int = request.app.state.settings.search_timeout_ms
+    with database.transaction(principal.tenant_context) as session:
+        found = similar.find_similar(
+            session, principal, master_id=master_id, limit=limit, timeout_ms=timeout_ms
+        )
+        data = [
+            SimilarQuestion(
+                question=_item(n.row),
+                closeness=n.closeness,
+                exact_duplicate=n.exact_duplicate,
+                distance=format(n.distance, "f") if found.show_distance else None,
+            )
+            for n in found.neighbours
+        ]
+    return SimilarOut(data=data, other_model=found.other_model)
 
 
 @router.get(
