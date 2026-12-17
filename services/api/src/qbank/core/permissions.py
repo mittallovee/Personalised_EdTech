@@ -49,6 +49,7 @@ class Action(StrEnum):
     # Download published questions with their answers as a file (Q-06).
     EXPORT_QUESTIONS = "EXPORT_QUESTIONS"
     # Upload a picture for a question, and see the coaching's pictures (M3, D-07).
+    BUILD_PAPERS = "BUILD_PAPERS"
     USE_ASSETS = "USE_ASSETS"
     # Read and change the answer limits of the coaching (M3, D-03).
     MANAGE_ANSWER_RULES = "MANAGE_ANSWER_RULES"
@@ -84,6 +85,7 @@ _ROLES_ALLOWED: dict[Action, frozenset[Role]] = {
     Action.CREATE_QUESTIONS: _EVERYONE,
     Action.ARCHIVE_ANY_QUESTION: _ADMINS,
     Action.EXPORT_QUESTIONS: _ADMINS,
+    Action.BUILD_PAPERS: _EVERYONE,
     Action.USE_ASSETS: _EVERYONE,
     Action.MANAGE_ANSWER_RULES: _ADMINS,
     Action.MANAGE_REVIEW_SETTINGS: _ADMINS,

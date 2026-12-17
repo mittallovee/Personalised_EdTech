@@ -68,6 +68,10 @@ Stop with `Ctrl+C` or `docker compose down`. Database data is kept in a Docker v
 (`docker compose down -v` deletes it). After pulling new code, run `docker compose up --build -d` again:
 it rebuilds the images and applies new database migrations automatically.
 
+## Test Builder preview
+
+See the [Test Builder walkthrough](docs/operations/test-builder-preview.md) for building and printing a versioned Physics paper from the published bank.
+
 ## Developer checks (optional on your PC; CI runs them on every pull request)
 Needs [uv](https://docs.astral.sh/uv/), Node.js 22 and pnpm (`corepack enable`).
 

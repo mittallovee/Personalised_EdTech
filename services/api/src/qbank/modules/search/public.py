@@ -2,12 +2,14 @@
 
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from qbank.core.auth import Principal
 from qbank.modules.search.duplicates import (
     MAX_CANDIDATES,
     NEAR_SIMILARITY,
@@ -25,6 +27,7 @@ __all__ = [
     "DuplicateCandidate",
     "count_tagged_with",
     "find_duplicates",
+    "paper_candidate_ids",
     "save_entry",
     "shared_codes",
     "shared_exact_duplicates",
@@ -106,3 +109,12 @@ def count_tagged_with(session: Session, concept_ids: set[UUID]) -> int:
         .where(BankRow.concept_ids.overlap(list(concept_ids)))
     )
     return session.scalar(query) or 0
+
+
+def paper_candidate_ids(
+    session: Session, principal: Principal, filters: dict[str, Any], words: str, limit: int
+) -> list[UUID]:
+    """Return the published candidate pool without passing index internals to Test Builder."""
+    from qbank.modules.search.service import BankFilters, published_pool
+
+    return published_pool(session, principal, BankFilters(**filters), words, limit)

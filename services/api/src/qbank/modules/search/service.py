@@ -379,3 +379,20 @@ def _close_words(session: Session, organization_id: UUID | None, word: str) -> l
 def _word(word: str) -> ColumnElement[Any]:
     # One word as a query, from a bound value: never query syntax.
     return func.plainto_tsquery(_REGCONFIG, literal(word))
+
+
+def published_pool(
+    session: Session, principal: Principal, filters: BankFilters, words: str, limit: int
+) -> list[UUID]:
+    """Lightweight, stable pool across pages. Text uses exact question-bank search syntax."""
+    require(principal, Action.CREATE_QUESTIONS)
+    where = _conditions(principal, _widened(session, replace(filters, states=("PUBLISHED",))))
+    cleaned = clean_words(words)
+    if cleaned:
+        query = func.websearch_to_tsquery(_REGCONFIG, cleaned)
+        where.append(BankRow.search_vector.bool_op("@@")(query))
+    return list(
+        session.scalars(
+            select(BankRow.master_id).where(*where).order_by(BankRow.master_id).limit(limit)
+        )
+    )

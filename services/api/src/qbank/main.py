@@ -44,6 +44,7 @@ from qbank.modules.notifications.api import router as notifications_router
 from qbank.modules.organizations.api import router as organizations_router
 from qbank.modules.organizations.members_api import router as members_router
 from qbank.modules.organizations.ownership_api import router as ownership_router
+from qbank.modules.papers.api import router as papers_router
 from qbank.modules.questions.api import router as questions_router
 from qbank.modules.questions.bulk_api import router as bulk_router
 from qbank.modules.questions.duplicates_api import router as duplicates_router
@@ -162,6 +163,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(equations_router)
     app.include_router(notifications_router)
     app.include_router(bank_router)
+    app.include_router(papers_router)
     app.include_router(review_router)
     app.include_router(ai_router)
     app.include_router(ai_models_router)

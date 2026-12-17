@@ -13,7 +13,9 @@ from qbank.modules.questions.ai_access import (
 )
 from qbank.modules.questions.bank_sync import reindex_bank
 from qbank.modules.questions.domain.workflow import State
+from qbank.modules.questions.duplicate_key import duplicate_key
 from qbank.modules.questions.findings import Finding, Level
+from qbank.modules.questions.paper_source import PaperSource, paper_ancestors, paper_sources
 from qbank.modules.questions.queue import (
     QueueCounts,
     QueueFilters,
@@ -35,6 +37,7 @@ __all__ = [
     "DuplicateCandidate",
     "Finding",
     "Level",
+    "PaperSource",
     "QuestionForAi",
     "QueueCounts",
     "QueueFilters",
@@ -46,10 +49,13 @@ __all__ = [
     "apply_labels",
     "create_question_from_content",
     "create_translation",
+    "duplicate_key",
     "duplicates_of_content",
     "list_queue",
     "list_reviewers",
     "my_subjects",
+    "paper_ancestors",
+    "paper_sources",
     "queue_counts",
     "read_for_ai",
     "reindex_bank",

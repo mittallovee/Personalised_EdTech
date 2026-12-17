@@ -2353,6 +2353,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/test-papers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Papers */
+        get: operations["list_papers_api_v1_test_papers_get"];
+        put?: never;
+        /** Create Paper */
+        post: operations["create_paper_api_v1_test_papers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/test-papers/{paper_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Paper */
+        get: operations["read_paper_api_v1_test_papers__paper_id__get"];
+        /** Save Paper */
+        put: operations["save_paper_api_v1_test_papers__paper_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/test-papers/{paper_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish Paper */
+        post: operations["publish_paper_api_v1_test_papers__paper_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/test-papers/{paper_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Versions */
+        get: operations["list_versions_api_v1_test_papers__paper_id__versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/test-papers/{paper_id}/versions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Version */
+        get: operations["read_version_api_v1_test_papers__paper_id__versions__number__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/test-papers/{paper_id}/versions/{number}/word": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Paper Word */
+        get: operations["download_paper_word_api_v1_test_papers__paper_id__versions__number__word_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/test-papers/{paper_id}/auto-fill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Auto Fill
+         * @description Suggest a whole-bank section fill. No draft is saved or published by this operation.
+         */
+        post: operations["auto_fill_api_v1_test_papers__paper_id__auto_fill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/review/queue": {
         parameters: {
             query?: never;
@@ -4710,6 +4834,61 @@ export interface components {
             /** Meaning */
             meaning: string;
         };
+        /** DifficultyQuota */
+        DifficultyQuota: {
+            /** Level */
+            level: number;
+            /** Count */
+            count: number;
+        };
+        /** DraftInput */
+        DraftInput: {
+            /** Title */
+            title: string;
+            /**
+             * Variant Policy
+             * @default ONE_PER_MASTER
+             * @enum {string}
+             */
+            variant_policy: "ONE_PER_MASTER" | "ALLOW_ALL" | "ORIGINAL_ONLY" | "VARIANTS_ONLY";
+            /** Sections */
+            sections: components["schemas"]["SectionInput"][];
+        };
+        /** DraftOut */
+        DraftOut: {
+            /** Title */
+            title: string;
+            /**
+             * Variant Policy
+             * @default ONE_PER_MASTER
+             * @enum {string}
+             */
+            variant_policy: "ONE_PER_MASTER" | "ALLOW_ALL" | "ORIGINAL_ONLY" | "VARIANTS_ONLY";
+            /** Sections */
+            sections: components["schemas"]["SectionInput"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Revision */
+            revision: number;
+            /** Last Published Revision */
+            last_published_revision: number | null;
+            /** Latest Version */
+            latest_version: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** DraftPage */
+        DraftPage: {
+            /** Data */
+            data: components["schemas"]["DraftOut"][];
+            page: components["schemas"]["PageInfo"];
+        };
         /** DuplicateOut */
         DuplicateOut: {
             /**
@@ -4882,6 +5061,73 @@ export interface components {
              */
             enabled: string[];
         };
+        /** FillDeficit */
+        FillDeficit: {
+            /** Level */
+            level: number | null;
+            /** Missing */
+            missing: number;
+        };
+        /** FillFilters */
+        FillFilters: {
+            /**
+             * Words
+             * @default
+             */
+            words: string;
+            /** Subject Id */
+            subject_id?: string | null;
+            /** Chapter Id */
+            chapter_id?: string | null;
+            /** Topic Id */
+            topic_id?: string | null;
+            /** Concept Id */
+            concept_id?: string | null;
+            /** Exam Id */
+            exam_id?: string | null;
+            /** Exam Year */
+            exam_year?: number | null;
+            /** Difficulty */
+            difficulty?: number | null;
+            /** Question Type */
+            question_type?: string | null;
+            /** Language */
+            language?: string | null;
+            /** Is Pyq */
+            is_pyq?: boolean | null;
+            /** Has Solution */
+            has_solution?: boolean | null;
+            /** Has Video */
+            has_video?: boolean | null;
+        };
+        /** FillQuestion */
+        FillQuestion: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+        };
+        /** FillRequest */
+        FillRequest: {
+            draft: components["schemas"]["DraftInput"];
+            /** Section Index */
+            section_index: number;
+            filters: components["schemas"]["FillFilters"];
+        };
+        /** FillResult */
+        FillResult: {
+            /** Questions */
+            questions: components["schemas"]["FillQuestion"][];
+            /** Missing */
+            missing: number;
+            /** Deficits */
+            deficits: components["schemas"]["FillDeficit"][];
+            /** Considered */
+            considered: number;
+        };
         /** FindingCounts */
         FindingCounts: {
             /** Error */
@@ -4910,6 +5156,60 @@ export interface components {
              * @description Plain words for the author; the wording may change.
              */
             message: string;
+        };
+        /** FrozenQuestion */
+        FrozenQuestion: {
+            /**
+             * Master Id
+             * Format: uuid
+             */
+            master_id: string;
+            /** Code */
+            code: string;
+            /**
+             * Version Id
+             * Format: uuid
+             */
+            version_id: string;
+            /**
+             * Revision Id
+             * Format: uuid
+             */
+            revision_id: string;
+            /** Content Hash */
+            content_hash: string;
+            /** Content */
+            content: {
+                [key: string]: unknown;
+            };
+            /** Passage Revision Id */
+            passage_revision_id?: string | null;
+            /** Passage */
+            passage?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** FrozenSection */
+        FrozenSection: {
+            /**
+             * Format Policy
+             * @enum {string}
+             */
+            format_policy: "ANY" | "SINGLE_CORRECT" | "NUMERICAL";
+            /** Selection Seed */
+            selection_seed: string;
+            /** Title */
+            title: string;
+            /** Instructions */
+            instructions: string;
+            /** Correct Marks */
+            correct_marks: number;
+            /** Incorrect Marks */
+            incorrect_marks: number;
+            /** Questions */
+            questions: components["schemas"]["FrozenQuestion"][];
+            /** Difficulty Quotas */
+            difficulty_quotas?: components["schemas"]["DifficultyQuota"][];
         };
         /** GenerateIn */
         GenerateIn: {
@@ -6481,6 +6781,41 @@ export interface components {
              */
             unmatched_key_lines: components["schemas"]["KeyLineOut"][];
         };
+        /** PaperInput */
+        PaperInput: {
+            /** Title */
+            title: string;
+        };
+        /** PaperVersionOut */
+        PaperVersionOut: {
+            /**
+             * Paper Id
+             * Format: uuid
+             */
+            paper_id: string;
+            /** Number */
+            number: number;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Hash */
+            hash: string;
+            snapshot: components["schemas"]["Snapshot"];
+        };
+        /** PaperVersionSummary */
+        PaperVersionSummary: {
+            /** Number */
+            number: number;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Hash */
+            hash: string;
+        };
         /** PassageCheckpointOut */
         PassageCheckpointOut: {
             /**
@@ -7686,6 +8021,43 @@ export interface components {
              */
             locked_until: string | null;
         };
+        /** SectionInput */
+        SectionInput: {
+            /** Title */
+            title: string;
+            /**
+             * Instructions
+             * @default
+             */
+            instructions: string;
+            /**
+             * Correct Marks
+             * @default 4
+             */
+            correct_marks: number;
+            /**
+             * Incorrect Marks
+             * @default -1
+             */
+            incorrect_marks: number;
+            /**
+             * Format Policy
+             * @default ANY
+             * @enum {string}
+             */
+            format_policy: "ANY" | "SINGLE_CORRECT" | "NUMERICAL";
+            /**
+             * Selection Seed
+             * @default
+             */
+            selection_seed: string;
+            /** Target Count */
+            target_count?: number | null;
+            /** Question Ids */
+            question_ids?: string[];
+            /** Difficulty Quotas */
+            difficulty_quotas?: components["schemas"]["DifficultyQuota"][];
+        };
         /**
          * SegmentKind
          * @enum {string}
@@ -7748,6 +8120,20 @@ export interface components {
             default_budget_inr: string | null;
             /** Revision */
             revision: number;
+        };
+        /** Snapshot */
+        Snapshot: {
+            /**
+             * Variant Policy
+             * @enum {string}
+             */
+            variant_policy: "ONE_PER_MASTER" | "ALLOW_ALL" | "ORIGINAL_ONLY" | "VARIANTS_ONLY";
+            /** Title */
+            title: string;
+            /** Sections */
+            sections: components["schemas"]["FrozenSection"][];
+            /** Max Marks */
+            max_marks: number;
         };
         /** SourceOut */
         SourceOut: {
@@ -18137,6 +18523,503 @@ export interface operations {
                 };
             };
             /** @description You may not use the bank (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_papers_api_v1_test_papers_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftPage"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_paper_api_v1_test_papers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaperInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_paper_api_v1_test_papers__paper_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paper_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_paper_api_v1_test_papers__paper_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The ETag from your last read, e.g. "rev-3". Required; a newer revision gives 412. */
+                "If-Match"?: string | null;
+            };
+            path: {
+                paper_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publish_paper_api_v1_test_papers__paper_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The ETag from your last read, e.g. "rev-3". Required; a newer revision gives 412. */
+                "If-Match"?: string | null;
+            };
+            path: {
+                paper_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperVersionOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_versions_api_v1_test_papers__paper_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paper_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperVersionSummary"][];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_version_api_v1_test_papers__paper_id__versions__number__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paper_id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperVersionOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    download_paper_word_api_v1_test_papers__paper_id__versions__number__word_get: {
+        parameters: {
+            query?: {
+                layout?: "student" | "key" | "worked";
+            };
+            header?: never;
+            path: {
+                paper_id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Editable Word document for the selected layout. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": string;
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    auto_fill_api_v1_test_papers__paper_id__auto_fill_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paper_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FillRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FillResult"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
             403: {
                 headers: {
                     [name: string]: unknown;

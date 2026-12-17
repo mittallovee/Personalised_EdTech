@@ -47,6 +47,7 @@ export type Page =
   | "questions"
   | "trends"
   | "coverage"
+  | "test-papers"
   | "review"
   | "notifications"
   | "passages"
@@ -171,6 +172,17 @@ export function AppShell({
                   className={`${ITEM} ${current === "coverage" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
                 >
                   Coverage
+                </Link>
+              </li>
+            )}
+            {showsSyllabus(me) && (
+              <li>
+                <Link
+                  href="/test-papers"
+                  aria-current={current === "test-papers" ? "page" : undefined}
+                  className={`${ITEM} ${current === "test-papers" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+                >
+                  Test Builder
                 </Link>
               </li>
             )}
