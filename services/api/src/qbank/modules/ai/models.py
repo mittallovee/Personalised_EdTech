@@ -133,6 +133,12 @@ class EmbeddingSetting(Base):
     # against the cap (migration 0064). An estimate is added when reserved, corrected when settled.
     spent_period: Mapped[date | None] = mapped_column(Date)
     spent_usd: Mapped[Decimal | None] = mapped_column(Numeric(14, 6))
+    # Preparing the whole bank (migration 0065): the run going now, or none; when the last one
+    # started and ended; and why it stopped early, as a code (``CANCELLED``, a refusal's code).
+    backfill_run: Mapped[UUID | None] = mapped_column()
+    backfill_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    backfill_finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    backfill_problem: Mapped[str | None] = mapped_column(String(60))
 
 
 class OperationSetting(Base):

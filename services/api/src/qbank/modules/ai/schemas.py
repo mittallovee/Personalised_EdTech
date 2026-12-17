@@ -597,7 +597,28 @@ class EmbeddingOut(BaseModel):
         description="Why nothing could be embedded today, or null: `NO_KEY` (no OpenAI or Google"
         " key for it), `MODEL_UNAVAILABLE`, `MODEL_DISABLED`, `MODEL_NOT_EMBEDDING`."
     )
+    total: int = Field(description="Questions that can be prepared: not archived, with text.")
+    ready: int = Field(description="Of those, prepared with the chosen model.")
+    preparing: bool = Field(description="A preparation of the whole bank is going now.")
+    last_stop: str | None = Field(
+        description="Why the last preparation stopped early, or null: `CANCELLED`,"
+        " `EMBEDDING_CAP_REACHED`, `AI_BUDGET_EXCEEDED`, `AI_KEY_MISSING`, a provider's refusal."
+    )
     revision: int
+
+
+class BackfillOut(BaseModel):
+    total: int = Field(description="Questions that can be prepared.")
+    ready: int = Field(description="Already prepared with the chosen model.")
+    due: int = Field(description="Still to prepare.")
+    estimate_usd: str | None = Field(
+        description="The most preparing them could cost, US dollars; null if the price is unknown."
+    )
+    started: bool = Field(description="False for a dry run, or when nothing is due.")
+
+
+class EmbeddingsDeleted(BaseModel):
+    deleted: int = Field(description="How many questions' vectors were removed.")
 
 
 class SaveEmbedding(BaseModel):

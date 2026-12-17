@@ -5,6 +5,7 @@ from qbank.modules.ai.diagrams.spike import SpikeError, scan_from
 from qbank.modules.ai.diagrams.spike import estimate as spike_estimate
 from qbank.modules.ai.diagrams.spike import run as run_spike
 from qbank.modules.ai.diagrams.spike import score as score_spike
+from qbank.modules.ai.embedding_backfill import backfill_current, end_backfill
 from qbank.modules.ai.embedding_calls import (
     DIMENSIONS as EMBEDDING_DIMENSIONS,
 )
@@ -61,8 +62,10 @@ __all__ = [
     "SpikeError",
     "StructuredRequest",
     "StructuredResult",
+    "backfill_current",
     "check_model",
     "embedding_target",
+    "end_backfill",
     "estimate_cost",
     "make_call",
     "make_embedding",

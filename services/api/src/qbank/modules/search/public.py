@@ -16,7 +16,9 @@ from qbank.modules.search.duplicates import (
     shared_codes,
     shared_exact_duplicates,
 )
-from qbank.modules.search.embeddings import queue_embedding
+from qbank.modules.search.embeddings import Progress, queue_backfill, queue_embedding
+from qbank.modules.search.embeddings import delete_all as delete_all_embeddings
+from qbank.modules.search.embeddings import progress as embedding_progress
 from qbank.modules.search.models import BankRow
 
 __all__ = [
@@ -24,8 +26,12 @@ __all__ = [
     "NEAR_SIMILARITY",
     "BankEntry",
     "DuplicateCandidate",
+    "Progress",
     "count_tagged_with",
+    "delete_all_embeddings",
+    "embedding_progress",
     "find_duplicates",
+    "queue_backfill",
     "save_entry",
     "shared_codes",
     "shared_exact_duplicates",

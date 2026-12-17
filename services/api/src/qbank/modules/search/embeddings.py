@@ -11,6 +11,7 @@ a changed text queues a new job, and the older one finds its text out of date an
 """
 
 import hashlib
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -159,3 +160,74 @@ def save_embedding(
             "truncated": truncated,
         },
     )
+
+
+BACKFILL_JOB = "search.embed_backfill"
+BACKFILL_BATCH = 100  # questions per provider call when preparing the whole bank (§6)
+
+
+@dataclass(frozen=True, slots=True)
+class Progress:
+    """How far the coaching's bank is prepared for one model."""
+
+    total: int  # questions that can be embedded: not archived, with some text
+    ready: int  # of those, with a vector from this model
+    due_chars: int  # characters still to send (each text counted up to the limit), for an estimate
+
+
+def progress(session: Session, model_ref: UUID) -> Progress:
+    row = session.execute(
+        text(
+            "SELECT count(*) AS total, count(e.master_id) AS ready,"
+            " coalesce(sum(least(length(b.match_text), :most))"
+            "   FILTER (WHERE e.master_id IS NULL), 0) AS due_chars"
+            " FROM bank_index b LEFT JOIN question_embeddings e"
+            "   ON e.organization_id = b.organization_id AND e.master_id = b.master_id"
+            "   AND e.model_ref = :model"
+            " WHERE NOT b.is_archived AND btrim(b.match_text) <> ''"
+        ),
+        {"model": model_ref, "most": MAX_CHARS},
+    ).one()
+    return Progress(int(row.total), int(row.ready), int(row.due_chars))
+
+
+def due_batch(session: Session, model_ref: UUID, *, after: UUID | None) -> list[tuple[UUID, str]]:
+    """The next questions in id order (after ``after``) with no vector from this model."""
+    rows = session.execute(
+        text(
+            "SELECT b.master_id, b.match_text FROM bank_index b"
+            " WHERE NOT b.is_archived AND btrim(b.match_text) <> ''"
+            " AND (CAST(:after AS uuid) IS NULL OR b.master_id > CAST(:after AS uuid))"
+            " AND NOT EXISTS (SELECT 1 FROM question_embeddings e"
+            "   WHERE e.organization_id = b.organization_id AND e.master_id = b.master_id"
+            "   AND e.model_ref = :model)"
+            " ORDER BY b.master_id LIMIT :size"
+        ),
+        {"after": after, "model": model_ref, "size": BACKFILL_BATCH},
+    ).all()
+    return [(row.master_id, row.match_text) for row in rows]
+
+
+def queue_backfill(
+    session: Session,
+    *,
+    organization_id: UUID,
+    run_id: UUID,
+    user_id: UUID,
+    after: UUID | None = None,
+) -> None:
+    """Queue the next batch of a preparation run (the first one when ``after`` is None)."""
+    enqueue(
+        session,
+        BACKFILL_JOB,
+        {"run": str(run_id), "after": str(after) if after else None},
+        context=TenantContext(organization_id=organization_id, user_id=user_id),
+        idempotency_key=f"{run_id}:{after or 'start'}",
+        max_attempts=5,
+    )
+
+
+def delete_all(session: Session) -> int:
+    """Remove every vector of the caller's coaching (row-level security keeps it to that one)."""
+    removed = session.execute(text("DELETE FROM question_embeddings RETURNING master_id")).all()
+    return len(removed)

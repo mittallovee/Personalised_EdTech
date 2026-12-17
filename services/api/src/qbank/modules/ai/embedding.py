@@ -22,6 +22,7 @@ from qbank.modules.ai.models import AiModel, EmbeddingSetting, ProviderKey
 from qbank.modules.ai.names import ModelKind, Provider
 from qbank.modules.ai.providers.registry import EMBEDDING_PROVIDERS
 from qbank.modules.audit.public import record_event
+from qbank.modules.search.public import embedding_progress
 
 ENTITY_TYPE = "ai_embedding_settings"
 DEFAULT_CAP_USD = Decimal("5")
@@ -35,6 +36,11 @@ class EmbeddingView:
     monthly_cap_usd: Decimal
     charged_user_id: UUID | None
     problem: str | None  # why nothing could be embedded today, as a code
+    total: int = 0  # questions that can be prepared (not archived, with text)
+    ready: int = 0  # of those, prepared with the chosen model
+    backfill_running: bool = False
+    backfill_problem: str | None = None  # why the last preparation run stopped early
+    backfill_finished_at: datetime | None = None
 
 
 def _org(principal: Principal) -> UUID:
@@ -114,6 +120,7 @@ def _view(session: Session, organization_id: UUID, row: EmbeddingSetting | None)
     if row is None:
         return EmbeddingView(0, False, None, DEFAULT_CAP_USD, None, _problem(None, keyed))
     model = _model(session, organization_id, row.model_id) if row.model_id else None
+    progress = embedding_progress(session, model.id) if model is not None else None
     return EmbeddingView(
         row.revision,
         row.enabled,
@@ -121,6 +128,11 @@ def _view(session: Session, organization_id: UUID, row: EmbeddingSetting | None)
         row.monthly_cap_usd,
         row.charged_user_id,
         _problem(model, keyed),
+        total=progress.total if progress else 0,
+        ready=progress.ready if progress else 0,
+        backfill_running=row.backfill_run is not None,
+        backfill_problem=row.backfill_problem,
+        backfill_finished_at=row.backfill_finished_at,
     )
 
 
