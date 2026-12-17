@@ -21,7 +21,7 @@
     "react": "^19"
   },
   "devDependencies": {
-    "@types/node": "^20",
+    "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "prettier": "^3.10.2",

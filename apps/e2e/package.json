@@ -12,7 +12,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "1.65.2",
-    "@types/node": "^20",
+    "@types/node": "^22",
     "prettier": "^3.10.2",
     "typescript": "^5"
   }
