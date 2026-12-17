@@ -1,6 +1,6 @@
 # M11 Design Note: Find similar and variants
 
-> Status: **Approved by the owner on 2026-12-12, with all the recommendations (M11-D1 to D10). Built so far: 11a and 11b.** (written 2026-12-08). Fourth milestone of Phase 2
+> Status: **Approved by the owner on 2026-12-12, with all the recommendations (M11-D1 to D10). Built so far: 11a, 11b and 11c.** (written 2026-12-08). Fourth milestone of Phase 2
 > ([Phase 2 plan](./phase-2-plan.md), D1 to D10 accepted 2026-12-01; **D3 there: keep the `t4g.small` server until M11 measures; D4: the coaching's own key, a smaller embedding, exact search first**).
 > Requirements: **F-04** (semantic "find similar" search, P2), **H-11** (AI variant generation: count, mixed target type and difficulty, instructions, keeps the primary concept, P2)
 > · ADRs 0002 (modular monolith), 0004 and 0008 (they already planned pgvector for Phase 2), 0005 (tenant isolation), 0020 (frozen revisions), 0023 (AI keys)
@@ -75,15 +75,18 @@ Both reuse what exists: the AI operations, the coaching's own keys, the cost sho
 | Column | Meaning |
 |---|---|
 | `organization_id`, `master_id` | primary key together; composite foreign key to `question_masters (organization_id, id)`, `ON DELETE CASCADE` (a deleted question loses its vector) |
-| `revision_id` | the revision whose text was embedded (the one the bank shows, §6) |
 | `text_hash` | SHA-256 of the exact text that was embedded; if it is unchanged after an edit, nothing is re-embedded and nothing is paid for |
 | `model_ref` | the `ai_models.id` that made the vector; `model_id`, `dimensions` are copied in, so a vector is never compared with one of another model or size (the search filters on them) |
 | `embedding` | `halfvec(768)` (a fixed size in 0063; a different size would be a new column in a later migration, by an ADR note) |
 | `truncated` | whether the text was cut at the limit (M11-D4) |
 | `embedded_at` | when |
 
+**As built in 11c:** there is no `revision_id` column: the job reads the text from the bank row (the shown revision), and `text_hash` (of the model and the exact text sent) is what decides whether anything is due, so a revision id would add nothing. Migration 0064 also gives `ai_embedding_settings` two columns, `spent_period` and `spent_usd`, so the monthly cap (M11-D5) is checked under that row's lock: an estimate is added when a call is reserved and corrected to the real cost when it is settled. The job is `search.embed_question` (the table lives in the search module), queued by every bank write (`save_entry`) with the key "question and hash", so repeated saves of the same text queue one job and a changed text queues a new one.
+
+**Measured in 11c (T95, made-up vectors, exact scan, no index; a developer machine, so expect the `t4g.small` server to be a few times slower):** 50,000 vectors take **83 MB** and a search **about 0.03 to 0.05 s**; 100,000 take **158 MB** and **about 0.05 to 0.06 s** (0.09 s with one CPU core). That supports M11-D3 (no index for now) and Phase 2 plan D3 (keep the server) until a real bank says otherwise.
+
 There is **one row per question** (the bank's shown revision), not one per historical revision as the Phase 2 plan sketched: older revisions are never searched, and a row per revision would multiply the storage by the number of edits. If you prefer one per revision anyway, say so (it changes only this table and the cleanup).
-**No vector index in M11** (M11-D3). Grants: the app role reads and writes; the worker role writes; `qbank_ingest` has nothing.
+**No vector index in M11** (M11-D3). Grants: the app role reads and writes (the worker role works through it); `qbank_ingest` has nothing.
 
 **0065: variant requests** (the grouping of M11-D9). `variant_requests` (tenant table, forced RLS): `id`, `organization_id`, `source_master_id` (composite FK), `source_revision_id`, `source_version_number`, `requested_by`, `model_ref`, `instruction` (at most 500 characters, plain text), `groups` (JSON: list of `{count, question_type, difficulty}`; validated, total at most 10), `state` (`QUEUED`, `RUNNING`, `DONE`, `PARTIAL`, `FAILED`, `CANCELLED`), counts, token and cost totals, timestamps. Each variant is an `ai_runs` row (operation `VARIANTS`, with `variant_request_id` and `variant_index` as two new nullable columns, composite FK) holding the proposed content in `result`, as the translation run does; **applying** one calls `create_variant` and marks it `APPLIED`. Nothing in these tables is the only copy of a question: a created draft is an ordinary question.
 
@@ -190,7 +193,7 @@ The coaching, the person and their rights are resolved on the server on every re
 |---|---|---|
 | 11a | ADR-0031; the pgvector check; local and CI database image; migration 0062 (operation checks, model `kind`, link kind); catalogue lists embedding models; `Embedder` interface with the fake and demo providers | T97 (part) |
 | 11b | OpenAI and Google embedders; the AI settings for `EMBED` (model, cap, the switch); the "needs an OpenAI or Google key" message; estimate | T96 (part), T97 |
-| 11c | Migration 0063 (`question_embeddings`, forced RLS); the `embed.question` job from `sync_bank`; the text builder and hash; metering; synthetic-speed test | T90, T91 (part), T95 |
+| 11c | Migration 0064 (`question_embeddings`, forced RLS); the `search.embed_question` job from the bank write; the text builder and hash; metering; synthetic-speed test | T90, T91 (part), T95 |
 | 11d | `GET /bank/similar`: query, visibility, closeness words, error codes | T91, T92 |
 | 11e | Backfill (jobs, progress, dry run, cancel, delete) and the `embed-backfill` command | T93 |
 | 11f | Migration 0064 (`variant_requests`, run columns); the `VARIANTS` operation: prompt, validation, labels copied by the server; estimate | T94 (part) |

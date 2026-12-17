@@ -129,6 +129,10 @@ class EmbeddingSetting(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), server_default=func.now()
     )
+    # What embedding has cost in ``spent_period`` (the first day of a month, India time), counted
+    # against the cap (migration 0064). An estimate is added when reserved, corrected when settled.
+    spent_period: Mapped[date | None] = mapped_column(Date)
+    spent_usd: Mapped[Decimal | None] = mapped_column(Numeric(14, 6))
 
 
 class OperationSetting(Base):
