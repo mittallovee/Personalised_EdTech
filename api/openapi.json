@@ -14282,6 +14282,129 @@
         }
       }
     },
+    "/api/v1/bank/similar": {
+      "get": {
+        "tags": [
+          "bank"
+        ],
+        "summary": "Questions close in meaning to one question (F-04, Find similar)",
+        "description": "Closest first, by meaning rather than by words, among the questions you may read (never archived ones, never the question itself). Each has `closeness` in words; admins also get the `distance`. Needs an admin to have switched Find similar on (`FIND_SIMILAR_OFF`) and the question to have been prepared (`EMBEDDING_NOT_READY`, usually a few seconds after a save). Evidence only: it changes nothing.",
+        "operationId": "find_similar_api_v1_bank_similar_get",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "master_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The question to start from.",
+              "title": "Master Id"
+            },
+            "description": "The question to start from."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimilarOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You may not use the bank (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such question",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`FIND_SIMILAR_OFF` or `EMBEDDING_NOT_READY`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The search took too long and was stopped (`SEARCH_TIMED_OUT`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/bank/questions/by-code/{code}": {
       "get": {
         "tags": [
@@ -31339,6 +31462,71 @@
           "revision"
         ],
         "title": "SettingsOut"
+      },
+      "SimilarOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/SimilarQuestion"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "other_model": {
+            "type": "boolean",
+            "title": "Other Model",
+            "description": "The question was prepared with a model that is no longer the chosen one, so it is compared only with questions of that model until it is prepared again."
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "other_model"
+        ],
+        "title": "SimilarOut"
+      },
+      "SimilarQuestion": {
+        "properties": {
+          "question": {
+            "$ref": "#/components/schemas/BankItem"
+          },
+          "closeness": {
+            "type": "string",
+            "enum": [
+              "VERY_CLOSE",
+              "CLOSE",
+              "RELATED"
+            ],
+            "title": "Closeness",
+            "description": "How close, in words; the list is ordered by the exact distance."
+          },
+          "exact_duplicate": {
+            "type": "boolean",
+            "title": "Exact Duplicate",
+            "description": "Also an exact duplicate of the question (the duplicate check lists it too)."
+          },
+          "distance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance",
+            "description": "The cosine distance (0 is the same meaning), for admins only; else null."
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "closeness",
+          "exact_duplicate",
+          "distance"
+        ],
+        "title": "SimilarQuestion",
+        "description": "A question whose meaning is close to the one asked about (F-04)."
       },
       "SourceOut": {
         "properties": {

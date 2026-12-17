@@ -2273,6 +2273,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bank/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Questions close in meaning to one question (F-04, Find similar)
+         * @description Closest first, by meaning rather than by words, among the questions you may read (never archived ones, never the question itself). Each has `closeness` in words; admins also get the `distance`. Needs an admin to have switched Find similar on (`FIND_SIMILAR_OFF`) and the question to have been prepared (`EMBEDDING_NOT_READY`, usually a few seconds after a save). Evidence only: it changes nothing.
+         */
+        get: operations["find_similar_api_v1_bank_similar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bank/questions/by-code/{code}": {
         parameters: {
             query?: never;
@@ -7807,6 +7827,39 @@ export interface components {
             default_budget_inr: string | null;
             /** Revision */
             revision: number;
+        };
+        /** SimilarOut */
+        SimilarOut: {
+            /** Data */
+            data: components["schemas"]["SimilarQuestion"][];
+            /**
+             * Other Model
+             * @description The question was prepared with a model that is no longer the chosen one, so it is compared only with questions of that model until it is prepared again.
+             */
+            other_model: boolean;
+        };
+        /**
+         * SimilarQuestion
+         * @description A question whose meaning is close to the one asked about (F-04).
+         */
+        SimilarQuestion: {
+            question: components["schemas"]["BankItem"];
+            /**
+             * Closeness
+             * @description How close, in words; the list is ordered by the exact distance.
+             * @enum {string}
+             */
+            closeness: "VERY_CLOSE" | "CLOSE" | "RELATED";
+            /**
+             * Exact Duplicate
+             * @description Also an exact duplicate of the question (the duplicate check lists it too).
+             */
+            exact_duplicate: boolean;
+            /**
+             * Distance
+             * @description The cosine distance (0 is the same meaning), for admins only; else null.
+             */
+            distance: string | null;
         };
         /** SourceOut */
         SourceOut: {
@@ -17936,6 +17989,93 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before trying again */
                     "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The search took too long and was stopped (`SEARCH_TIMED_OUT`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    find_similar_api_v1_bank_similar_get: {
+        parameters: {
+            query: {
+                /** @description The question to start from. */
+                master_id: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimilarOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description You may not use the bank (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `FIND_SIMILAR_OFF` or `EMBEDDING_NOT_READY` */
+            409: {
+                headers: {
                     [name: string]: unknown;
                 };
                 content: {

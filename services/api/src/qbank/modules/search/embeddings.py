@@ -12,10 +12,12 @@ a changed text queues a new job, and the older one finds its text out of date an
 
 import hashlib
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import ForeignKey, delete, select, text
 from sqlalchemy.orm import Mapped, Session, mapped_column
+from sqlalchemy.types import UserDefinedType
 
 from qbank.core.db import Base
 from qbank.core.jobs import enqueue
@@ -25,9 +27,19 @@ EMBED_JOB = "search.embed_question"
 MAX_CHARS = 2_000  # M11-D4: at most this much of a question's text is sent, cut at a word
 
 
+class HalfVector(UserDefinedType[Any]):
+    """pgvector's ``halfvec(768)``. Only compared inside the database (``<=>``); the numbers are
+    never read back into Python, and are written as text with ``save_embedding``."""
+
+    cache_ok = True
+
+    def get_col_spec(self, **_kw: Any) -> str:
+        return "halfvec(768)"
+
+
 class QuestionEmbedding(Base):
-    """One question's vector (migration 0064). The vector itself is written and read with SQL
-    (``halfvec``), so the mapping leaves it out."""
+    """One question's vector (migration 0064). The vector is deferred: a plain read never loads
+    it, and it is written with SQL (``save_embedding``)."""
 
     __tablename__ = "question_embeddings"
 
@@ -39,6 +51,7 @@ class QuestionEmbedding(Base):
     dimensions: Mapped[int]
     truncated: Mapped[bool]
     embedded_at: Mapped[datetime]
+    embedding: Mapped[Any] = mapped_column(HalfVector(), deferred=True)
 
 
 def embedding_text(match_text: str) -> tuple[str, bool]:

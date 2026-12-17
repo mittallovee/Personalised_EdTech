@@ -70,6 +70,8 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `AI_MODEL_NOT_CHAT` | 409 | An embedding model was chosen for something that needs a model that answers | M11 |
 | `AI_MODEL_NOT_EMBEDDING` | 409 | A model that is not an embedding model was chosen for Find similar | M11 |
 | `EMBEDDING_MODEL_NEEDED` | 422 | Find similar cannot be switched on without a model | M11 |
+| `FIND_SIMILAR_OFF` | 409 | Find similar was asked for while the coaching has it switched off | M11 |
+| `EMBEDDING_NOT_READY` | 409 | The question has not been prepared for Find similar yet (usually seconds after a save), or is archived | M11 |
 | `AI_ECONOMY_UNAVAILABLE` | 409 | Economy (batch) was chosen for a model the admin has not marked as offering it, or whose provider cannot find a batch again by tag | M5 |
 | `AI_MODEL_NOT_FOUND` | 422 | A model id in an operation's setting is not one of this coaching's models | M5 |
 | `AI_MODEL_REPEATED` | 422 | A model appears twice in an operation's chain | M5 |
