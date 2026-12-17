@@ -132,6 +132,15 @@ class Embedder(Protocol):
     ) -> EmbeddingResult: ...
 
 
+MOST_TEXTS = 100  # in one call; both providers take at least this many
+
+
+def check_texts(texts: Sequence[str]) -> None:
+    """Refuse a call that no provider should be sent: nothing, too much, or an empty text."""
+    if not 1 <= len(texts) <= MOST_TEXTS or not all(text.strip() for text in texts):
+        raise ProviderError(ProviderErrorKind.BAD_REQUEST)
+
+
 _LARGEST_NUMBER = 65504  # the most a half-precision column can hold
 
 

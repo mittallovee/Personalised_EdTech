@@ -2,12 +2,15 @@
 
 from qbank.modules.ai.names import Provider
 from qbank.modules.ai.providers.anthropic import AnthropicProvider
-from qbank.modules.ai.providers.base import AIProvider
+from qbank.modules.ai.providers.base import AIProvider, Embedder
 from qbank.modules.ai.providers.demo import DemoProvider
 from qbank.modules.ai.providers.google import GoogleProvider
 from qbank.modules.ai.providers.http import Http
 from qbank.modules.ai.providers.openai import OpenAIProvider
 from qbank.modules.ai.providers.openrouter import OpenRouterProvider
+
+# The providers whose embeddings are used (M11-D2). Anthropic has none; OpenRouter is left out.
+EMBEDDING_PROVIDERS = frozenset({Provider.OPENAI, Provider.GOOGLE})
 
 _shared: Http | None = None
 _demo = False
@@ -39,3 +42,11 @@ def provider_for(provider: Provider, http: Http | None = None) -> AIProvider:
         Provider.OPENROUTER: OpenRouterProvider(shared),
     }
     return adapters[provider]
+
+
+def embedder_for(provider: Provider, http: Http | None = None) -> Embedder | None:
+    """The provider's embeddings, or ``None`` where it has none we use."""
+    if provider not in EMBEDDING_PROVIDERS:
+        return None
+    adapter = provider_for(provider, http)
+    return adapter if isinstance(adapter, Embedder) else None

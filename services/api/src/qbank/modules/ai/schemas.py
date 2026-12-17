@@ -581,3 +581,28 @@ class QualityOut(BaseModel):
     truncated: bool = Field(
         description="More runs than the 5,000 the table reads: narrow the dates to see them all."
     )
+
+
+# --- Find similar (M11) --------------------------------------------------------------------------
+
+Dollars = Annotated[Decimal, Field(ge=0, le=10000, max_digits=7, decimal_places=2)]
+
+
+class EmbeddingOut(BaseModel):
+    enabled: bool
+    model: ModelRef | None
+    monthly_cap_usd: str = Field(description="The most embedding may cost in a month, US dollars.")
+    charged_to: str | None = Field(description="Name of the admin whose budget embedding uses.")
+    problem: str | None = Field(
+        description="Why nothing could be embedded today, or null: `NO_KEY` (no OpenAI or Google"
+        " key for it), `MODEL_UNAVAILABLE`, `MODEL_DISABLED`, `MODEL_NOT_EMBEDDING`."
+    )
+    revision: int
+
+
+class SaveEmbedding(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+    model_id: UUID | None = Field(description="An embedding model from the model list.")
+    monthly_cap_usd: Dollars
