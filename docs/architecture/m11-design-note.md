@@ -1,6 +1,6 @@
 # M11 Design Note: Find similar and variants
 
-> Status: **Approved by the owner on 2026-12-12, with all the recommendations (M11-D1 to D10). Built: 11a to 11i, and the demo notes ([m11-demo.md](../operations/m11-demo.md)); the browser journey (T99) is not written yet.** (written 2026-12-08). Fourth milestone of Phase 2
+> Status: **Approved by the owner on 2026-12-12, with all the recommendations (M11-D1 to D10). Built: 11a to 11j: the demo notes ([m11-demo.md](../operations/m11-demo.md)) and the browser journey (T99, with the demo provider).** (written 2026-12-08). Fourth milestone of Phase 2
 > ([Phase 2 plan](./phase-2-plan.md), D1 to D10 accepted 2026-12-01; **D3 there: keep the `t4g.small` server until M11 measures; D4: the coaching's own key, a smaller embedding, exact search first**).
 > Requirements: **F-04** (semantic "find similar" search, P2), **H-11** (AI variant generation: count, mixed target type and difficulty, instructions, keeps the primary concept, P2)
 > · ADRs 0002 (modular monolith), 0004 and 0008 (they already planned pgvector for Phase 2), 0005 (tenant isolation), 0020 (frozen revisions), 0023 (AI keys)

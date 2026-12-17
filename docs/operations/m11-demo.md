@@ -12,7 +12,7 @@ same idea, a person keeps the good ones as drafts, H-11). Design: [M11 design no
 | Find similar (11d) | Integration tests with hand-written vectors (T91, T92), including two coachings with identical questions | The closeness words ("very close" below 0.10, "close" below 0.25) are **not measured** on a real model |
 | Preparing the bank, stop, delete (11e) | Integration tests (T93) | A worker restart in the middle of a real run |
 | Make variants and keeping them (11f, 11g) | Integration tests with a scripted provider (T94): bad answers, copies, labels from the model, hostile text, cancel, out of date, idempotent keep | **No real model has written a variant.** The prompt `variants-v1` has no real score |
-| Web screens (11h, 11i) | Web unit tests, type check, lint, production build | A person using them; no browser journey yet (T99 is not written) |
+| Web screens (11h, 11i) | Web unit tests, type check, lint, production build, and the browser journey `apps/e2e/tests/similar-and-variants.spec.ts` (T99) with the demo provider | A person using them with a real model |
 | Speed and size (T95) | Section 5 | The `t4g.small` server |
 
 ## 0. Before the first deploy that carries migration 0064
@@ -70,3 +70,10 @@ Exact search (no index), made-up vectors of 768 half-precision numbers, measured
 | 100,000 | 158 MB | about 0.05 to 0.06 s (0.09 s on one CPU core) |
 
 The `t4g.small` server will be slower, but a coaching would need far more than 100,000 questions before an index is worth its cost.
+
+## Trying it on your PC without a real key
+
+With `AI_DEMO_PROVIDER=true` (local development only, as in the M5 demo), the demo provider answers both parts: its
+**Demo embedding** model (listed under OpenAI and Google) prepares the bank, and **Make variants** gets made-up variants
+that are the question with its stem marked "(demo variant N)". The demo only makes variants in the question's own format;
+each variant asked for in another format shows "was not kept: the AI provider did not answer". The browser journey uses exactly this.

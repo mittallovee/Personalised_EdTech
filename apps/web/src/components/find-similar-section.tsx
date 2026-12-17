@@ -24,6 +24,8 @@ const PRIMARY =
 const BUTTON =
   "rounded-md border border-zinc-300 px-3 py-1 text-sm disabled:opacity-60 dark:border-zinc-700";
 
+const PROGRESS_MS = 3000;
+
 type Choice = { id: string; label: string };
 type Message = { ok: boolean; text: string };
 
@@ -71,6 +73,21 @@ export function FindSimilarSection({ version }: { version: number }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load, version]);
+
+  // While the bank is being prepared, read the progress again every few seconds. Only the state
+  // is read again, so what the admin is typing in the form stays as it is.
+  useEffect(() => {
+    if (!state?.preparing) return;
+    const timer = window.setTimeout(async () => {
+      try {
+        const { data } = await api().GET("/api/v1/ai/embedding");
+        if (data) setState(data);
+      } catch {
+        setMessage({ ok: false, text: NETWORK });
+      }
+    }, PROGRESS_MS);
+    return () => window.clearTimeout(timer);
+  }, [state]);
 
   async function act(work: () => Promise<Message | null>) {
     setBusy(true);
