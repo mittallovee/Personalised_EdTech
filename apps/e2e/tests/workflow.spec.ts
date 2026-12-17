@@ -100,7 +100,8 @@ test("a step taken on an out-of-date screen is refused and the screen offers to 
 
   // The second tab still shows the draft; its submit is refused, not repeated.
   await step(second, "Submit for review");
-  const alert = second.getByRole("alert");
+  // Next.js keeps its own empty "alert" on every page, so ask for ours by its text.
+  const alert = second.getByRole("alert").filter({ hasText: "Someone else changed this" });
   await expect(alert).toBeVisible();
   await alert.getByRole("button", { name: "Reload" }).click();
   await expect(second.getByRole("heading", { level: 1 })).toContainText("In review");
