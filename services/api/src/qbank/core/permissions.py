@@ -46,10 +46,26 @@ class Action(StrEnum):
     CREATE_QUESTIONS = "CREATE_QUESTIONS"
     # Archive or restore a question someone else wrote (faculty may do it for their own).
     ARCHIVE_ANY_QUESTION = "ARCHIVE_ANY_QUESTION"
+    # Download published questions with their answers as a file (Q-06).
+    EXPORT_QUESTIONS = "EXPORT_QUESTIONS"
     # Upload a picture for a question, and see the coaching's pictures (M3, D-07).
     USE_ASSETS = "USE_ASSETS"
     # Read and change the answer limits of the coaching (M3, D-03).
     MANAGE_ANSWER_RULES = "MANAGE_ANSWER_RULES"
+    # Read and mark one's own in-app notifications (M4, I-01).
+    USE_NOTIFICATIONS = "USE_NOTIFICATIONS"
+    # Provider keys, models, budgets and the other AI settings of the coaching (M5, H-02, H-03).
+    MANAGE_AI_SETTINGS = "MANAGE_AI_SETTINGS"
+    # Run AI on questions, read the prompt library, keep personal prompts, see own usage (M5).
+    USE_AI = "USE_AI"
+    # Upload documents and see one's own uploads (M6, G-01).
+    USE_INGEST = "USE_INGEST"
+    # See, cancel and retry everyone's uploads; choose the extraction model (M6).
+    MANAGE_INGEST = "MANAGE_INGEST"
+    # Platform only: write the platform's default prompts (M5, H-13).
+    MANAGE_PLATFORM_PROMPTS = "MANAGE_PLATFORM_PROMPTS"
+    # Read and change the review rules of the coaching: reviewer must differ (M8, E-03).
+    MANAGE_REVIEW_SETTINGS = "MANAGE_REVIEW_SETTINGS"
 
 
 _ADMINS = frozenset({Role.OWNER, Role.ADMIN})
@@ -67,12 +83,22 @@ _ROLES_ALLOWED: dict[Action, frozenset[Role]] = {
     Action.MANAGE_CATALOGUES: _ADMINS,
     Action.CREATE_QUESTIONS: _EVERYONE,
     Action.ARCHIVE_ANY_QUESTION: _ADMINS,
+    Action.EXPORT_QUESTIONS: _ADMINS,
     Action.USE_ASSETS: _EVERYONE,
     Action.MANAGE_ANSWER_RULES: _ADMINS,
+    Action.MANAGE_REVIEW_SETTINGS: _ADMINS,
+    Action.USE_NOTIFICATIONS: _EVERYONE,
+    Action.MANAGE_AI_SETTINGS: _ADMINS,
+    Action.USE_AI: _EVERYONE,
+    Action.USE_INGEST: _EVERYONE,
+    Action.MANAGE_INGEST: _ADMINS,
+    Action.MANAGE_PLATFORM_PROMPTS: frozenset(),
 }
 
 # Platform admins may do these without acting in a coaching (they work on platform-level data).
-_PLATFORM_LEVEL = frozenset({Action.MANAGE_COACHINGS, Action.VIEW_AUDIT_LOG})
+_PLATFORM_LEVEL = frozenset(
+    {Action.MANAGE_COACHINGS, Action.VIEW_AUDIT_LOG, Action.MANAGE_PLATFORM_PROMPTS}
+)
 
 
 def is_allowed(principal: Principal, action: Action) -> bool:
@@ -111,6 +137,14 @@ def has_grant(principal: Principal, grant: Grant) -> bool:
     if principal.role is not None and Role(principal.role) in _ADMINS:
         return True
     return grant in principal.grants
+
+
+def may_see_review_queue(principal: Principal) -> bool:
+    """The shared review queue and its counts: anyone who holds at least one review grant, which
+    an admin, the Owner and a platform admin acting in the coaching hold implicitly (M4 §5)."""
+    if not is_allowed(principal, Action.CREATE_QUESTIONS):
+        return False
+    return any(has_grant(principal, grant) for grant in (Grant.QC, Grant.APPROVE, Grant.PUBLISH))
 
 
 def may_access_all_drafts(principal: Principal) -> bool:

@@ -3,8 +3,11 @@ import type { ReactNode } from "react";
 
 import type { Me } from "@qbank/api-client";
 
-// Modules arrive in later milestones (M3 authoring, M4 review, M5 AI, more admin screens).
-const UPCOMING = ["Review", "AI & prompts"];
+import { NotificationBell } from "@/components/notification-bell";
+import { showsNotifications, showsReview } from "@/lib/review";
+
+// Modules arrive in later milestones (M5 AI, more admin screens).
+const UPCOMING: string[] = [];
 
 /**
  * Whether to show the Users & grants link. Only a hint for the menu: the API refuses everyone
@@ -42,12 +45,23 @@ export type Page =
   | "coachings"
   | "audit"
   | "questions"
+  | "trends"
+  | "coverage"
+  | "review"
+  | "notifications"
   | "passages"
   | "syllabus"
   | "concepts"
+  | "concept-links"
   | "exams-sources"
   | "import"
   | "answer-limits"
+  | "review-rules"
+  | "ai"
+  | "ai-quality"
+  | "prompts"
+  | "uploads"
+  | "usage"
   | "profile";
 
 const ITEM = "block rounded-md px-3 py-2";
@@ -90,6 +104,7 @@ export function AppShell({
       <header className="flex items-center justify-between border-b border-zinc-200 px-6 py-3 dark:border-zinc-800">
         <span className="font-semibold">{me.organization?.display_name ?? "Question Bank"}</span>
         <div className="flex items-center gap-4 text-sm">
+          {showsNotifications(me) && <NotificationBell />}
           <span>{me.display_name}</span>
           <button
             type="button"
@@ -134,6 +149,39 @@ export function AppShell({
                   className={`${ITEM} ${current === "questions" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
                 >
                   Questions
+                </Link>
+              </li>
+            )}
+            {showsSyllabus(me) && (
+              <li>
+                <Link
+                  href="/trends"
+                  aria-current={current === "trends" ? "page" : undefined}
+                  className={`${ITEM} ${current === "trends" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+                >
+                  Past papers
+                </Link>
+              </li>
+            )}
+            {showsSyllabus(me) && (
+              <li>
+                <Link
+                  href="/coverage"
+                  aria-current={current === "coverage" ? "page" : undefined}
+                  className={`${ITEM} ${current === "coverage" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+                >
+                  Coverage
+                </Link>
+              </li>
+            )}
+            {showsReview(me) && (
+              <li>
+                <Link
+                  href="/review"
+                  aria-current={current === "review" ? "page" : undefined}
+                  className={`${ITEM} ${current === "review" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+                >
+                  Review
                 </Link>
               </li>
             )}
@@ -195,6 +243,17 @@ export function AppShell({
             {showsSyllabus(me) && (
               <li>
                 <Link
+                  href="/admin/concept-links"
+                  aria-current={current === "concept-links" ? "page" : undefined}
+                  className={`${ITEM} ${current === "concept-links" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+                >
+                  Concept links
+                </Link>
+              </li>
+            )}
+            {showsSyllabus(me) && (
+              <li>
+                <Link
                   href="/admin/exams-sources"
                   aria-current={current === "exams-sources" ? "page" : undefined}
                   className={`${ITEM} ${current === "exams-sources" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
@@ -225,6 +284,68 @@ export function AppShell({
                 </Link>
               </li>
             )}
+            {showsUsers(me) && (
+              <li>
+                <Link
+                  href="/admin/review-rules"
+                  aria-current={current === "review-rules" ? "page" : undefined}
+                  className={`${ITEM} ${current === "review-rules" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+                >
+                  Review rules
+                </Link>
+              </li>
+            )}
+            {showsUsers(me) && (
+              <li>
+                <Link
+                  href="/admin/ai"
+                  aria-current={current === "ai" ? "page" : undefined}
+                  className={`${ITEM} ${current === "ai" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+                >
+                  AI
+                </Link>
+              </li>
+            )}
+            {showsUsers(me) && (
+              <li>
+                <Link
+                  href="/admin/ai-quality"
+                  aria-current={current === "ai-quality" ? "page" : undefined}
+                  className={`${ITEM} ${current === "ai-quality" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+                >
+                  AI quality
+                </Link>
+              </li>
+            )}
+            <li>
+              <Link
+                href="/prompts"
+                aria-current={current === "prompts" ? "page" : undefined}
+                className={`${ITEM} ${current === "prompts" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+              >
+                Prompt library
+              </Link>
+            </li>
+            {showsSyllabus(me) && (
+              <li>
+                <Link
+                  href="/uploads"
+                  aria-current={current === "uploads" ? "page" : undefined}
+                  className={`${ITEM} ${current === "uploads" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+                >
+                  Uploads
+                </Link>
+              </li>
+            )}
+            <li>
+              <Link
+                href="/usage"
+                aria-current={current === "usage" ? "page" : undefined}
+                className={`${ITEM} ${current === "usage" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+              >
+                AI usage
+              </Link>
+            </li>
             <li>
               <Link
                 href="/profile"

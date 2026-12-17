@@ -1,0 +1,16 @@
+# Migration safety linter (K-07). Squawk reads the SQL of a migration and rejects statements that lock or
+# rewrite a big table while the app is running: a NOT NULL column without a default, an index that is not
+# built CONCURRENTLY, a column type change, a rename, a drop, an unvalidated constraint, and so on.
+#
+# Alembic's printed SQL wraps every migration in its own BEGIN ... COMMIT, so squawk sees the transaction itself.
+# Left out on purpose (style rules that do not fit this project, not safety rules):
+#   prefer-bigint-over-int           small counters (revisions, page numbers) never come near the limit
+#   require-lock-timeout /           the migration runner does not set timeouts; the databases are small
+#   require-statement-timeout        today. Revisit when a table is large.
+# A single statement that is safe for a reason squawk cannot see (an empty table, a table made in the same
+# migration) is allowed with a comment on the line before it:  -- squawk-ignore <rule> -- <the reason>
+excluded_rules = [
+  "prefer-bigint-over-int",
+  "require-lock-timeout",
+  "require-statement-timeout",
+]

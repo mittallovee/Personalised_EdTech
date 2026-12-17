@@ -6,6 +6,7 @@ import type { components } from "@qbank/api-client";
 
 import { AppShell } from "@/components/app-shell";
 import { ConfirmPanel } from "@/components/confirm-panel";
+import { SecondFactorSection } from "@/components/second-factor-section";
 import { StatusNotice } from "@/components/status-notice";
 import { api, errorMessage } from "@/lib/api";
 import { goToGoogle, useAuthMethods, useGoogleResult } from "@/lib/google";
@@ -237,6 +238,8 @@ export default function ProfilePage() {
           </li>
         </ul>
       )}
+
+      {me.is_platform_admin && <SecondFactorSection />}
     </AppShell>
   );
 }

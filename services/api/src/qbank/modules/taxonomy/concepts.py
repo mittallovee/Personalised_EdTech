@@ -116,7 +116,9 @@ def describe(session: Session, concepts: Sequence[Concept]) -> list[ConceptOut]:
             name=concept.name,
             labels=labels[concept.id],
             aliases=aliases[concept.id],
-            state=concept.state,
+            # The API has two states; a merged concept is one that cannot be chosen.
+            state="DEPRECATED" if concept.state == "MERGED" else concept.state,
+            merged_into_id=concept.merged_into_id,
             revision=concept.revision,
             created_at=concept.created_at,
             updated_at=concept.updated_at,
@@ -164,7 +166,7 @@ def _save(session: Session) -> None:
         raise
 
 
-def _lock_subject(session: Session, subject_id: UUID) -> TaxonomyNode:
+def lock_subject(session: Session, subject_id: UUID) -> TaxonomyNode:
     """The subject, locked until the transaction ends. Every write to the concepts of a subject
     starts here, so they run one after another and their clash checks cannot interleave."""
     subject = session.scalars(
@@ -201,6 +203,7 @@ def _check_names_are_free(
                 exists().where(
                     Concept.subject_id == subject_id,
                     Concept.id != concept_id,
+                    Concept.state != "MERGED",  # its name is now an alias of its target
                     Concept.name_key.in_(alias_keys),
                 )
             )
@@ -300,7 +303,7 @@ def create_concept(
         existing = session.get(Concept, concept_id)
         if existing is not None:
             return existing
-    subject = _lock_subject(session, body.subject_id)
+    subject = lock_subject(session, body.subject_id)
     if subject.kind != "SUBJECT":
         raise ValidationFailed(
             f"A concept belongs under a subject, not a {subject.kind.lower()}.",
@@ -337,10 +340,19 @@ def create_concept(
     return concept
 
 
+def refuse_if_merged(concept: Concept) -> None:
+    """A merged concept is only a redirect: change the concept it was merged into instead."""
+    if concept.state == "MERGED":
+        raise Conflict(
+            "This concept was merged into another one and can no longer be changed.",
+            code="CONCEPT_MERGED",
+        )
+
+
 def _locked_concept(session: Session, concept_id: UUID) -> Concept:
     """The concept, locked after its subject (the order every writer uses)."""
     concept = get_concept(session, concept_id)
-    _lock_subject(session, concept.subject_id)
+    lock_subject(session, concept.subject_id)
     # populate_existing: the concept was already read above, and without it the row we waited
     # for would be thrown away in favour of that older copy (with the old revision).
     locked = session.scalars(
@@ -396,6 +408,7 @@ def update_concept(
     lock_syllabus_for_change(session, principal)
     concept = _locked_concept(session, concept_id)
     require_if_match(if_match, concept.revision)
+    refuse_if_merged(concept)
     before = _snapshot(session, concept)
     if body.name is not None:
         concept.name = body.name
@@ -443,10 +456,11 @@ def set_state(
     lock_syllabus_for_change(session, principal)
     concept = _locked_concept(session, concept_id)
     require_if_match(if_match, concept.revision)
+    refuse_if_merged(concept)
     if concept.state == state:
         return concept
     if state == "ACTIVE":
-        subject = _lock_subject(session, concept.subject_id)
+        subject = lock_subject(session, concept.subject_id)
         if subject.state != "ACTIVE":
             raise Conflict("Restore the subject first.", code="PARENT_DEPRECATED")
     before = _snapshot(session, concept)

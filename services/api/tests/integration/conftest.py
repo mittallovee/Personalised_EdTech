@@ -10,6 +10,7 @@ Each test session creates a fresh database and drops it afterwards.
 
 import os
 import secrets
+import time
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from typing import Any
@@ -30,6 +31,7 @@ from qbank.core.ids import new_id
 from qbank.core.security import hash_password
 from qbank.core.tenancy import TenantContext
 from qbank.modules.audit.models import AuditEvent
+from qbank.modules.identity import totp
 from qbank.modules.identity.models import PasswordCredential, User
 from qbank.modules.identity.service import create_platform_admin
 from qbank.modules.organizations.models import Membership, MembershipGrant, Organization
@@ -42,6 +44,8 @@ APP_PASSWORD = os.environ.get("QBANK_TEST_APP_PASSWORD", "change-me-app-local")
 APP_ROLE = "qbank_app"
 WORKER_PASSWORD = os.environ.get("QBANK_TEST_WORKER_PASSWORD", "change-me-worker-local")
 WORKER_ROLE = "qbank_worker"
+INGEST_PASSWORD = os.environ.get("QBANK_TEST_INGEST_PASSWORD", "change-me-ingest-local")
+INGEST_ROLE = "qbank_ingest"
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
@@ -74,6 +78,7 @@ def create_database(name: str) -> tuple[str, str, str]:
     with _admin_connection() as conn:
         _ensure_role(conn, APP_ROLE, APP_PASSWORD)
         _ensure_role(conn, WORKER_ROLE, WORKER_PASSWORD)
+        _ensure_role(conn, INGEST_ROLE, INGEST_PASSWORD)
         conn.execute(
             sql.SQL("GRANT {} TO {}").format(sql.Identifier(APP_ROLE), sql.Identifier(WORKER_ROLE))
         )
@@ -107,6 +112,12 @@ class MigratedDatabase:
     owner_url: str
     app_url: str
     worker_url: str
+
+    @property
+    def ingest_url(self) -> str:
+        """The sandboxed document worker's connection (its own restricted role)."""
+        url = make_url(self.owner_url).set(username=INGEST_ROLE, password=INGEST_PASSWORD)
+        return url.render_as_string(hide_password=False)
 
 
 @pytest.fixture(scope="session")
@@ -246,13 +257,40 @@ def make_member(
 ORIGIN = {"Origin": "http://localhost:3000"}
 
 
+# Platform admins pass a second factor on every sign-in (ADR-0027). The first time a test signs one
+# in it sets the factor up; later sign-ins use up a recovery code, because a 6-digit code works once
+# per 30 seconds and a test often signs the same admin in several times.
+_RECOVERY_CODES: dict[str, list[str]] = {}
+
+
+def pass_second_factor(client: TestClient, email: str, headers: dict[str, str]) -> None:
+    """Finish a platform admin's sign-in: set the authenticator up, or use a recovery code."""
+    if email not in _RECOVERY_CODES:
+        started = client.post("/api/v1/auth/2fa/enrol", headers=headers)
+        assert started.status_code == 200, started.text
+        code = totp.code_for_step(started.json()["secret"], totp.step_at(time.time()))
+        confirmed = client.post("/api/v1/auth/2fa/confirm", json={"code": code}, headers=headers)
+        assert confirmed.status_code == 200, confirmed.text
+        _RECOVERY_CODES[email] = list(confirmed.json()["recovery_codes"])
+        return
+    used = client.post(
+        "/api/v1/auth/2fa/verify",
+        json={"recovery_code": _RECOVERY_CODES[email].pop()},
+        headers=headers,
+    )
+    assert used.status_code == 200, used.text
+
+
 def sign_in(client: TestClient, email: str) -> dict[str, str]:
     """Sign in; return the headers a change needs (CSRF token and our web app's Origin)."""
     response = client.post(
         "/api/v1/auth/login", json={"email": email, "password": MEMBER_PASSWORD}, headers=ORIGIN
     )
     assert response.status_code == 200, response.text
-    return {**ORIGIN, "X-CSRF-Token": response.json()["csrf_token"]}
+    headers = {**ORIGIN, "X-CSRF-Token": response.json()["csrf_token"]}
+    if response.json()["user"]["second_factor"] == "PENDING":
+        pass_second_factor(client, email, headers)
+    return headers
 
 
 def platform_admin(owner_db: Database) -> str:
@@ -270,3 +308,7 @@ def new_coaching(name: str = "Sharma Classes", email: str | None = None) -> dict
         "timezone": "Asia/Kolkata",
         "owner": {"email": email, "display_name": "Priya Sharma"},
     }
+
+
+# The `world` fixture of the AI run tests. Imported last: its module uses what is above.
+from tests.integration.ai_support import world as world  # noqa: E402

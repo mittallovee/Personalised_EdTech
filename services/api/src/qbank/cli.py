@@ -5,6 +5,9 @@
 Commands that create privileged accounts connect as the table owner (MIGRATION_DATABASE_URL),
 because the runtime role is deliberately not allowed to do that.
 
+``qbank rehearse-migrations`` runs new migrations on a copy of the live database first (K-19);
+``deploy.sh`` calls it before each deploy.
+
 ``qbank export-openapi`` is a developer command (``make openapi``): it writes the API contract.
 """
 
@@ -13,14 +16,40 @@ import getpass
 import os
 import sys
 from pathlib import Path
+from uuid import UUID
 
 from pydantic import EmailStr, TypeAdapter, ValidationError
+from sqlalchemy import text
 
 from qbank.core.db import Database
 from qbank.core.errors import Conflict
+from qbank.core.rehearsal import RehearsalError, plan, rehearse
+from qbank.core.secretbox import build_keyring
+from qbank.core.tenancy import TenantContext
+from qbank.modules.ai.public import (
+    BatchProvider,
+    KeyUnreadable,
+    Provider,
+    SpikeError,
+    open_key,
+    provider_for,
+    reseal_all,
+    run_spike,
+    scan_from,
+    score_spike,
+    smoke,
+    smoke_batch,
+    spike_estimate,
+)
+from qbank.modules.identity import second_factor
 from qbank.modules.identity.service import create_platform_admin
+from qbank.modules.ingestion.golden import live_reader, measure, sign_off_table
+from qbank.modules.ingestion.golden_score import Report
+from qbank.modules.ingestion.models import GoldenCase, GoldenSet
+from qbank.modules.questions.public import reindex_bank
 
 MIN_PASSWORD_LENGTH = 12
+NOTHING_TO_REHEARSE = 10  # `rehearse-migrations --check`: the live database already has them all
 _email = TypeAdapter(EmailStr)
 
 
@@ -62,6 +91,347 @@ def _create_platform_admin(args: argparse.Namespace) -> int:
     return 0
 
 
+def _reset_platform_2fa(args: argparse.Namespace) -> int:
+    """Remove a platform admin's second factor when the phone and the recovery codes are lost."""
+    owner_url = os.environ.get("MIGRATION_DATABASE_URL")
+    if not owner_url:
+        print("Set MIGRATION_DATABASE_URL (table-owner connection).", file=sys.stderr)
+        return 2
+    database = Database(owner_url)
+    try:
+        done = second_factor.reset(database, args.email)
+    finally:
+        database.dispose()
+    if not done:
+        print(f"No platform admin with the email {args.email}.", file=sys.stderr)
+        return 1
+    print(
+        f"Second factor removed for {args.email}; their sessions are ended."
+        " They must set it up again at their next sign-in."
+    )
+    return 0
+
+
+def _reindex_bank(args: argparse.Namespace) -> int:
+    """Rebuild the bank index from the questions: after a fix or a change to what is indexed."""
+    owner_url = os.environ.get("MIGRATION_DATABASE_URL")
+    if not owner_url:
+        print("Set MIGRATION_DATABASE_URL (table-owner connection).", file=sys.stderr)
+        return 2
+    only: UUID | None = None
+    if args.organization:
+        try:
+            only = UUID(args.organization)
+        except ValueError:
+            print(f"Not a coaching id: {args.organization}", file=sys.stderr)
+            return 2
+    database = Database(owner_url)
+    try:
+        if only is not None:
+            organizations = [only]
+        else:
+            with database.transaction(TenantContext(is_platform=True)) as session:
+                organizations = list(
+                    session.scalars(text("SELECT id FROM organizations ORDER BY id"))
+                )
+        for organization_id in organizations:
+            rebuilt, after = 0, None
+            while True:
+                # One transaction per batch, so a long rebuild never holds one open.
+                with database.transaction(
+                    TenantContext(organization_id=organization_id)
+                ) as session:
+                    done, after = reindex_bank(session, organization_id, after=after)
+                rebuilt += done
+                if after is None:
+                    break
+            print(f"Coaching {organization_id}: {rebuilt} questions indexed")
+    finally:
+        database.dispose()
+    return 0
+
+
+def _rotate_ai_keys(args: argparse.Namespace) -> int:
+    """Seal every stored AI key again under the current master key (ADR-0023). Add the new key as
+    AI_KEYS_MASTER_KEY with a new AI_KEYS_MASTER_KEY_ID, put the old one in AI_KEYS_PREVIOUS, run
+    this, then remove the old one."""
+    owner_url = os.environ.get("MIGRATION_DATABASE_URL")
+    if not owner_url:
+        print("Set MIGRATION_DATABASE_URL (table-owner connection).", file=sys.stderr)
+        return 2
+    try:
+        keyring = build_keyring(
+            os.environ.get("AI_KEYS_MASTER_KEY"),
+            os.environ.get("AI_KEYS_MASTER_KEY_ID", "k1"),
+            os.environ.get("AI_KEYS_PREVIOUS"),
+        )
+    except ValueError as problem:
+        print(f"AI_KEYS_MASTER_KEY / AI_KEYS_PREVIOUS: {problem}", file=sys.stderr)
+        return 2
+    if keyring is None:
+        print("Set AI_KEYS_MASTER_KEY first.", file=sys.stderr)
+        return 2
+    database = Database(owner_url)
+    failed = 0
+    try:
+        with database.transaction(TenantContext(is_platform=True)) as session:
+            organizations = list(session.scalars(text("SELECT id FROM organizations ORDER BY id")))
+        for organization_id in organizations:
+            try:
+                with database.transaction(
+                    TenantContext(organization_id=organization_id)
+                ) as session:
+                    resealed, current = reseal_all(session, keyring, organization_id)
+            except KeyUnreadable:
+                failed += 1
+                print(
+                    f"Coaching {organization_id}: a key could not be opened with the keys given;"
+                    " nothing was changed for it.",
+                    file=sys.stderr,
+                )
+                continue
+            if resealed or current:
+                print(f"Coaching {organization_id}: {resealed} resealed, {current} already current")
+        # The platform admins' second-factor secrets are sealed with the same master key.
+        try:
+            with database.transaction(TenantContext(is_platform=True)) as session:
+                resealed, current = second_factor.reseal_all(session, keyring)
+        except KeyUnreadable:
+            failed += 1
+            print(
+                "Platform admins' second factors: a secret could not be opened with the keys"
+                " given; nothing was changed for them.",
+                file=sys.stderr,
+            )
+        else:
+            if resealed or current:
+                print(f"Platform admins' second factors: {resealed} resealed, {current} current")
+    finally:
+        database.dispose()
+    return 1 if failed else 0
+
+
+def _ai_smoke(args: argparse.Namespace) -> int:
+    """Try one provider with the coaching's stored key (ADR-0023). CI never calls a provider, so
+    this is how to learn that an adapter and a key really work. Prints what happened, never the
+    key."""
+    owner_url = os.environ.get("MIGRATION_DATABASE_URL")
+    if not owner_url:
+        print("Set MIGRATION_DATABASE_URL (table-owner connection).", file=sys.stderr)
+        return 2
+    try:
+        organization_id = UUID(args.organization)
+        provider = Provider(args.provider.upper())
+        keyring = build_keyring(
+            os.environ.get("AI_KEYS_MASTER_KEY"),
+            os.environ.get("AI_KEYS_MASTER_KEY_ID", "k1"),
+            os.environ.get("AI_KEYS_PREVIOUS"),
+        )
+    except ValueError as problem:
+        print(f"Cannot use those values: {problem}", file=sys.stderr)
+        return 2
+    database = Database(owner_url)
+    try:
+        with database.transaction(TenantContext(organization_id=organization_id)) as session:
+            try:
+                key = open_key(session, keyring, organization_id, provider)
+            except KeyUnreadable:
+                print(
+                    "The stored key could not be opened with the master keys given.",
+                    file=sys.stderr,
+                )
+                return 1
+    finally:
+        database.dispose()
+    if key is None:
+        print(f"This coaching has no {provider.value} key stored.", file=sys.stderr)
+        return 1
+    adapter = provider_for(provider)
+    if args.batch:
+        if not isinstance(adapter, BatchProvider):
+            print(f"{provider.value} has no batch service we can use: Economy is not offered.")
+            return 1
+        if not args.model:
+            print("Name the model to try with --model.", file=sys.stderr)
+            return 2
+        worked, lines = smoke_batch(adapter, key, args.model, wait_seconds=args.wait)
+    else:
+        worked, lines = smoke(adapter, key, args.model)
+    print(f"{provider.value}:")
+    for line in lines:
+        print(f"  {line}")
+    return 0 if worked else 1
+
+
+def _diagram_spike(args: argparse.Namespace) -> int:
+    """The M12 spike: ask one model to draw the 15 test figures (design note §5). It needs no
+    database: the key comes from the environment, is used for the calls and is never written or
+    printed. Without --yes it only says what a run could cost."""
+    from decimal import Decimal, InvalidOperation
+
+    api_key = os.environ.get("QBANK_SPIKE_API_KEY")
+    if not api_key:
+        print("Set QBANK_SPIKE_API_KEY to the provider's key, in this terminal only.")
+        return 2
+    try:
+        provider = Provider(args.provider.upper())
+        prices = None
+        if (args.price_in is None) != (args.price_out is None):
+            raise ValueError("give both --price-in and --price-out, or neither")
+        if args.price_in is not None:
+            prices = (Decimal(args.price_in), Decimal(args.price_out))
+        scan = scan_from(Path(args.scan)) if args.scan else None
+        print(spike_estimate(args.model, prices))
+        if not args.yes:
+            print("Nothing was called. Run it again with --yes to go ahead.")
+            return 0
+        run_spike(
+            provider_for(provider), api_key, args.model, Path(args.out), prices=prices, scan=scan
+        )
+    except (ValueError, InvalidOperation, SpikeError) as problem:
+        print(f"Cannot run the spike: {problem}", file=sys.stderr)
+        return 2
+    return 0
+
+
+def _diagram_spike_score(args: argparse.Namespace) -> int:
+    try:
+        lines = score_spike(Path(args.out))
+    except SpikeError as problem:
+        print(problem, file=sys.stderr)
+        return 2
+    print("\n".join(lines))
+    return 0
+
+
+def _ingest_measure(args: argparse.Namespace) -> int:
+    """Score a model's reading of the pages in golden sets against the key (M6 6j, K-14; M9 9j).
+    Run it before and after a change to the prompt or the model; it calls the real provider with
+    the coaching's stored key and prints what it found, never the key. The report is given **per
+    kind** of paper (printed, scanned, photo, handwritten), with the calls, tokens and cost per
+    page of reading, so no number claims more than it measured."""
+    from decimal import Decimal, InvalidOperation
+
+    from sqlalchemy import select
+
+    from qbank.core.config import get_settings
+    from qbank.modules.ingestion.golden import Prices
+
+    owner_url = os.environ.get("MIGRATION_DATABASE_URL")
+    if not owner_url:
+        print("Set MIGRATION_DATABASE_URL (table-owner connection).", file=sys.stderr)
+        return 2
+    try:
+        organization_id = UUID(args.organization)
+        provider = Provider(args.provider.upper())
+        keyring = build_keyring(
+            os.environ.get("AI_KEYS_MASTER_KEY"),
+            os.environ.get("AI_KEYS_MASTER_KEY_ID", "k1"),
+            os.environ.get("AI_KEYS_PREVIOUS"),
+        )
+        prices = None
+        if (args.price_in is None) != (args.price_out is None):
+            raise ValueError("give both --price-in and --price-out, or neither")
+        if args.price_in is not None:
+            prices = Prices(Decimal(args.price_in), Decimal(args.price_out))
+    except (ValueError, InvalidOperation) as problem:
+        print(f"Cannot use those values: {problem}", file=sys.stderr)
+        return 2
+    if not args.set and not args.all:
+        print("Name a set with --set (repeat it for several), or use --all.", file=sys.stderr)
+        return 2
+    database = Database(owner_url)
+    reports: dict[str, list[tuple[str, Report]]] = {}
+    try:
+        with database.transaction(TenantContext(organization_id=organization_id)) as session:
+            sets = list(session.scalars(select(GoldenSet).order_by(GoldenSet.kind, GoldenSet.name)))
+            if not args.all:
+                missing = set(args.set) - {row.name for row in sets}
+                if missing:
+                    print(
+                        f"This coaching has no golden set called {sorted(missing)[0]!r}.",
+                        file=sys.stderr,
+                    )
+                    return 1
+                sets = [row for row in sets if row.name in args.set]
+            try:
+                key = open_key(session, keyring, organization_id, provider)
+            except KeyUnreadable:
+                print(
+                    "The stored key could not be opened with the master keys given.",
+                    file=sys.stderr,
+                )
+                return 1
+            if key is None:
+                print(f"This coaching has no {provider.value} key stored.", file=sys.stderr)
+                return 1
+            reader = live_reader(
+                session, get_settings().storage(), provider_for(provider), key, args.model
+            )
+            for row in sets:
+                cases = list(session.scalars(select(GoldenCase).where(GoldenCase.set_id == row.id)))
+                if cases:
+                    reports.setdefault(row.kind, []).append(
+                        (row.name, measure(cases, reader, prices=prices))
+                    )
+    finally:
+        database.dispose()
+    if not reports:
+        print("Those sets have no questions yet.", file=sys.stderr)
+        return 1
+    print(f"Model {args.model} ({provider.value}):")
+    for kind, named in reports.items():
+        print(f"\nKind {kind}:")
+        for name, report in named:
+            print(f"  Set {name!r}:")
+            for line in report.lines():
+                print(f"    {line}")
+    print("\nFor the sign-off page:\n")
+    print(sign_off_table(args.model, reports))
+    return 0
+
+
+def _rehearse_migrations(args: argparse.Namespace) -> int:
+    """Run this code's new migrations on a copy of the live database (K-19, ADR-0026). The live
+    database is only read; nobody else may be connected to it while it is copied."""
+    owner_url = os.environ.get("MIGRATION_DATABASE_URL")
+    if not owner_url:
+        print("Set MIGRATION_DATABASE_URL (table-owner connection).", file=sys.stderr)
+        return 2
+    waiting = plan(owner_url)
+    if not waiting.waiting:
+        print(
+            f"No new migrations (database at {waiting.live_revision or 'no schema yet'}):"
+            " nothing to rehearse."
+        )
+        return NOTHING_TO_REHEARSE if args.check else 0
+    print(
+        f"New migrations: the database is at {waiting.live_revision},"
+        f" this code at {', '.join(sorted(waiting.heads))}."
+    )
+    if args.check:
+        return 0
+    try:
+        report = rehearse(owner_url)
+    except RehearsalError as error:
+        print(f"RESULT: FAIL. {error}", file=sys.stderr)
+        return 1
+    print(f"Copied the database into {report.copy} in {report.copy_seconds:.1f} s.")
+    print(
+        f"Migrated the copy from {report.from_revision} to {report.to_revision}"
+        f" in {report.migrate_seconds:.1f} s ({report.tables} tables); expect about as long"
+        " on the live database."
+    )
+    print("The copy is deleted.")
+    if report.ok:
+        print("RESULT: PASS. Every tenant table still has its row-level security.")
+        return 0
+    for finding in report.problems:
+        print(f"  - {finding}", file=sys.stderr)
+    print("RESULT: FAIL. The live database was not changed.", file=sys.stderr)
+    return 3
+
+
 def _export_openapi(args: argparse.Namespace) -> int:
     # Builds the whole app, so it is imported only when this command runs.
     from qbank.contract import OPENAPI_FILE, render_openapi
@@ -87,6 +457,95 @@ def main(argv: list[str] | None = None) -> int:
     admin.add_argument("--email", required=True)
     admin.add_argument("--name", help="Display name (asked if omitted)")
     admin.set_defaults(handler=_create_platform_admin)
+
+    reset_2fa = commands.add_parser(
+        "reset-platform-2fa",
+        help="Remove a platform admin's second factor (lost phone and recovery codes)",
+    )
+    reset_2fa.add_argument("--email", required=True, help="The platform admin's email address")
+    reset_2fa.set_defaults(handler=_reset_platform_2fa)
+
+    reindex = commands.add_parser(
+        "reindex-bank", help="Rebuild the bank index (the question list) from the questions"
+    )
+    reindex.add_argument("--organization", help="Only this coaching (its id); default: all")
+    reindex.set_defaults(handler=_reindex_bank)
+
+    rotate = commands.add_parser(
+        "rotate-ai-keys",
+        help="Seal every stored AI provider key again under the current master key",
+    )
+    rotate.set_defaults(handler=_rotate_ai_keys)
+
+    smoke_check = commands.add_parser(
+        "ai-smoke", help="Try one AI provider with a coaching's stored key (not run in CI)"
+    )
+    smoke_check.add_argument("--organization", required=True, help="The coaching's id")
+    smoke_check.add_argument(
+        "--provider", required=True, help="anthropic, openai, google or openrouter"
+    )
+    smoke_check.add_argument("--model", help="Also ask this model for a tiny answer")
+    smoke_check.add_argument(
+        "--batch",
+        action="store_true",
+        help="Try Economy instead: send one tiny batch (needs --model), find it, read its state",
+    )
+    smoke_check.add_argument(
+        "--wait",
+        type=int,
+        default=0,
+        metavar="SECONDS",
+        help="With --batch: wait up to this long for the answer, else cancel the batch",
+    )
+    smoke_check.set_defaults(handler=_ai_smoke)
+
+    measure_cmd = commands.add_parser(
+        "ingest-measure",
+        help="Score a model's reading of a golden set (calls the real provider; not run in CI)",
+    )
+    measure_cmd.add_argument("--organization", required=True, help="The coaching's id")
+    measure_cmd.add_argument(
+        "--set", action="append", help="A golden set's name (repeat for several)"
+    )
+    measure_cmd.add_argument("--all", action="store_true", help="Every golden set of the coaching")
+    measure_cmd.add_argument("--price-in", help="USD per million input tokens (if not reported)")
+    measure_cmd.add_argument("--price-out", help="USD per million output tokens (if not reported)")
+    measure_cmd.add_argument(
+        "--provider", required=True, help="anthropic, openai, google or openrouter"
+    )
+    measure_cmd.add_argument("--model", required=True, help="The provider's model id")
+    measure_cmd.set_defaults(handler=_ingest_measure)
+
+    spike_cmd = commands.add_parser(
+        "diagram-spike", help="M12: ask a model to draw the test figures (calls the real provider)"
+    )
+    spike_cmd.add_argument(
+        "--provider", required=True, help="anthropic, openai, google or openrouter"
+    )
+    spike_cmd.add_argument("--model", required=True, help="The provider's model id")
+    spike_cmd.add_argument("--out", required=True, help="An empty folder for the results")
+    spike_cmd.add_argument("--price-in", help="USD per million input tokens")
+    spike_cmd.add_argument("--price-out", help="USD per million output tokens")
+    spike_cmd.add_argument("--scan", help="A picture of a hand drawing to use for the last request")
+    spike_cmd.add_argument("--yes", action="store_true", help="Go ahead: without it, only estimate")
+    spike_cmd.set_defaults(handler=_diagram_spike)
+
+    spike_score = commands.add_parser(
+        "diagram-spike-score", help="M12: count the marks in a spike's scores.csv"
+    )
+    spike_score.add_argument("--out", required=True, help="The spike's results folder")
+    spike_score.set_defaults(handler=_diagram_spike_score)
+
+    rehearsal = commands.add_parser(
+        "rehearse-migrations",
+        help="Run this code's new migrations on a copy of the live database first (K-19)",
+    )
+    rehearsal.add_argument(
+        "--check",
+        action="store_true",
+        help=f"Only say whether there are new migrations (exit 0: yes, {NOTHING_TO_REHEARSE}: no)",
+    )
+    rehearsal.set_defaults(handler=_rehearse_migrations)
 
     openapi = commands.add_parser("export-openapi", help="Write the API contract (OpenAPI JSON)")
     openapi.add_argument("--output", help="Default: api/openapi.json in the repository")

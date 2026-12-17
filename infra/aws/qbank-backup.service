@@ -1,0 +1,10 @@
+[Unit]
+Description=Qbank off-site backup to Cloudflare R2 (K-16)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/qbank/app/infra/aws/backup-offsite.sh
+# A backup that hangs must not run forever.
+TimeoutStartSec=3h

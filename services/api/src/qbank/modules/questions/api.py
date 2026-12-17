@@ -4,13 +4,16 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path, Query, Request, Response, status
+from sqlalchemy.orm import Session
 
-from qbank.core.auth import CurrentPrincipal
+from qbank.core.auth import CurrentPrincipal, Principal
 from qbank.core.db import Database, get_database
-from qbank.core.etag import IfMatchHeader, etag
+from qbank.core.errors import NotFound
+from qbank.core.etag import IfMatchHeader, etag, flow_etag
 from qbank.core.idempotency import IdempotencyKeyHeader
 from qbank.core.pagination import DEFAULT_LIMIT, MAX_LIMIT, PageInfo, decode_cursor, encode_cursor
 from qbank.modules.questions import service
+from qbank.modules.questions.domain.workflow import State
 from qbank.modules.questions.findings import Level
 from qbank.modules.questions.schemas import (
     CreateQuestion,
@@ -19,11 +22,16 @@ from qbank.modules.questions.schemas import (
     QuestionOut,
     QuestionPage,
     QuestionSummary,
+    ReturnIn,
     RevisionList,
     RevisionOut,
     RevisionSummary,
     SaveQuestion,
+    TranslationOfOut,
+    VariantItemOut,
+    VariantOfOut,
 )
+from qbank.modules.questions.translation import variants_made
 
 router = APIRouter(prefix="/api/v1/questions", tags=["questions"])
 
@@ -41,31 +49,73 @@ _STALE: dict[int | str, dict[str, Any]] = {
     428: {"description": "`If-Match` is missing (`IF_MATCH_REQUIRED`)"},
 }
 _ARCHIVED: dict[int | str, dict[str, Any]] = {
-    409: {"description": "The question is archived (`QUESTION_ARCHIVED`)"}
+    409: {
+        "description": "The question is archived (`QUESTION_ARCHIVED`), or it is in review or"
+        " published, so its content cannot be changed (`QUESTION_NOT_EDITABLE`; withdraw it first)"
+    }
+}
+_STEP: dict[int | str, dict[str, Any]] = {
+    409: {
+        "description": "The question's state does not allow this step (`WORKFLOW_STEP_INVALID`,"
+        " with `details.state` and `details.allowed`), or it is archived (`QUESTION_ARCHIVED`)"
+    }
+}
+_CHECKLIST: dict[int | str, dict[str, Any]] = {
+    422: {
+        "description": "The publication checklist is not met (`PUBLICATION_CHECKLIST_FAILED`):"
+        " `details.findings` lists every `error` and `incomplete` item"
+    }
 }
 _MAX_CURSOR_LENGTH = 200
 
 
-def _out(view: service.QuestionView) -> QuestionOut:
+def _out(session: Session, view: service.QuestionView, principal: Principal) -> QuestionOut:
     return QuestionOut(
         id=view.master.id,
         code=view.master.code,
         version_number=view.version.number,
         revision=view.revision.revision,
+        state=State(view.version.state),
+        flow_etag=flow_etag(view.version.flow_revision),
+        allowed_steps=service.steps_for(session, principal, view),
+        review_barred=service.review_barred(session, principal, view),
+        review_revision_id=view.version.review_revision_id,
         archived=view.master.archived_at is not None,
         created_by=view.master.created_by,
         created_at=view.master.created_at,
         updated_at=view.revision.updated_at,
-        content=view.revision.content,
+        content=view.shown.content,
         findings=[
             FindingOut(path=f.path, code=f.code, level=f.level, message=f.message)
             for f in view.findings
         ],
+        translation_of=(
+            TranslationOfOut(
+                source_id=view.translation.source_id,
+                source_code=view.translation.source_code,
+                source_version_number=view.translation.source_version_number,
+                language=view.translation.language,
+                source_updated=view.translation.source_updated,
+            )
+            if view.translation is not None
+            else None
+        ),
+        variant_of=(
+            VariantOfOut(
+                source_id=view.variant.source_id,
+                source_code=view.variant.source_code,
+                source_version_number=view.variant.source_version_number,
+                source_updated=view.variant.source_updated,
+            )
+            if view.variant is not None
+            else None
+        ),
     )
 
 
 def _revision_summary(version_number: int, revision: Any) -> RevisionSummary:
     return RevisionSummary(
+        id=revision.id,
         number=revision.number,
         working=revision.frozen_at is None,
         version_number=version_number,
@@ -126,7 +176,7 @@ def create_question(
             idempotency_key=idempotency_key,
             request_id=request.state.request_id,
         )
-        result = _out(view)
+        result = _out(session, view, principal)
     response.headers["Location"] = f"{router.prefix}/{result.id}"
     response.headers["ETag"] = etag(result.revision)
     return result
@@ -176,7 +226,7 @@ def get_question_by_code(
     database: Annotated[Database, Depends(get_database)],
 ) -> QuestionOut:
     with database.transaction(principal.tenant_context) as session:
-        result = _out(service.get_question_by_code(session, principal, code))
+        result = _out(session, service.get_question_by_code(session, principal, code), principal)
     response.headers["ETag"] = etag(result.revision)
     return result
 
@@ -194,9 +244,39 @@ def get_question(
     database: Annotated[Database, Depends(get_database)],
 ) -> QuestionOut:
     with database.transaction(principal.tenant_context) as session:
-        result = _out(service.get_question(session, principal, question_id))
+        result = _out(session, service.get_question(session, principal, question_id), principal)
     response.headers["ETag"] = etag(result.revision)
     return result
+
+
+@router.get(
+    "/{question_id}/variants",
+    summary="The questions made as variants of this one (H-11)",
+    description="Newest first, only those you may open. Each names the version of this question it"
+    " was made from.",
+    responses={**_DENIED, **_NOT_FOUND},
+)
+def list_variants(
+    question_id: UUID,
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+) -> list[VariantItemOut]:
+    with database.transaction(principal.tenant_context) as session:
+        service.get_question(session, principal, question_id)  # "not found" if it may not be read
+        found = []
+        for made in variants_made(session, question_id):
+            try:
+                service.get_question(session, principal, made.question_id)
+            except NotFound:
+                continue  # someone else's draft: it does not exist for this person
+            found.append(
+                VariantItemOut(
+                    question_id=made.question_id,
+                    code=made.code,
+                    source_version_number=made.source_version_number,
+                )
+            )
+        return found
 
 
 @router.put(
@@ -219,7 +299,7 @@ def save_working_revision(
         view = service.save_working_revision(
             session, principal, question_id, body.content, if_match=if_match
         )
-        result = _out(view)
+        result = _out(session, view, principal)
     response.headers["ETag"] = etag(result.revision)
     return result
 
@@ -249,7 +329,7 @@ def save_checkpoint(
             if_match=if_match,
             request_id=request.state.request_id,
         )
-        result = _out(view)
+        result = _out(session, view, principal)
     response.headers["Location"] = f"{router.prefix}/{question_id}/revisions/{frozen_number}"
     response.headers["ETag"] = etag(result.revision)
     return result
@@ -290,7 +370,7 @@ def get_revision(
         return RevisionOut(
             **_revision_summary(view.version.number, view.revision).model_dump(),
             content=view.revision.content,
-            findings=_out(view).findings,
+            findings=_out(session, view, principal).findings,
         )
 
 
@@ -312,7 +392,7 @@ def archive_question(
         view = service.set_archived(
             session, principal, question_id, True, request_id=request.state.request_id
         )
-        result = _out(view)
+        result = _out(session, view, principal)
     response.headers["ETag"] = etag(result.revision)
     return result
 
@@ -334,6 +414,238 @@ def restore_question(
         view = service.set_archived(
             session, principal, question_id, False, request_id=request.state.request_id
         )
-        result = _out(view)
+        result = _out(session, view, principal)
+    response.headers["ETag"] = etag(result.revision)
+    return result
+
+
+@router.post(
+    "/{question_id}/submit",
+    summary="Send the question for review",
+    description="Freezes the working revision as the one under review and makes the question"
+    " readable by every member of the coaching. Send the working revision's ETag (`rev-N`) in"
+    " `If-Match`. Things still to do are allowed; mistakes (`error` findings) are refused with"
+    " `QUESTION_HAS_ERRORS`. The editor is read-only until the question is withdrawn.",
+    responses={
+        **_DENIED,
+        **_NOT_FOUND,
+        **_STALE,
+        **_STEP,
+        422: {
+            "description": "The question has mistakes (`QUESTION_HAS_ERRORS`, with the findings)"
+        },
+    },
+)
+def submit_question(
+    question_id: UUID,
+    principal: CurrentPrincipal,
+    request: Request,
+    response: Response,
+    database: Annotated[Database, Depends(get_database)],
+    if_match: Annotated[str | None, IfMatchHeader] = None,
+) -> QuestionOut:
+    with database.transaction(principal.tenant_context) as session:
+        view = service.submit(
+            session,
+            principal,
+            question_id,
+            if_match=if_match,
+            request_id=request.state.request_id,
+        )
+        result = _out(session, view, principal)
+    response.headers["ETag"] = etag(result.revision)
+    return result
+
+
+@router.post(
+    "/{question_id}/withdraw",
+    summary="Take the question back from review to edit it",
+    description="From in review, passed QC or approved, back to draft. The decisions so far stay in"
+    " the history. Send the workflow ETag (`flow-N`, from the question) in `If-Match`.",
+    responses={**_DENIED, **_NOT_FOUND, **_STALE, **_STEP},
+)
+def withdraw_question(
+    question_id: UUID,
+    principal: CurrentPrincipal,
+    request: Request,
+    response: Response,
+    database: Annotated[Database, Depends(get_database)],
+    if_match: Annotated[str | None, IfMatchHeader] = None,
+) -> QuestionOut:
+    with database.transaction(principal.tenant_context) as session:
+        view = service.withdraw(
+            session,
+            principal,
+            question_id,
+            if_match=if_match,
+            request_id=request.state.request_id,
+        )
+        result = _out(session, view, principal)
+    response.headers["ETag"] = etag(result.revision)
+    return result
+
+
+@router.post(
+    "/{question_id}/return",
+    summary="Send the question back to its author",
+    description="From in review (QC grant), passed QC (approve grant) or approved (publish"
+    " grant). Needs one or more reasons from the list and a note of at least 10 characters"
+    " (`RETURN_REASON_REQUIRED`). The question becomes the author's draft again. Send the"
+    " workflow ETag (`flow-N`) in `If-Match`.",
+    responses={
+        **_DENIED,
+        **_NOT_FOUND,
+        **_STALE,
+        **_STEP,
+        422: {"description": "No reason, or a note under 10 characters (`RETURN_REASON_REQUIRED`)"},
+    },
+)
+def return_question(
+    question_id: UUID,
+    payload: ReturnIn,
+    principal: CurrentPrincipal,
+    request: Request,
+    response: Response,
+    database: Annotated[Database, Depends(get_database)],
+    if_match: Annotated[str | None, IfMatchHeader] = None,
+) -> QuestionOut:
+    with database.transaction(principal.tenant_context) as session:
+        view = service.return_question(
+            session,
+            principal,
+            question_id,
+            reasons=payload.reasons,
+            note=payload.note,
+            if_match=if_match,
+            request_id=request.state.request_id,
+        )
+        result = _out(session, view, principal)
+    response.headers["ETag"] = etag(result.revision)
+    return result
+
+
+@router.post(
+    "/{question_id}/pass-qc",
+    summary="Pass quality control",
+    description="Quality control accepts the frozen revision. Allowed only when it has no `error`"
+    " and no `incomplete` finding against the coaching's current lists and limits"
+    " (`PUBLICATION_CHECKLIST_FAILED`). Send the workflow ETag (`flow-N`) in `If-Match`.",
+    responses={**_DENIED, **_NOT_FOUND, **_STALE, **_STEP, **_CHECKLIST},
+)
+def pass_qc_question(
+    question_id: UUID,
+    principal: CurrentPrincipal,
+    request: Request,
+    response: Response,
+    database: Annotated[Database, Depends(get_database)],
+    if_match: Annotated[str | None, IfMatchHeader] = None,
+) -> QuestionOut:
+    with database.transaction(principal.tenant_context) as session:
+        view = service.pass_qc(
+            session,
+            principal,
+            question_id,
+            if_match=if_match,
+            request_id=request.state.request_id,
+        )
+        result = _out(session, view, principal)
+    response.headers["ETag"] = etag(result.revision)
+    return result
+
+
+@router.post(
+    "/{question_id}/approve",
+    summary="Approve the question",
+    description="Approves the revision that passed QC. The publication checklist is checked again,"
+    " because the lists or limits may have changed since QC (`PUBLICATION_CHECKLIST_FAILED`)."
+    " Send the workflow ETag (`flow-N`) in `If-Match`.",
+    responses={**_DENIED, **_NOT_FOUND, **_STALE, **_STEP, **_CHECKLIST},
+)
+def approve_question(
+    question_id: UUID,
+    principal: CurrentPrincipal,
+    request: Request,
+    response: Response,
+    database: Annotated[Database, Depends(get_database)],
+    if_match: Annotated[str | None, IfMatchHeader] = None,
+) -> QuestionOut:
+    with database.transaction(principal.tenant_context) as session:
+        view = service.approve(
+            session,
+            principal,
+            question_id,
+            if_match=if_match,
+            request_id=request.state.request_id,
+        )
+        result = _out(session, view, principal)
+    response.headers["ETag"] = etag(result.revision)
+    return result
+
+
+@router.post(
+    "/{question_id}/publish",
+    summary="Publish the approved question",
+    description="Publishes the approved revision; from then on the version never changes. The"
+    " publication checklist is checked again, because the lists or limits may have changed since"
+    " QC (`PUBLICATION_CHECKLIST_FAILED`). The names of its labels are kept with the publication."
+    " Send the workflow ETag (`flow-N`) in `If-Match`.",
+    responses={**_DENIED, **_NOT_FOUND, **_STALE, **_STEP, **_CHECKLIST},
+)
+def publish_question(
+    question_id: UUID,
+    principal: CurrentPrincipal,
+    request: Request,
+    response: Response,
+    database: Annotated[Database, Depends(get_database)],
+    if_match: Annotated[str | None, IfMatchHeader] = None,
+) -> QuestionOut:
+    with database.transaction(principal.tenant_context) as session:
+        view = service.publish(
+            session,
+            principal,
+            question_id,
+            if_match=if_match,
+            request_id=request.state.request_id,
+        )
+        result = _out(session, view, principal)
+    response.headers["ETag"] = etag(result.revision)
+    return result
+
+
+@router.post(
+    "/{question_id}/start-correction",
+    status_code=status.HTTP_201_CREATED,
+    summary="Start a correction of a published question",
+    description="Starts the next version of the same question (same code) as a draft copy of the"
+    " published text. The published version stays what everyone reads until the new one is"
+    " published. Only one correction can be open (`CORRECTION_ALREADY_OPEN`, with"
+    " `details.version_id`). Send the published version's workflow ETag (`flow-N`) in `If-Match`.",
+    responses={
+        **_DENIED,
+        **_NOT_FOUND,
+        **_STALE,
+        409: {
+            "description": "The question is not published (`WORKFLOW_STEP_INVALID`), a correction"
+            " is already open (`CORRECTION_ALREADY_OPEN`), or it is archived (`QUESTION_ARCHIVED`)"
+        },
+    },
+)
+def start_correction_question(
+    question_id: UUID,
+    principal: CurrentPrincipal,
+    request: Request,
+    response: Response,
+    database: Annotated[Database, Depends(get_database)],
+    if_match: Annotated[str | None, IfMatchHeader] = None,
+) -> QuestionOut:
+    with database.transaction(principal.tenant_context) as session:
+        view = service.start_correction(
+            session,
+            principal,
+            question_id,
+            if_match=if_match,
+            request_id=request.state.request_id,
+        )
+        result = _out(session, view, principal)
     response.headers["ETag"] = etag(result.revision)
     return result

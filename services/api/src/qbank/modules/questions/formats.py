@@ -121,7 +121,7 @@ def check_mapping_options(
             out.error(where, "OPTION_NOT_OBJECT", "An option needs an id and a mapping.")
             continue
         for key in obj:
-            if key not in ("id", "mapping"):
+            if key not in ("id", "mapping", "misconception"):
                 out.error(at_key(where, str(key)), "UNKNOWN_FIELD", f"An option has no '{key}'.")
         option_id = obj.get("id")
         if not isinstance(option_id, str) or not is_id(option_id):

@@ -21,7 +21,7 @@ jobs:
         working-directory: services/api
     services:
       postgres:
-        image: postgres:17
+        image: pgvector/pgvector:0.8.6-pg17-trixie
         env:
           POSTGRES_USER: qbank_owner
           POSTGRES_PASSWORD: ci-owner-password
@@ -37,10 +37,10 @@ jobs:
       QBANK_TEST_WORKER_PASSWORD: ci-worker-password
       # The restore drill (tests/integration/test_backup_restore.py) runs pg_dump and pg_restore from
       # this image so their version matches the server. Keep it equal to the postgres service above.
-      PG_DOCKER_IMAGE: postgres:17
+      PG_DOCKER_IMAGE: pgvector/pgvector:0.8.6-pg17-trixie
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           working-directory: services/api
           enable-cache: true
@@ -49,8 +49,19 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy
       - run: uv run lint-imports
+      # K-07: a migration that locks or rewrites a big table while the app runs is rejected (squawk). The same tool is
+      # used by tests/unit/test_migration_safety_linter.py.
+      - name: Install the migration linter (squawk)
+        working-directory: .
+        run: npm install -g squawk-cli@2.74.0
+      - name: Migrations are safe to run on a live database (squawk)
+        working-directory: .
+        run: bash infra/scripts/lint-migrations.sh
       - name: API contract matches the code (api/openapi.json)
         run: uv run qbank export-openapi --check
+      # The tests of old Word files (.doc, M9) convert for real, so they need LibreOffice.
+      - name: Install LibreOffice (the tests of old Word files convert for real)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-writer
       - run: uv run pytest   # unit + API + integration (real PostgreSQL, incl. migrations)
 
   web:
@@ -58,8 +69,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: pnpm
@@ -83,19 +94,28 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The runner image lists Microsoft's package server, which we don't use; when it refuses
+      # requests, the apt-get update inside the browser install fails the whole job.
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
       - run: pnpm --filter @qbank/e2e exec playwright install --with-deps chromium
       - name: Start the app (docker compose, default local settings)
         env:
           # The tests sign in and use links from one address, far more often than a person would.
           LOGIN_ATTEMPTS_PER_IP: "1000"
           LOGIN_ATTEMPTS_PER_EMAIL: "1000"
+          # The AI journey (T55): the demo provider answers instead of a real one, and a throwaway master
+          # key (made here, used for this run only) lets the test store a fake provider key.
+          AI_DEMO_PROVIDER: "true"
         run: |
+          AI_KEYS_MASTER_KEY="$(python3 -c 'import base64,secrets;print(base64.b64encode(secrets.token_bytes(32)).decode())')"
+          echo "::add-mask::$AI_KEYS_MASTER_KEY"
+          export AI_KEYS_MASTER_KEY
           docker compose up --build -d
           deadline=$((SECONDS + 300))
           until curl -sf -o /dev/null --max-time 5 http://localhost:3000/login \
@@ -111,6 +131,11 @@ jobs:
           echo "E2E_ADMIN_PASSWORD=$password" >> "$GITHUB_ENV"
           printf '%s\n%s\n' "$password" "$password" | docker compose run --rm -T migrate \
             qbank create-platform-admin --email e2e-admin@example.com --name "E2E Admin"
+          # A second admin that never sets up its authenticator app by API, so the screen that does can be tested (M8, B-12).
+          echo "E2E_2FA_ADMIN_EMAIL=e2e-2fa-admin@example.com" >> "$GITHUB_ENV"
+          echo "E2E_2FA_ADMIN_PASSWORD=$password" >> "$GITHUB_ENV"
+          printf '%s\n%s\n' "$password" "$password" | docker compose run --rm -T migrate \
+            qbank create-platform-admin --email e2e-2fa-admin@example.com --name "E2E Second Admin"
       - run: pnpm --filter @qbank/e2e e2e
       - name: Show the app's logs
         if: failure()
@@ -122,6 +147,28 @@ jobs:
           name: playwright-report
           path: apps/e2e/playwright-report
           retention-days: 7
+
+  infrastructure:
+    # infra/aws (M7 7c): the AWS set-up is checked for format and validity on every change. Nothing is
+    # created: no cloud credentials are used here.
+    name: Infrastructure code (Terraform)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: infra/aws
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install Terraform 1.13.5 (checksum checked)
+        working-directory: .
+        run: |
+          curl -fsSLo /tmp/terraform.zip https://releases.hashicorp.com/terraform/1.13.5/terraform_1.13.5_linux_amd64.zip
+          echo "0dbe3fcc268eb670801af6a6456799d1ae26e72e73797f6c6167e18aafd1fd9a  /tmp/terraform.zip" | sha256sum -c -
+          sudo unzip -o /tmp/terraform.zip terraform -d /usr/local/bin
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+      # The alarms applied against a fake AWS (infra/aws/tests): no credentials, nothing is created.
+      - run: terraform test
 
   contract:
     # API style guide §8: no breaking changes inside /api/v1. Compares this PR's api/openapi.json
@@ -159,3 +206,14 @@ jobs:
       - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  offsite-backup:
+    # K-16 (ADR-0021): the whole off-machine backup chain against throwaway PostgreSQL, pictures and a
+    # local S3 server standing in for Cloudflare R2: back up, restore, compare. See offsite-drill.sh.
+    name: Off-site backup drill
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Run the drill
+        run: bash infra/scripts/offsite-drill.sh

@@ -1,9 +1,9 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 import structlog
 from fastapi import APIRouter, Depends, Request, Response, status
 
-from qbank.core.auth import SESSION_COOKIE, CurrentPrincipal, Principal
+from qbank.core.auth import SESSION_COOKIE, Principal, SignedInPrincipal
 from qbank.core.clientip import client_address
 from qbank.core.config import Settings
 from qbank.core.db import Database, get_database
@@ -40,10 +40,14 @@ def to_me(principal: Principal) -> Me:
             role=principal.role,
             grants=sorted(grant for grant in Grant if has_grant(principal, grant)),
         )
+    second_factor: Literal["NOT_REQUIRED", "PENDING", "VERIFIED"] = "NOT_REQUIRED"
+    if principal.is_platform_admin:
+        second_factor = "PENDING" if principal.second_factor_pending else "VERIFIED"
     return Me(
         id=principal.user_id,
         display_name=principal.display_name,
         is_platform_admin=principal.is_platform_admin,
+        second_factor=second_factor,
         organization=organization,
         acting_organization_id=principal.acting_organization_id,
         acting_organization_name=principal.acting_organization_name,
@@ -145,7 +149,7 @@ def redeem_link(
 
 @router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT, summary="Sign out")
 def logout(
-    principal: CurrentPrincipal,
+    principal: SignedInPrincipal,
     request: Request,
     response: Response,
     database: Annotated[Database, Depends(get_database)],
@@ -156,5 +160,5 @@ def logout(
 
 
 @router.get("/me", summary="The signed-in user")
-def me(principal: CurrentPrincipal) -> Me:
+def me(principal: SignedInPrincipal) -> Me:
     return to_me(principal)

@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily off-site backup (before the nightly stop at 23:00 India time)
+
+[Timer]
+# 15:00 UTC = 20:30 India time. If the server was stopped then, it runs soon after the next start.
+OnCalendar=*-*-* 15:00:00 UTC
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

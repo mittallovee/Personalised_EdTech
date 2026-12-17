@@ -1,0 +1,43 @@
+v = u + at
+s = ut + \frac{1}{2} a t^{2}
+F = ma
+E = mc^{2}
+\frac{a}{b} + \frac{c}{d}
+x = \frac{-b \pm \sqrt{b^{2} - 4ac}}{2a}
+\sqrt[3]{x + 1}
+\vec{F} = q(\vec{E} + \vec{v} \times \vec{B})
+\int_{0}^{\infty} e^{-x^{2}} dx = \frac{\sqrt{\pi}}{2}
+\sum_{i=1}^{n} i = \frac{n(n+1)}{2}
+\lim_{x \to 0} \frac{\sin x}{x} = 1
+\frac{d}{dx} \sin x = \cos x
+\oint \vec{B} \cdot d\vec{l} = \mu_{0} I
+\nabla \cdot \vec{E} = \frac{\rho}{\epsilon_{0}}
+\lambda = \frac{h}{p}
+T = 2\pi \sqrt{\frac{l}{g}}
+\Delta x \Delta p \ge \frac{\hbar}{2}
+\left( \frac{a}{b} \right)^{2}
+\left[ x + 1 \right]
+\left\{ a, b, c \right\}
+\left| x \right| < 1
+\begin{pmatrix} a & b \\ c & d \end{pmatrix}
+\hat{n} \cdot \hat{m}
+\overline{AB} \parallel \overline{CD}
+\bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_{i}
+\binom{n}{k} = \frac{n!}{k!(n-k)!}
+\prod_{k=1}^{n} k = n!
+\log_{2} 8 = 3
+\ln x = \int_{1}^{x} \frac{dt}{t}
+{}^{14}_{6}C \to {}^{14}_{7}N + e^{-} + \bar{\nu}
+\theta = 30^{\circ}
+\alpha + \beta = \gamma
+\Omega = \frac{V}{I}
+\frac{\partial^{2} \psi}{\partial x^{2}} = \frac{1}{c^{2}} \frac{\partial^{2} \psi}{\partial t^{2}}
+\dot{x} = v
+\ddot{x} = a
+x^{2} + y^{2} = r^{2}
+a \neq b \approx c \equiv d
+\cos^{2} \theta + \sin^{2} \theta = 1
+\text{speed} = \frac{\text{distance}}{\text{time}}
+\mathrm{H_2O}
+\int_{a}^{b} f(x) \, dx
+P = \frac{F}{A}

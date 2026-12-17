@@ -11,6 +11,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from qbank.modules.taxonomy.catalogues import BLOOM_LEVELS, LANGUAGES
 from qbank.modules.taxonomy.models import Concept, Exam, Source, TaxonomyNode
 
 
@@ -27,6 +28,7 @@ class CatalogueRef:
     parent_id: UUID | None
     subject_id: UUID | None
     state: str
+    merged_into_id: UUID | None = None  # a MERGED concept: the one to use instead
 
 
 def look_up(session: Session, ids: Iterable[UUID]) -> dict[UUID, CatalogueRef]:
@@ -39,9 +41,124 @@ def look_up(session: Session, ids: Iterable[UUID]) -> dict[UUID, CatalogueRef]:
     for node in session.scalars(select(TaxonomyNode).where(TaxonomyNode.id.in_(wanted))):
         found[node.id] = CatalogueRef(node.kind, node.parent_id, None, node.state)
     for concept in session.scalars(select(Concept).where(Concept.id.in_(wanted))):
-        found[concept.id] = CatalogueRef("CONCEPT", None, concept.subject_id, concept.state)
+        found[concept.id] = CatalogueRef(
+            "CONCEPT", None, concept.subject_id, concept.state, concept.merged_into_id
+        )
     for exam in session.scalars(select(Exam).where(Exam.id.in_(wanted))):
         found[exam.id] = CatalogueRef("EXAM", None, None, exam.state)
     for source in session.scalars(select(Source).where(Source.id.in_(wanted))):
         found[source.id] = CatalogueRef("SOURCE", None, None, source.state)
     return found
+
+
+def with_merged(session: Session, concept_ids: Iterable[UUID]) -> set[UUID]:
+    """``concept_ids`` widened for reading (C-09): each concept that was merged into another is
+    replaced by that one, and every concept merged into any of them is added. Asking for X finds
+    what was tagged with X or with anything merged into X; asking for a merged Y finds the same.
+    Redirects are one step deep (the merge keeps them so), so one look-up each way is enough."""
+    wanted = set(concept_ids)
+    if not wanted:
+        return wanted
+    roots = set(wanted)
+    for concept in session.scalars(select(Concept).where(Concept.id.in_(wanted))):
+        if concept.merged_into_id is not None:
+            roots.discard(concept.id)
+            roots.add(concept.merged_into_id)
+    found = roots | wanted
+    found.update(session.scalars(select(Concept.id).where(Concept.merged_into_id.in_(roots))))
+    return found
+
+
+def redirects(session: Session, concept_ids: Iterable[UUID]) -> dict[UUID, UUID]:
+    """For each of ``concept_ids`` that was merged into another concept, the one to use instead."""
+    wanted = set(concept_ids)
+    if not wanted:
+        return {}
+    rows = session.execute(
+        select(Concept.id, Concept.merged_into_id).where(
+            Concept.id.in_(wanted), Concept.merged_into_id.is_not(None)
+        )
+    )
+    return {concept_id: target for concept_id, target in rows if target is not None}
+
+
+def names_of(session: Session, ids: Iterable[UUID]) -> dict[UUID, str]:
+    """The English name of each of ``ids`` that is in the caller's coaching (others are left out),
+    for a record that must keep how an item was called on a given day."""
+    wanted = set(ids)
+    names: dict[UUID, str] = {}
+    if not wanted:
+        return names
+    for node in session.scalars(select(TaxonomyNode).where(TaxonomyNode.id.in_(wanted))):
+        names[node.id] = node.name
+    for concept in session.scalars(select(Concept).where(Concept.id.in_(wanted))):
+        names[concept.id] = concept.name
+    for exam in session.scalars(select(Exam).where(Exam.id.in_(wanted))):
+        names[exam.id] = exam.name
+    for source in session.scalars(select(Source).where(Source.id.in_(wanted))):
+        names[source.id] = source.name
+    return names
+
+
+def language_names() -> dict[str, str]:
+    """The question languages (tag to English name), the same for every coaching."""
+    return {language.tag: language.english_name for language in LANGUAGES}
+
+
+@dataclass(frozen=True, slots=True)
+class SyllabusItem:
+    id: UUID
+    name: str
+    parent_id: UUID | None = None  # a topic's chapter; None for a chapter or a concept
+
+
+@dataclass(frozen=True, slots=True)
+class SubjectSyllabus:
+    """The active chapters, topics and concepts under one subject, for the AI to choose from."""
+
+    chapters: list[SyllabusItem]
+    topics: list[SyllabusItem]
+    concepts: list[SyllabusItem]
+
+
+def syllabus_of(session: Session, subject_id: UUID) -> SubjectSyllabus | None:
+    """The choices under ``subject_id``, or ``None`` when it is not an active subject of the
+    caller's coaching. Retired items are left out. Ordered as the syllabus screens order them."""
+    subject = session.get(TaxonomyNode, subject_id)
+    if subject is None or subject.kind != "SUBJECT" or subject.state != "ACTIVE":
+        return None
+    nodes = list(
+        session.scalars(
+            select(TaxonomyNode)
+            .where(TaxonomyNode.parent_id == subject_id, TaxonomyNode.state == "ACTIVE")
+            .order_by(TaxonomyNode.sort_order, TaxonomyNode.name)
+        )
+    )
+    chapters = [SyllabusItem(node.id, node.name) for node in nodes if node.kind == "CHAPTER"]
+    chapter_ids = {item.id for item in chapters}
+    topics = [
+        SyllabusItem(node.id, node.name, node.parent_id)
+        for node in session.scalars(
+            select(TaxonomyNode)
+            .where(
+                TaxonomyNode.parent_id.in_(chapter_ids),
+                TaxonomyNode.kind == "TOPIC",
+                TaxonomyNode.state == "ACTIVE",
+            )
+            .order_by(TaxonomyNode.sort_order, TaxonomyNode.name)
+        )
+    ]
+    concepts = [
+        SyllabusItem(concept.id, concept.name)
+        for concept in session.scalars(
+            select(Concept)
+            .where(Concept.subject_id == subject_id, Concept.state == "ACTIVE")
+            .order_by(Concept.name)
+        )
+    ]
+    return SubjectSyllabus(chapters, topics, concepts)
+
+
+def bloom_keys() -> tuple[str, ...]:
+    """The Bloom levels a question may carry, from lowest to highest."""
+    return tuple(level.key for level in BLOOM_LEVELS)

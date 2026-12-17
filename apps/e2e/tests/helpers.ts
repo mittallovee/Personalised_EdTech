@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import AxeBuilder from "@axe-core/playwright";
 import {
   expect,
@@ -6,6 +9,8 @@ import {
   type BrowserContext,
   type Page,
 } from "@playwright/test";
+
+import { passSecondFactor } from "./second-factor";
 
 /** The platform admin the tests sign in as (created with `qbank create-platform-admin`). */
 export const admin = {
@@ -34,6 +39,7 @@ export async function createCoaching(
   });
   if (!login.ok()) throw new Error(`admin sign-in failed: HTTP ${login.status()}`);
   const { csrf_token: csrf } = (await login.json()) as { csrf_token: string };
+  await passSecondFactor(request, baseURL, csrf);
 
   const ownerName = "Priya Sharma";
   const created = await request.post("/api/v1/platform/organizations", {
@@ -135,6 +141,8 @@ export async function platformAdminContext(
     data: admin,
   });
   if (!login.ok()) throw new Error(`admin sign-in failed: HTTP ${login.status()}`);
+  const { csrf_token: csrf } = (await login.json()) as { csrf_token: string };
+  await passSecondFactor(context.request, baseURL, csrf);
   return context;
 }
 
@@ -177,4 +185,139 @@ export async function expectNoSeriousA11yViolations(page: Page): Promise<void> {
     ),
     "serious accessibility violations",
   ).toEqual([]);
+}
+
+// ---- M4: a question ready for review ------------------------------------------------------
+
+type Content = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+const READY = (
+  JSON.parse(
+    readFileSync(
+      path.resolve(__dirname, "../../../services/api/tests/fixtures/spec_v1_questions.json"),
+      "utf-8",
+    ),
+  ) as Record<string, { ready: Content }>
+).SCQ!.ready;
+
+/**
+ * The content of a finished single-correct question with real labels: a fresh syllabus branch is
+ * made through the API, so call it once per coaching. The Owner makes the labels; anyone in the
+ * coaching can start a question with this content (labels are readable by every member).
+ */
+export async function readyContent(context: BrowserContext, origin: string): Promise<Content> {
+  const headers = { Origin: origin, "X-CSRF-Token": await csrfOf(context) };
+  const id = async (url: string, data: object) => {
+    const res = await context.request.post(url, { headers, data });
+    expect(res.status(), url).toBe(201);
+    return ((await res.json()) as { id: string }).id;
+  };
+  const node = (kind: string, parent_id: string | null, name: string) =>
+    id("/api/v1/taxonomy/nodes", { kind, parent_id, name, sort_order: 1 });
+  const klass = await node("CLASS", null, "Class 11");
+  const subject = await node("SUBJECT", klass, "Physics");
+  const chapter = await node("CHAPTER", subject, "Kinematics");
+  const topic = await node("TOPIC", chapter, "Motion in a line");
+  const concept = await id("/api/v1/taxonomy/concepts", {
+    subject_id: subject,
+    name: "Velocity",
+    aliases: [],
+  });
+  const content = structuredClone(READY);
+  Object.assign(content.metadata, {
+    class_id: klass,
+    subject_id: subject,
+    chapter_id: chapter,
+    topic_id: topic,
+    primary_concept_id: concept,
+  });
+  return content;
+}
+
+/** A finished single-correct question with real labels, started through the API; returns its
+ * id. The labels are a fresh syllabus branch, so call it once per coaching. */
+export async function finishedQuestion(context: BrowserContext, origin: string): Promise<string> {
+  const content = await readyContent(context, origin);
+  const res = await context.request.post("/api/v1/questions", {
+    headers: { Origin: origin, "X-CSRF-Token": await csrfOf(context) },
+    data: { content },
+  });
+  expect(res.status()).toBe(201);
+  return ((await res.json()) as { id: string }).id;
+}
+
+/** Invite someone through the API; returns what the tests need to change or activate them. */
+export async function inviteByApi(
+  context: BrowserContext,
+  baseURL: string,
+  name: string,
+  role: "FACULTY" | "ADMIN" = "FACULTY",
+) {
+  const response = await context.request.post("/api/v1/members/invitations", {
+    headers: { Origin: baseURL, "X-CSRF-Token": await csrfOf(context) },
+    data: { email: `${role.toLowerCase()}-${unique()}@example.com`, display_name: name, role },
+  });
+  expect(response.status()).toBe(201);
+  const body = await response.json();
+  return {
+    membershipId: body.member.membership_id as string,
+    revision: body.member.revision as number,
+    link: `${baseURL}/activate#${body.activation.token as string}`,
+  };
+}
+
+// ---- M6 and M9: uploads read by the demo AI provider ------------------------------------------
+
+export const FAKE_KEY = "demo-key-" + "b".repeat(16) + "wXyZ"; // plainly fake
+
+/** A PDF made by hand (pdfium reads it): one page for each entry, each with one line of text or several. */
+export function samplePdf(pages: (string | string[])[]): Buffer {
+  const objects: string[] = [];
+  const add = (body: string) => objects.push(body) && objects.length;
+  add("<< /Type /Catalog /Pages 2 0 R >>");
+  add(
+    `<< /Type /Pages /Kids [${pages.map((_, i) => `${4 + 2 * i} 0 R`).join(" ")}] /Count ${pages.length} >>`,
+  );
+  add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  for (const page of pages) {
+    const lines = Array.isArray(page) ? page : [page];
+    const stream = `BT /F1 12 Tf 20 170 Td 16 TL ${lines.map((line) => `(${line}) Tj T*`).join(" ")} ET`;
+    add(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Resources << /Font << /F1 3 0 R >> >> /Contents ${objects.length + 2} 0 R >>`,
+    );
+    add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+  }
+  let out = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  objects.forEach((body, i) => {
+    offsets.push(out.length);
+    out += `${i + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const start = out.length;
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets) out += `${String(offset).padStart(10, "0")} 00000 n \n`;
+  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`;
+  return Buffer.from(out, "latin1");
+}
+
+export async function chooseReadingModel(page: Page) {
+  await page.goto("/admin/ai");
+  const openai = page.getByRole("form", { name: "OpenAI key" });
+  await openai.getByLabel("Key").fill(FAKE_KEY);
+  await openai.getByRole("button", { name: "Save key" }).click();
+  await expect(page.getByText("Stored, ending wXyZ")).toBeVisible();
+  const models = page.getByRole("region", { name: "Models" });
+  await models
+    .locator("div")
+    .filter({ has: page.getByRole("heading", { name: "OpenAI", level: 3 }) })
+    .first()
+    .getByRole("button", { name: "Refresh the list" })
+    .click();
+  await expect(models.getByText("Demo large").first()).toBeVisible({ timeout: 30_000 });
+  await models.getByLabel("Offer Demo large").click(); // it flips once the server has saved it
+  await expect(models.getByLabel("Offer Demo large")).toBeChecked();
+  const reading = page.getByRole("form", { name: "Reading documents" });
+  await reading.getByLabel("Model").selectOption({ label: "Demo large (OPENAI)" });
+  await reading.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Documents are read with this model from now on.")).toBeVisible();
 }

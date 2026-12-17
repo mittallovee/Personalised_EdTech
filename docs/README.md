@@ -19,8 +19,9 @@
 6. [API style guide](./architecture/api-style-guide.md) and [ADRs](./architecture/adr/README.md): API rules and technical decisions.
 7. [M1 design note](./architecture/m1-design-note.md): approved; the foundation milestone (done).
    [M2 design note](./architecture/m2-design-note.md): identity and coaching admin: approved; built (done).
-   [M3 design note](./architecture/m3-design-note.md): question authoring, **draft for approval**.
-8. [M1 demo](./operations/m1-demo.md): check the foundation yourself; [M2 demo](./operations/m2-demo.md): check identity and coaching admin yourself; [remote access](./operations/remote-access.md) on your own domain;
+   [M3 design note](./architecture/m3-design-note.md): question authoring: approved; built (done).
+   [M4 design note](./architecture/m4-design-note.md): review and bank: **approved**; being built.
+8. [M1 demo](./operations/m1-demo.md): check the foundation yourself; [M2 demo](./operations/m2-demo.md): check identity and coaching admin yourself; [M3 demo](./operations/m3-demo.md): check question authoring yourself; [remote access](./operations/remote-access.md) on your own domain;
    [Google login](./operations/google-login.md): one-time Google Cloud setup (M2).
    [Watching the app](./operations/observability.md): logs, traces and live Grafana graphs; how to trace a failing request (K-06).
    [Backup and restore](./operations/backup-and-restore.md): taking and restoring database backups, targets, the restore drill (K-03).

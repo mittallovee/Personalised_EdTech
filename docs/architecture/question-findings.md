@@ -84,6 +84,19 @@ metadata's shape. A "passage-based" question is one of the eight formats with a 
 | `NUMERIC_VALUE_MISSING` | incomplete | An exact value, or an end of a range, is missing |
 | `NUMERIC_RANGE_REVERSED` | error | The lower end is above the upper end |
 
+## Mistakes seen from the content alone (Q-03)
+
+| Code | Level | Meaning |
+|---|---|---|
+| `OPTIONS_IDENTICAL` | error | Two options say the same thing (spacing is ignored, letter case is not) |
+| `MAPPING_IDENTICAL` | error | Two matching options map the same way |
+| `OPTIONS_SAME_VALUE` | warning | Two options are the same number written differently (`0.5` and `0.50`) |
+| `ITEMS_IDENTICAL` | warning | Two statements, or two entries of a matching column, say the same thing |
+| `SOLUTION_NAMES_OTHER_OPTION` | warning | The English solution says "the answer is C" (the last such phrase) but the key is another option |
+
+A question with `OPTIONS_IDENTICAL` or `MAPPING_IDENTICAL` is also refused for AI solve, verify and
+translate (`AI_RULE_CHECKS_FAILED`), so nothing is paid for until it is fixed.
+
 ## Matching, assertion-reason, multiple statement
 
 | Code | Level | Meaning |
@@ -171,3 +184,11 @@ active items only.
 | `HIERARCHY_MISMATCH` | error | The subject is not under the class, the chapter not under the subject, the topic not under the chapter, or the subtopic not under the topic |
 | `CONCEPT_SUBJECT_MISMATCH` | error | A concept (the main one or another) belongs to another subject than the one chosen (C-02: concepts of a question are all of its subject; they need not share the main concept's chapter or topic) |
 | `DEPRECATED_REFERENCE` | warning | The item has been retired; the question keeps working |
+
+## Misconception tags (Q-05)
+
+| Code | Level | Meaning |
+|---|---|---|
+| `MISCONCEPTION_INVALID` | error | A tag is not text of at most 200 characters |
+| `MISCONCEPTION_MISSING` | warning | Other wrong options have a tag and this one does not |
+| `CORRECT_OPTION_HAS_MISCONCEPTION` | warning | A correct option names a mistake |

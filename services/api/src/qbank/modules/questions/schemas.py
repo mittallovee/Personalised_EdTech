@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from qbank.core.pagination import PageInfo
+from qbank.modules.questions.domain.workflow import ReturnReason, State, Step
 from qbank.modules.questions.findings import Level
 
 
@@ -42,11 +43,59 @@ class FindingCounts(BaseModel):
     warning: int
 
 
+class TranslationOfOut(BaseModel):
+    """Set on a question that was made by translating another one."""
+
+    source_id: UUID
+    source_code: str
+    source_version_number: int = Field(description="The version of the source that was translated.")
+    language: str
+    source_updated: bool = Field(
+        description="The source has published a newer version since this was translated (D-13)."
+    )
+
+
+class VariantOfOut(BaseModel):
+    """Set on a question that was made as a variant of another (M11, H-11)."""
+
+    source_id: UUID
+    source_code: str
+    source_version_number: int = Field(description="The version of the source it was made from.")
+    source_updated: bool = Field(
+        description="The source has published a newer version since this variant was made."
+    )
+
+
+class VariantItemOut(BaseModel):
+    """A question made as a variant of the one asked about."""
+
+    question_id: UUID
+    code: str
+    source_version_number: int
+
+
 class QuestionOut(BaseModel):
     id: UUID
     code: str = Field(description="The permanent 8-character code, never reused.")
     version_number: int
     revision: int = Field(description="Also the ETag of the working revision.")
+    state: State = Field(description="Where the version is in the review workflow.")
+    flow_etag: str = Field(
+        description='The workflow ETag, e.g. `"flow-3"`: send it in `If-Match` for every step'
+        " after submit. It moves with every change of state."
+    )
+    allowed_steps: list[Step] = Field(
+        description="The steps you may take now. The screen shows exactly these."
+    )
+    review_barred: bool = Field(
+        default=False,
+        description="You sent this version in and the coaching requires someone else to review it"
+        " (E-03): that is why passing QC and approving are not among your steps.",
+    )
+    review_revision_id: UUID | None = Field(
+        description="The frozen revision under review, shown instead of the working copy;"
+        " null while the question is a draft or returned."
+    )
     archived: bool
     created_by: UUID
     created_at: datetime
@@ -54,6 +103,14 @@ class QuestionOut(BaseModel):
     content: dict[str, Any]
     findings: list[FindingOut] = Field(
         description="Computed from the content on every read, never stored."
+    )
+    translation_of: TranslationOfOut | None = Field(
+        default=None,
+        description="Null unless this question is a translation of another one (M5).",
+    )
+    variant_of: VariantOfOut | None = Field(
+        default=None,
+        description="Null unless this question was made as a variant of another one (M11).",
     )
 
 
@@ -74,6 +131,7 @@ class QuestionPage(BaseModel):
 
 
 class RevisionSummary(BaseModel):
+    id: UUID = Field(description="Names this saved text in the diff route.")
     number: int = Field(description="Counts up within the version.")
     working: bool = Field(description="The one being edited; the others are frozen checkpoints.")
     version_number: int
@@ -232,4 +290,35 @@ class SaveAnswerRules(BaseModel):
         default_factory=dict,
         description="Values by exam id, each on top of the coaching's own. An exam with none is"
         " left out.",
+    )
+
+
+class ReviewSettingsOut(BaseModel):
+    revision: int = Field(description="Also the ETag; 0 until the coaching first saves.")
+    reviewer_must_differ: bool = Field(
+        description="On: the person who sent a version for review may not pass QC on it or"
+        " approve it (E-03). Off until an Owner or admin turns it on."
+    )
+    can_qc: int = Field(description="Active members who may pass QC (Owner and admins included).")
+    can_approve: int = Field(description="Active members who may approve (the same way).")
+
+
+class SaveReviewSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reviewer_must_differ: bool = Field(description="Turn the rule on or off.")
+
+
+class ReturnIn(BaseModel):
+    """Why a question goes back to its author (E-06). The note is plain text."""
+
+    reasons: list[ReturnReason] = Field(
+        default_factory=list,
+        max_length=len(ReturnReason),
+        description="One or more reasons from the fixed list.",
+    )
+    note: str = Field(
+        default="",
+        max_length=2000,
+        description="What to fix, in at least 10 characters. Shown as text, never as markup.",
     )
