@@ -1,6 +1,10 @@
 """Public interface of the AI module: what other modules and the command line use."""
 
 from qbank.core.secretbox import Keyring, KeyUnreadable
+from qbank.modules.ai.diagrams.spike import SpikeError, scan_from
+from qbank.modules.ai.diagrams.spike import estimate as spike_estimate
+from qbank.modules.ai.diagrams.spike import run as run_spike
+from qbank.modules.ai.diagrams.spike import score as score_spike
 from qbank.modules.ai.keys import open_key, reseal_all
 from qbank.modules.ai.metered import (
     CallOutcome,
@@ -38,6 +42,7 @@ __all__ = [
     "ProviderError",
     "ProviderErrorKind",
     "ProviderFactory",
+    "SpikeError",
     "StructuredRequest",
     "StructuredResult",
     "check_model",
@@ -48,7 +53,11 @@ __all__ = [
     "release_reservation",
     "reseal_all",
     "reserve_call",
+    "run_spike",
+    "scan_from",
+    "score_spike",
     "settle_call",
     "smoke",
     "smoke_batch",
+    "spike_estimate",
 ]
