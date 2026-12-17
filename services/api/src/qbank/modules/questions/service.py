@@ -91,6 +91,7 @@ class QuestionView:
     findings: list[Finding]
     review_revision: QuestionRevision | None = None
     translation: TranslationOf | None = None  # set when this question is a translation (D-13)
+    variant: TranslationOf | None = None  # set when this question is a variant (M11, H-11)
 
     @property
     def shown(self) -> QuestionRevision:
@@ -294,7 +295,13 @@ def _load(
     )
     findings = _findings(session, (reviewed or revision).content, rules)
     return QuestionView(
-        master, version, revision, findings, reviewed, translation_of(session, master.id)
+        master,
+        version,
+        revision,
+        findings,
+        reviewed,
+        translation_of(session, master.id),
+        translation_of(session, master.id, "VARIANT"),
     )
 
 

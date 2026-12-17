@@ -55,6 +55,25 @@ class TranslationOfOut(BaseModel):
     )
 
 
+class VariantOfOut(BaseModel):
+    """Set on a question that was made as a variant of another (M11, H-11)."""
+
+    source_id: UUID
+    source_code: str
+    source_version_number: int = Field(description="The version of the source it was made from.")
+    source_updated: bool = Field(
+        description="The source has published a newer version since this variant was made."
+    )
+
+
+class VariantItemOut(BaseModel):
+    """A question made as a variant of the one asked about."""
+
+    question_id: UUID
+    code: str
+    source_version_number: int
+
+
 class QuestionOut(BaseModel):
     id: UUID
     code: str = Field(description="The permanent 8-character code, never reused.")
@@ -88,6 +107,10 @@ class QuestionOut(BaseModel):
     translation_of: TranslationOfOut | None = Field(
         default=None,
         description="Null unless this question is a translation of another one (M5).",
+    )
+    variant_of: VariantOfOut | None = Field(
+        default=None,
+        description="Null unless this question was made as a variant of another one (M11).",
     )
 
 

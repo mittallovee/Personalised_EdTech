@@ -31,11 +31,14 @@ class TranslationOf:
     source_updated: bool  # the source has published a newer version (D-13)
 
 
-def translation_of(session: Session, master_id: UUID) -> TranslationOf | None:
-    """The source of a translation, or ``None`` when the question is not a translation."""
+def translation_of(
+    session: Session, master_id: UUID, kind: str = "TRANSLATION"
+) -> TranslationOf | None:
+    """The source of a translation (or, with ``kind`` ``VARIANT``, of a variant, M11), or
+    ``None`` when the question is not one."""
     link = session.scalars(
         select(QuestionLink).where(
-            QuestionLink.target_master_id == master_id, QuestionLink.kind == "TRANSLATION"
+            QuestionLink.target_master_id == master_id, QuestionLink.kind == kind
         )
     ).first()
     if link is None:
@@ -66,11 +69,12 @@ def add_link(
     source_version_number: int,
     target_id: UUID,
     language: str,
+    kind: str = "TRANSLATION",
 ) -> None:
     session.add(
         QuestionLink(
             organization_id=organization_id,
-            kind="TRANSLATION",
+            kind=kind,
             source_master_id=source_id,
             source_version_number=source_version_number,
             target_master_id=target_id,
@@ -107,3 +111,24 @@ def _same_leaf(key: str, source: Any, translated: Any, translatable: frozenset[s
     if key in translatable and isinstance(source, str):
         return isinstance(translated, str)
     return structure_matches(source, translated, translatable=translatable)
+
+
+@dataclass(frozen=True, slots=True)
+class VariantMade:
+    """A question made as a variant of another (M11, H-11)."""
+
+    question_id: UUID
+    code: str
+    source_version_number: int
+
+
+def variants_made(session: Session, source_id: UUID) -> list[VariantMade]:
+    """The questions linked as variants of ``source_id``, newest first. The caller keeps to the
+    ones the person may open."""
+    rows = session.execute(
+        select(QuestionLink, QuestionMaster)
+        .join(QuestionMaster, QuestionMaster.id == QuestionLink.target_master_id)
+        .where(QuestionLink.source_master_id == source_id, QuestionLink.kind == "VARIANT")
+        .order_by(QuestionMaster.created_at.desc(), QuestionMaster.id)
+    ).all()
+    return [VariantMade(m.id, m.code, link.source_version_number) for link, m in rows]

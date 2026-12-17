@@ -1583,6 +1583,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/questions/{question_id}/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The questions made as variants of this one (H-11)
+         * @description Newest first, only those you may open. Each names the version of this question it was made from.
+         */
+        get: operations["list_variants_api_v1_questions__question_id__variants_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/questions/{question_id}/working-revision": {
         parameters: {
             query?: never;
@@ -2793,6 +2813,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/variant-requests/{request_id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep variants: each becomes a draft question of yours (H-11)
+         * @description The person who asked, or an admin. Each variant ticked becomes a new draft question of yours with the source's labels, linked to the source as a variant. Nothing is submitted or published. Keeping one twice returns the draft made the first time. If the question changed since the variants were made, they are `OUT_OF_DATE`: ask again.
+         */
+        post: operations["apply_variants_api_v1_variant_requests__request_id__apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/usage/me": {
         parameters: {
             query?: never;
@@ -3978,6 +4018,38 @@ export interface components {
              * @description What it changed for particular exams.
              */
             exams: components["schemas"]["ExamLimits"][];
+        };
+        /** AppliedOut */
+        AppliedOut: {
+            /** Item No */
+            item_no: number;
+            /**
+             * Status
+             * @description `OUT_OF_DATE`: the question changed since the variants were made, ask again.
+             * @enum {string}
+             */
+            status: "APPLIED" | "OUT_OF_DATE" | "NEEDS_REVIEW" | "NOT_PROPOSED";
+            /**
+             * Question Id
+             * @description The draft made (yours, private until submitted).
+             */
+            question_id: string | null;
+            /** Code */
+            code: string | null;
+        };
+        /** AppliedVariantsOut */
+        AppliedVariantsOut: {
+            /** Results */
+            results: components["schemas"]["AppliedOut"][];
+            request: components["schemas"]["VariantRequestOut"];
+        };
+        /** ApplyVariants */
+        ApplyVariants: {
+            /**
+             * Items
+             * @description The variants to keep.
+             */
+            items: number[];
         };
         /**
          * AssetOut
@@ -7261,6 +7333,8 @@ export interface components {
             findings: components["schemas"]["FindingOut"][];
             /** @description Null unless this question is a translation of another one (M5). */
             translation_of?: components["schemas"]["TranslationOfOut"] | null;
+            /** @description Null unless this question was made as a variant of another one (M11). */
+            variant_of?: components["schemas"]["VariantOfOut"] | null;
         };
         /** QuestionPage */
         QuestionPage: {
@@ -8507,6 +8581,44 @@ export interface components {
              * @description Omitted means the source's.
              */
             difficulty?: number | null;
+        };
+        /**
+         * VariantItemOut
+         * @description A question made as a variant of the one asked about.
+         */
+        VariantItemOut: {
+            /**
+             * Question Id
+             * Format: uuid
+             */
+            question_id: string;
+            /** Code */
+            code: string;
+            /** Source Version Number */
+            source_version_number: number;
+        };
+        /**
+         * VariantOfOut
+         * @description Set on a question that was made as a variant of another (M11, H-11).
+         */
+        VariantOfOut: {
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Source Code */
+            source_code: string;
+            /**
+             * Source Version Number
+             * @description The version of the source it was made from.
+             */
+            source_version_number: number;
+            /**
+             * Source Updated
+             * @description The source has published a newer version since this variant was made.
+             */
+            source_updated: boolean;
         };
         /** VariantOut */
         VariantOut: {
@@ -15469,6 +15581,73 @@ export interface operations {
             };
         };
     };
+    list_variants_api_v1_questions__question_id__variants_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantItemOut"][];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question that you may open. Someone else's draft is also 404, so its existence is not given away (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     save_working_revision_api_v1_questions__question_id__working_revision_put: {
         parameters: {
             query?: never;
@@ -20270,6 +20449,77 @@ export interface operations {
             };
             /** @description No such question or request */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    apply_variants_api_v1_variant_requests__request_id__apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyVariants"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppliedVariantsOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question or request */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No variant ticked, or one ticked twice */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

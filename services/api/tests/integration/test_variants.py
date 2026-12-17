@@ -186,3 +186,87 @@ def test_only_the_requester_and_admins_see_a_request(world: World, owner_db: Dat
         headers=sign_in(world.client, colleague.email),
     )
     assert theirs.status_code == 404
+
+
+# --- Keeping variants (11g) -----------------------------------------------------------------------
+
+
+def proposed_request(world: World, worker_db: Database, *answers: StructuredResult) -> str:
+    world.provider.script.extend(answers)
+    started = ask(world, [{"count": len(answers)}])
+    assert started.status_code == 200, started.text
+    run_worker(world, worker_db)
+    request_id: str = started.json()["request"]["id"]
+    return request_id
+
+
+def keep(world: World, request_id: str, items: list[int], headers: Any = None) -> Any:
+    return world.client.post(
+        f"{REQUESTS}/{request_id}/apply",
+        json={"items": items},
+        headers=headers or world.author_headers,
+    )
+
+
+def test_keeping_a_variant_makes_a_private_draft_linked_to_the_source(
+    world: World, worker_db: Database
+) -> None:
+    request_id = proposed_request(
+        world, worker_db, variant(world), variant(world, stem="What is 2 + 3?")
+    )
+    kept = keep(world, request_id, [1, 2])
+    assert kept.status_code == 200, kept.text
+    results = kept.json()["results"]
+    assert [r["status"] for r in results] == ["APPLIED", "NOT_PROPOSED"]  # 2 was a copy
+    new_id = results[0]["question_id"]
+    made = world.client.get(f"{QUESTIONS}/{new_id}", headers=world.author_headers).json()
+    assert made["state"] == "DRAFT"
+    assert made["content"]["stem"][0]["text"] == "What is 3 + 4?"
+    assert made["content"]["metadata"] == source(world)["metadata"]
+    assert made["variant_of"]["source_id"] == world.question["id"]
+    assert made["variant_of"]["source_version_number"] == 1
+    assert made["variant_of"]["source_updated"] is False
+    listed = world.client.get(
+        f"{QUESTIONS}/{world.question['id']}/variants", headers=world.author_headers
+    )
+    assert [v["question_id"] for v in listed.json()] == [new_id]
+    again = keep(world, request_id, [1])  # applying twice never creates twice
+    assert again.json()["results"][0]["question_id"] == new_id
+    assert kept.json()["request"]["variants"][0]["state"] == "APPLIED"
+
+
+def test_a_changed_source_makes_the_variants_out_of_date(world: World, worker_db: Database) -> None:
+    request_id = proposed_request(world, worker_db, variant(world))
+    current = world.client.get(f"{QUESTIONS}/{world.question['id']}", headers=world.author_headers)
+    content = current.json()["content"]
+    content["stem"] = [{"kind": "paragraph", "text": "What is 2 + 3 + 0?"}]
+    saved = world.client.put(
+        f"{QUESTIONS}/{world.question['id']}/working-revision",
+        json={"content": content},
+        headers={**world.author_headers, "If-Match": current.headers["ETag"]},
+    )
+    assert saved.status_code == 200, saved.text
+    kept = keep(world, request_id, [1])
+    assert kept.json()["results"][0]["status"] == "OUT_OF_DATE"
+
+
+def test_only_the_requester_or_an_admin_keeps_variants(
+    world: World, worker_db: Database, owner_db: Database
+) -> None:
+    request_id = proposed_request(world, worker_db, variant(world))
+    assert keep(world, request_id, [1, 1]).status_code == 422
+    colleague = make_member(owner_db, "FACULTY", org_id=world.org_id)
+    refused = keep(world, request_id, [1], sign_in(world.client, colleague.email))
+    assert refused.status_code == 404
+    admin = sign_in(world.client, world.admin.email)
+    kept = keep(world, request_id, [1], admin)
+    assert kept.json()["results"][0]["status"] == "APPLIED"
+    with owner_db.transaction(TenantContext(organization_id=world.org_id)) as session:
+        actions = session.execute(
+            text(
+                "SELECT count(*) FROM audit_events WHERE organization_id = :o"
+                " AND action = 'QUESTION_VARIANT_LINKED'"
+            ),
+            {"o": world.org_id},
+        ).scalar_one()
+    assert actions == 1

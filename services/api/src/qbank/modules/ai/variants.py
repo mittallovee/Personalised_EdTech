@@ -29,7 +29,7 @@ from qbank.modules.ai.operations.base import require_rule_checks
 from qbank.modules.ai.variant_models import VariantItem, VariantRequest
 from qbank.modules.ai.variants_prompt import MOST_INSTRUCTION, PROMPT_VERSION, build_request
 from qbank.modules.audit.public import record_event
-from qbank.modules.questions.public import QUESTION_TYPES, read_for_ai
+from qbank.modules.questions.public import QUESTION_TYPES, create_variant, read_for_ai
 
 VARIANTS_JOB = "ai.variants"
 MOST_VARIANTS = 10  # in one request (Phase 2 plan, P-24)
@@ -226,3 +226,55 @@ def cancel_request(session: Session, principal: Principal, request_id: UUID) -> 
         ):
             item.state, item.reason = "FAILED", "CANCELLED"
     return locked
+
+
+@dataclass(frozen=True, slots=True)
+class AppliedVariant:
+    item_no: int
+    status: str  # APPLIED, OUT_OF_DATE, NEEDS_REVIEW, NOT_PROPOSED
+    question_id: UUID | None
+    code: str | None
+
+
+def apply_variants(
+    session: Session,
+    principal: Principal,
+    request_id: UUID,
+    item_nos: list[int],
+    *,
+    http_request_id: str | None,
+) -> list[AppliedVariant]:
+    """Create a draft question of the person from each proposal ticked, linked to the source as
+    a variant (M11-D10). Applying one twice returns the draft made the first time."""
+    require(principal, Action.CREATE_QUESTIONS)
+    row = _readable(session, principal, request_id)
+    if not item_nos or len(set(item_nos)) != len(item_nos):
+        raise ValidationFailed("Tick each variant to keep once.", code="VARIANTS_PICK")
+    done: list[AppliedVariant] = []
+    for number in item_nos:
+        item = session.scalars(
+            select(VariantItem)
+            .where(VariantItem.request_id == row.id, VariantItem.item_no == number)
+            .with_for_update()
+        ).first()
+        if item is None or item.state not in ("PROPOSED", "APPLIED") or item.content is None:
+            done.append(AppliedVariant(number, "NOT_PROPOSED", None, None))
+            continue
+        if item.state == "APPLIED" and item.created_question_id is not None:
+            done.append(AppliedVariant(number, "APPLIED", item.created_question_id, None))
+            continue
+        status, created = create_variant(
+            session,
+            principal,
+            row.source_master_id,
+            revision_id=row.source_revision_id,
+            revision=row.source_revision,
+            content=item.content,
+            request_id=http_request_id,
+        )
+        if created is not None:
+            item.state, item.created_question_id = "APPLIED", created.id
+            done.append(AppliedVariant(number, status, created.id, created.code))
+        else:
+            done.append(AppliedVariant(number, status, None, None))
+    return done
