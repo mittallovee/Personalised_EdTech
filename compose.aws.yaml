@@ -97,7 +97,7 @@ services:
     logging: *logging
 
   proxy:
-    image: caddy:2.10-alpine
+    image: caddy:2.11-alpine
     environment:
       DOMAIN: ${DOMAIN:?set by deploy.sh}
     ports:
