@@ -212,7 +212,7 @@ def test_only_the_runs_of_the_range_count(world: World) -> None:
     add_run(world, "TAG", started_at=datetime.now(UTC) - timedelta(days=45))
     admin, _ = admin_client(world)
     assert row_for(table(admin), "TAG", "model-a")["runs"] == 1  # the default is 30 days
-    today = datetime.now(UTC).date()
+    today = datetime.now(quality.INDIA).date()  # the range is in India dates, like the screen
     wide = table(admin, **{"from": str(today - timedelta(days=90)), "to": str(today)})
     assert row_for(wide, "TAG", "model-a")["runs"] == 2
     only_solve = table(admin, operation="SOLVE")
