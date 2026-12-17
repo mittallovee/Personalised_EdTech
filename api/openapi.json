@@ -16688,6 +16688,215 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Delete everything Find similar prepared (F-04)",
+        "description": "Owner and admins, and only while Find similar is off. Removes every question's vector of this coaching; the switch, the model and the month's spending stay. Written to the audit log.",
+        "operationId": "delete_embeddings_api_v1_ai_embedding_delete",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddingsDeleted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the Owner and admins (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Find similar is still on (`EMBEDDING_STILL_ON`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/embedding/backfill": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Prepare the rest of the bank for Find similar, or see the cost first (F-04)",
+        "description": "Owner and admins. With `dry_run=true` (the default) nothing starts: the answer says how many questions are still to prepare and the most it could cost. Without it, a preparation starts in the background, charged like every embedding, and stops by itself at the monthly cap or the budget (`GET /ai/embedding` shows progress and why it stopped). Starting while one is going changes nothing. Written to the audit log.",
+        "operationId": "start_backfill_api_v1_ai_embedding_backfill_post",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only show the cost.",
+              "default": true,
+              "title": "Dry Run"
+            },
+            "description": "Only show the cost."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackfillOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the Owner and admins (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Find similar is off (`FIND_SIMILAR_OFF`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/embedding/backfill/cancel": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Stop preparing the bank (F-04)",
+        "description": "Owner and admins. The batch being sent finishes; no further batch starts. Harmless when nothing is going.",
+        "operationId": "cancel_backfill_api_v1_ai_embedding_backfill_cancel_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the Owner and admins (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ]
       }
     },
     "/api/v1/ai/usage/me": {
@@ -22914,6 +23123,51 @@
         ],
         "title": "AuthMethods"
       },
+      "BackfillOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Questions that can be prepared."
+          },
+          "ready": {
+            "type": "integer",
+            "title": "Ready",
+            "description": "Already prepared with the chosen model."
+          },
+          "due": {
+            "type": "integer",
+            "title": "Due",
+            "description": "Still to prepare."
+          },
+          "estimate_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimate Usd",
+            "description": "The most preparing them could cost, US dollars; null if the price is unknown."
+          },
+          "started": {
+            "type": "boolean",
+            "title": "Started",
+            "description": "False for a dry run, or when nothing is due."
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "ready",
+          "due",
+          "estimate_usd",
+          "started"
+        ],
+        "title": "BackfillOut"
+      },
       "BankItem": {
         "properties": {
           "question_id": {
@@ -24777,6 +25031,33 @@
             "title": "Problem",
             "description": "Why nothing could be embedded today, or null: `NO_KEY` (no OpenAI or Google key for it), `MODEL_UNAVAILABLE`, `MODEL_DISABLED`, `MODEL_NOT_EMBEDDING`."
           },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Questions that can be prepared: not archived, with text."
+          },
+          "ready": {
+            "type": "integer",
+            "title": "Ready",
+            "description": "Of those, prepared with the chosen model."
+          },
+          "preparing": {
+            "type": "boolean",
+            "title": "Preparing",
+            "description": "A preparation of the whole bank is going now."
+          },
+          "last_stop": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Stop",
+            "description": "Why the last preparation stopped early, or null: `CANCELLED`, `EMBEDDING_CAP_REACHED`, `AI_BUDGET_EXCEEDED`, `AI_KEY_MISSING`, a provider's refusal."
+          },
           "revision": {
             "type": "integer",
             "title": "Revision"
@@ -24789,9 +25070,27 @@
           "monthly_cap_usd",
           "charged_to",
           "problem",
+          "total",
+          "ready",
+          "preparing",
+          "last_stop",
           "revision"
         ],
         "title": "EmbeddingOut"
+      },
+      "EmbeddingsDeleted": {
+        "properties": {
+          "deleted": {
+            "type": "integer",
+            "title": "Deleted",
+            "description": "How many questions' vectors were removed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "deleted"
+        ],
+        "title": "EmbeddingsDeleted"
       },
       "EnrolmentStart": {
         "properties": {

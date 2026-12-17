@@ -3,15 +3,21 @@
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 from sqlalchemy.orm import Session
 
 from qbank.core.auth import CurrentPrincipal
 from qbank.core.db import Database, get_database
 from qbank.core.etag import IfMatchHeader, etag
-from qbank.modules.ai import embedding
+from qbank.modules.ai import embedding, embedding_backfill
 from qbank.modules.ai.names import Provider
-from qbank.modules.ai.schemas import EmbeddingOut, ModelRef, SaveEmbedding
+from qbank.modules.ai.schemas import (
+    BackfillOut,
+    EmbeddingOut,
+    EmbeddingsDeleted,
+    ModelRef,
+    SaveEmbedding,
+)
 from qbank.modules.identity.public import display_names
 
 router = APIRouter(prefix="/api/v1/ai", tags=["ai"])
@@ -39,6 +45,10 @@ def _out(session: Session, view: embedding.EmbeddingView) -> EmbeddingOut:
         monthly_cap_usd=format(view.monthly_cap_usd.normalize(), "f"),
         charged_to=display_names(session, [charged]).get(charged) if charged else None,
         problem=view.problem,
+        total=view.total,
+        ready=view.ready,
+        preparing=view.backfill_running,
+        last_stop=view.backfill_problem,
         revision=view.revision,
     )
 
@@ -99,3 +109,71 @@ def save_embedding(
         result = _out(session, view)
     response.headers["ETag"] = etag(result.revision)
     return result
+
+
+@router.post(
+    "/embedding/backfill",
+    summary="Prepare the rest of the bank for Find similar, or see the cost first (F-04)",
+    description="Owner and admins. With `dry_run=true` (the default) nothing starts: the answer"
+    " says how many questions are still to prepare and the most it could cost. Without it, a"
+    " preparation starts in the background, charged like every embedding, and stops by itself at"
+    " the monthly cap or the budget (`GET /ai/embedding` shows progress and why it stopped)."
+    " Starting while one is going changes nothing. Written to the audit log.",
+    responses={**_DENIED, 409: {"description": "Find similar is off (`FIND_SIMILAR_OFF`)"}},
+)
+def start_backfill(
+    request: Request,
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+    dry_run: Annotated[bool, Query(description="Only show the cost.")] = True,
+) -> BackfillOut:
+    with database.transaction(principal.tenant_context) as session:
+        found = embedding_backfill.start_backfill(
+            session, principal, dry_run=dry_run, request_id=request.state.request_id
+        )
+    return BackfillOut(
+        total=found.total,
+        ready=found.ready,
+        due=found.due,
+        estimate_usd=format(found.estimate_usd, "f") if found.estimate_usd is not None else None,
+        started=found.started,
+    )
+
+
+@router.post(
+    "/embedding/backfill/cancel",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Stop preparing the bank (F-04)",
+    description="Owner and admins. The batch being sent finishes; no further batch starts."
+    " Harmless when nothing is going.",
+    responses=_DENIED,
+)
+def cancel_backfill(
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+) -> None:
+    with database.transaction(principal.tenant_context) as session:
+        embedding_backfill.cancel_backfill(session, principal)
+
+
+@router.delete(
+    "/embedding",
+    summary="Delete everything Find similar prepared (F-04)",
+    description="Owner and admins, and only while Find similar is off. Removes every question's"
+    " vector of this coaching; the switch, the model and the month's spending stay. Written to the"
+    " audit log.",
+    responses={
+        **_DENIED,
+        409: {"description": "Find similar is still on (`EMBEDDING_STILL_ON`)"},
+    },
+)
+def delete_embeddings(
+    request: Request,
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+) -> EmbeddingsDeleted:
+    with database.transaction(principal.tenant_context) as session:
+        removed = embedding_backfill.delete_embeddings(
+            session, principal, request_id=request.state.request_id
+        )
+    return EmbeddingsDeleted(deleted=removed)

@@ -73,6 +73,10 @@ def test_it_starts_off_with_the_default_cap_and_only_admins_may_see_or_change_it
         "monthly_cap_usd": "5",
         "charged_to": None,
         "problem": "NO_KEY",
+        "total": 0,
+        "ready": 0,
+        "preparing": False,
+        "last_stop": None,
         "revision": 0,
     }
 
@@ -125,7 +129,10 @@ def test_the_admin_who_switches_it_on_or_changes_the_model_is_charged_and_it_is_
         actions = list(
             session.scalars(
                 select(AuditEvent.action)
-                .where(AuditEvent.entity_type == "ai_embedding_settings")
+                .where(
+                    AuditEvent.entity_type == "ai_embedding_settings",
+                    AuditEvent.organization_id == org,  # the owner role sees every coaching
+                )
                 .order_by(AuditEvent.created_at)
             )
         )

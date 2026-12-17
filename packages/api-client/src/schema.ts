@@ -2683,6 +2683,50 @@ export interface paths {
          */
         put: operations["save_embedding_api_v1_ai_embedding_put"];
         post?: never;
+        /**
+         * Delete everything Find similar prepared (F-04)
+         * @description Owner and admins, and only while Find similar is off. Removes every question's vector of this coaching; the switch, the model and the month's spending stay. Written to the audit log.
+         */
+        delete: operations["delete_embeddings_api_v1_ai_embedding_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/embedding/backfill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prepare the rest of the bank for Find similar, or see the cost first (F-04)
+         * @description Owner and admins. With `dry_run=true` (the default) nothing starts: the answer says how many questions are still to prepare and the most it could cost. Without it, a preparation starts in the background, charged like every embedding, and stops by itself at the monthly cap or the budget (`GET /ai/embedding` shows progress and why it stopped). Starting while one is going changes nothing. Written to the audit log.
+         */
+        post: operations["start_backfill_api_v1_ai_embedding_backfill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/embedding/backfill/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop preparing the bank (F-04)
+         * @description Owner and admins. The batch being sent finishes; no further batch starts. Harmless when nothing is going.
+         */
+        post: operations["cancel_backfill_api_v1_ai_embedding_backfill_cancel_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3977,6 +4021,34 @@ export interface components {
              */
             google: boolean;
         };
+        /** BackfillOut */
+        BackfillOut: {
+            /**
+             * Total
+             * @description Questions that can be prepared.
+             */
+            total: number;
+            /**
+             * Ready
+             * @description Already prepared with the chosen model.
+             */
+            ready: number;
+            /**
+             * Due
+             * @description Still to prepare.
+             */
+            due: number;
+            /**
+             * Estimate Usd
+             * @description The most preparing them could cost, US dollars; null if the price is unknown.
+             */
+            estimate_usd: string | null;
+            /**
+             * Started
+             * @description False for a dry run, or when nothing is due.
+             */
+            started: boolean;
+        };
         /**
          * BankItem
          * @description One question as the bank shows it: the version everyone reads (the published one if there is
@@ -4835,8 +4907,36 @@ export interface components {
              * @description Why nothing could be embedded today, or null: `NO_KEY` (no OpenAI or Google key for it), `MODEL_UNAVAILABLE`, `MODEL_DISABLED`, `MODEL_NOT_EMBEDDING`.
              */
             problem: string | null;
+            /**
+             * Total
+             * @description Questions that can be prepared: not archived, with text.
+             */
+            total: number;
+            /**
+             * Ready
+             * @description Of those, prepared with the chosen model.
+             */
+            ready: number;
+            /**
+             * Preparing
+             * @description A preparation of the whole bank is going now.
+             */
+            preparing: boolean;
+            /**
+             * Last Stop
+             * @description Why the last preparation stopped early, or null: `CANCELLED`, `EMBEDDING_CAP_REACHED`, `AI_BUDGET_EXCEEDED`, `AI_KEY_MISSING`, a provider's refusal.
+             */
+            last_stop: string | null;
             /** Revision */
             revision: number;
+        };
+        /** EmbeddingsDeleted */
+        EmbeddingsDeleted: {
+            /**
+             * Deleted
+             * @description How many questions' vectors were removed.
+             */
+            deleted: number;
         };
         /** EnrolmentStart */
         EnrolmentStart: {
@@ -19612,6 +19712,175 @@ export interface operations {
             };
             /** @description `If-Match` is missing (`IF_MATCH_REQUIRED`) */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_embeddings_api_v1_ai_embedding_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmbeddingsDeleted"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Find similar is still on (`EMBEDDING_STILL_ON`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_backfill_api_v1_ai_embedding_backfill_post: {
+        parameters: {
+            query?: {
+                /** @description Only show the cost. */
+                dry_run?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackfillOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Find similar is off (`FIND_SIMILAR_OFF`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_backfill_api_v1_ai_embedding_backfill_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins (`PERMISSION_DENIED`) */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
