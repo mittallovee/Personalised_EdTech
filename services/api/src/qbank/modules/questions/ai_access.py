@@ -186,6 +186,60 @@ def create_translation(
     return "APPLIED", CreatedQuestion(view.master.id, view.master.code)
 
 
+def create_variant(
+    session: Session,
+    principal: Principal,
+    source_id: UUID,
+    *,
+    revision_id: UUID,
+    revision: int,
+    content: dict[str, Any],
+    request_id: str | None,
+) -> tuple[Applied, CreatedQuestion | None]:
+    """Make a proposed variant a new draft question of the person, linked to its source as a
+    variant (M11, H-11). Like a translation: the source is never changed, it must still be at the
+    revision the variants were made from (else ``OUT_OF_DATE``), and the person must still be able
+    to open it and to create questions (else ``NEEDS_REVIEW``). Nothing is submitted or
+    published: the draft starts its normal life with this person."""
+    try:
+        source = read_for_ai(session, principal, source_id)
+    except NotFound, PermissionDenied:
+        return "NEEDS_REVIEW", None
+    if source.revision_id != revision_id or source.revision != revision:
+        return "OUT_OF_DATE", None
+    organization_id = principal.tenant_context.organization_id
+    if organization_id is None:
+        return "NEEDS_REVIEW", None
+    try:
+        view = create_question(
+            session, principal, content, idempotency_key=None, request_id=request_id
+        )
+    except NotFound, PermissionDenied:
+        return "NEEDS_REVIEW", None
+    add_link(
+        session,
+        principal,
+        organization_id=organization_id,
+        source_id=source_id,
+        source_version_number=source.version_number,
+        target_id=view.master.id,
+        language=str(source.content.get("language") or "en"),
+        kind="VARIANT",
+    )
+    record_event(
+        session,
+        action="QUESTION_VARIANT_LINKED",
+        entity_type="question",
+        entity_id=view.master.id,
+        organization_id=organization_id,
+        actor_user_id=principal.user_id,
+        actor_is_platform=principal.acting_organization_id is not None,
+        request_id=request_id,
+        after={"source_id": str(source_id), "source_version": source.version_number},
+    )
+    return "APPLIED", CreatedQuestion(view.master.id, view.master.code)
+
+
 def create_question_from_content(
     session: Session,
     principal: Principal,

@@ -9930,6 +9930,99 @@
         }
       }
     },
+    "/api/v1/questions/{question_id}/variants": {
+      "get": {
+        "tags": [
+          "questions"
+        ],
+        "summary": "The questions made as variants of this one (H-11)",
+        "description": "Newest first, only those you may open. Each names the version of this question it was made from.",
+        "operationId": "list_variants_api_v1_questions__question_id__variants_get",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Question Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VariantItemOut"
+                  },
+                  "title": "Response List Variants Api V1 Questions  Question Id  Variants Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not do this (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such question that you may open. Someone else's draft is also 404, so its existence is not given away (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/questions/{question_id}/working-revision": {
       "put": {
         "tags": [
@@ -17190,6 +17283,106 @@
         }
       }
     },
+    "/api/v1/variant-requests/{request_id}/apply": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Keep variants: each becomes a draft question of yours (H-11)",
+        "description": "The person who asked, or an admin. Each variant ticked becomes a new draft question of yours with the source's labels, linked to the source as a variant. Nothing is submitted or published. Keeping one twice returns the draft made the first time. If the question changed since the variants were made, they are `OUT_OF_DATE`: ask again.",
+        "operationId": "apply_variants_api_v1_variant_requests__request_id__apply_post",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyVariants"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppliedVariantsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such question or request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No variant ticked, or one ticked twice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ai/usage/me": {
       "get": {
         "tags": [
@@ -23192,6 +23385,97 @@
           "exams"
         ],
         "title": "AnswerRulesOut"
+      },
+      "AppliedOut": {
+        "properties": {
+          "item_no": {
+            "type": "integer",
+            "title": "Item No"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "APPLIED",
+              "OUT_OF_DATE",
+              "NEEDS_REVIEW",
+              "NOT_PROPOSED"
+            ],
+            "title": "Status",
+            "description": "`OUT_OF_DATE`: the question changed since the variants were made, ask again."
+          },
+          "question_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Id",
+            "description": "The draft made (yours, private until submitted)."
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_no",
+          "status",
+          "question_id",
+          "code"
+        ],
+        "title": "AppliedOut"
+      },
+      "AppliedVariantsOut": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/AppliedOut"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "request": {
+            "$ref": "#/components/schemas/VariantRequestOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "results",
+          "request"
+        ],
+        "title": "AppliedVariantsOut"
+      },
+      "ApplyVariants": {
+        "properties": {
+          "items": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Items",
+            "description": "The variants to keep."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ApplyVariants"
       },
       "AssetOut": {
         "properties": {
@@ -30435,6 +30719,17 @@
               }
             ],
             "description": "Null unless this question is a translation of another one (M5)."
+          },
+          "variant_of": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VariantOfOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null unless this question was made as a variant of another one (M11)."
           }
         },
         "type": "object",
@@ -33267,6 +33562,63 @@
           "count"
         ],
         "title": "VariantGroup"
+      },
+      "VariantItemOut": {
+        "properties": {
+          "question_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Question Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "source_version_number": {
+            "type": "integer",
+            "title": "Source Version Number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question_id",
+          "code",
+          "source_version_number"
+        ],
+        "title": "VariantItemOut",
+        "description": "A question made as a variant of the one asked about."
+      },
+      "VariantOfOut": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Id"
+          },
+          "source_code": {
+            "type": "string",
+            "title": "Source Code"
+          },
+          "source_version_number": {
+            "type": "integer",
+            "title": "Source Version Number",
+            "description": "The version of the source it was made from."
+          },
+          "source_updated": {
+            "type": "boolean",
+            "title": "Source Updated",
+            "description": "The source has published a newer version since this variant was made."
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_id",
+          "source_code",
+          "source_version_number",
+          "source_updated"
+        ],
+        "title": "VariantOfOut",
+        "description": "Set on a question that was made as a variant of another (M11, H-11)."
       },
       "VariantOut": {
         "properties": {

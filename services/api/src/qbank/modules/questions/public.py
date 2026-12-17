@@ -8,6 +8,7 @@ from qbank.modules.questions.ai_access import (
     apply_labels,
     create_question_from_content,
     create_translation,
+    create_variant,
     duplicates_of_content,
     read_for_ai,
 )
@@ -47,6 +48,7 @@ __all__ = [
     "apply_labels",
     "create_question_from_content",
     "create_translation",
+    "create_variant",
     "duplicate_key",
     "duplicates_of_content",
     "list_queue",

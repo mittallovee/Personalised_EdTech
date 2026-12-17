@@ -68,6 +68,26 @@ class VariantRequestOut(BaseModel):
     variants: list[VariantOut]
 
 
+class ApplyVariants(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[int] = Field(min_length=1, max_length=10, description="The variants to keep.")
+
+
+class AppliedOut(BaseModel):
+    item_no: int
+    status: Literal["APPLIED", "OUT_OF_DATE", "NEEDS_REVIEW", "NOT_PROPOSED"] = Field(
+        description="`OUT_OF_DATE`: the question changed since the variants were made, ask again."
+    )
+    question_id: UUID | None = Field(description="The draft made (yours, private until submitted).")
+    code: str | None
+
+
+class AppliedVariantsOut(BaseModel):
+    results: list[AppliedOut]
+    request: VariantRequestOut
+
+
 class VariantEstimate(BaseModel):
     variants: int
     estimate_usd: str | None = Field(
@@ -187,3 +207,42 @@ def cancel_variant_request(
         variants.cancel_request(session, principal, request_id)
         row, items = variants.get_request(session, principal, request_id)
         return _out(row, items)
+
+
+@router.post(
+    "/variant-requests/{request_id}/apply",
+    summary="Keep variants: each becomes a draft question of yours (H-11)",
+    description="The person who asked, or an admin. Each variant ticked becomes a new draft"
+    " question of yours with the source's labels, linked to the source as a variant. Nothing is"
+    " submitted or published. Keeping one twice returns the draft made the first time. If the"
+    " question changed since the variants were made, they are `OUT_OF_DATE`: ask again.",
+    responses={**_NOT_FOUND, 422: {"description": "No variant ticked, or one ticked twice"}},
+)
+def apply_variants(
+    request_id: UUID,
+    body: ApplyVariants,
+    request: Request,
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+) -> AppliedVariantsOut:
+    with database.transaction(principal.tenant_context) as session:
+        done = variants.apply_variants(
+            session,
+            principal,
+            request_id,
+            body.items,
+            http_request_id=request.state.request_id,
+        )
+        row, items = variants.get_request(session, principal, request_id)
+        return AppliedVariantsOut(
+            results=[
+                AppliedOut(
+                    item_no=d.item_no,
+                    status=d.status,
+                    question_id=d.question_id,
+                    code=d.code,
+                )
+                for d in done
+            ],
+            request=_out(row, items),
+        )

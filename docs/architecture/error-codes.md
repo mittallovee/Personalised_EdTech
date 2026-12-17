@@ -79,6 +79,7 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `VARIANTS_DIFFICULTY` | 422 | A variant's difficulty is not 1 to 10 | M11 |
 | `VARIANTS_INSTRUCTION_TOO_LONG` | 422 | The instruction of a variant request is over 500 characters | M11 |
 | `VARIANTS_ALREADY_GOING` | 409 | The person already has variants of this question being made | M11 |
+| `VARIANTS_PICK` | 422 | No variant was ticked to keep, or one was ticked twice | M11 |
 | `AI_ECONOMY_UNAVAILABLE` | 409 | Economy (batch) was chosen for a model the admin has not marked as offering it, or whose provider cannot find a batch again by tag | M5 |
 | `AI_MODEL_NOT_FOUND` | 422 | A model id in an operation's setting is not one of this coaching's models | M5 |
 | `AI_MODEL_REPEATED` | 422 | A model appears twice in an operation's chain | M5 |
