@@ -20,8 +20,10 @@ import { MetadataField } from "@/components/metadata-field";
 import { OptionsField } from "@/components/options-field";
 import { PassagePanel } from "@/components/passage-panel";
 import { ReturnForm } from "@/components/return-form";
+import { SimilarPanel } from "@/components/similar-panel";
 import { TypedAnswerField } from "@/components/typed-answer-field";
 import { TemplatePanel } from "@/components/template-panel";
+import { VariantsPanel } from "@/components/variants-panel";
 import { StateBadge, WorkflowBar } from "@/components/workflow-bar";
 import { api, errorMessage, ifMatch } from "@/lib/api";
 import { moveToCheckpoint, pinOf } from "@/lib/passage-pin";
@@ -397,6 +399,22 @@ function Editor({ initial, myId }: { initial: Question; myId: string }) {
             </span>
             <StateBadge state={flow.state} />
           </h1>
+          {initial.variant_of && (
+            <p className="w-full text-sm text-zinc-600 dark:text-zinc-400">
+              Variant of{" "}
+              <Link
+                href={`/questions/${initial.variant_of.source_id}`}
+                className="font-mono underline"
+              >
+                {initial.variant_of.source_code}
+              </Link>{" "}
+              (version {initial.variant_of.source_version_number}
+              {initial.variant_of.source_updated
+                ? "; that question has a newer published version"
+                : ""}
+              )
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             {flow.state === "PUBLISHED" && <ExportButton questionId={initial.id} />}
             {editable && (
@@ -659,12 +677,14 @@ function Editor({ initial, myId }: { initial: Question; myId: string }) {
                 }}
                 onWorking={setAiBusy}
               />
+              {!archived && <VariantsPanel questionId={initial.id} source={save.content} />}
             </div>
           )}
         </div>
         <div className="grid content-start gap-4">
           <FindingsPanel findings={save.findings} title={findingsTitle(flow.review_revision_id)} />
           <DuplicatesPanel questionId={initial.id} myId={myId} stamp={steps} state={flow.state} />
+          <SimilarPanel questionId={initial.id} stamp={steps} />
           {editable && !archived && NUMERIC_TYPES.includes(String(save.content.question_type)) && (
             <TemplatePanel questionId={initial.id} content={save.content} prepare={save.flush} />
           )}

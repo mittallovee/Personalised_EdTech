@@ -1583,6 +1583,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/questions/{question_id}/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The questions made as variants of this one (H-11)
+         * @description Newest first, only those you may open. Each names the version of this question it was made from.
+         */
+        get: operations["list_variants_api_v1_questions__question_id__variants_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/questions/{question_id}/working-revision": {
         parameters: {
             query?: never;
@@ -2273,6 +2293,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bank/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Questions close in meaning to one question (F-04, Find similar)
+         * @description Closest first, by meaning rather than by words, among the questions you may read (never archived ones, never the question itself). Each has `closeness` in words; admins also get the `distance`. Needs an admin to have switched Find similar on (`FIND_SIMILAR_OFF`) and the question to have been prepared (`EMBEDDING_NOT_READY`, usually a few seconds after a save). Evidence only: it changes nothing.
+         */
+        get: operations["find_similar_api_v1_bank_similar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bank/questions/by-code/{code}": {
         parameters: {
             query?: never;
@@ -2640,6 +2680,154 @@ export interface paths {
          * @description Owner and admins. The coaching's default applies to the member again. Send the budget's `revision` as the ETag. Written to the audit log.
          */
         delete: operations["delete_budget_api_v1_ai_budgets__user_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/embedding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether Find similar is on, with which model and cap (F-04)
+         * @description Owner and admins.
+         */
+        get: operations["get_embedding_api_v1_ai_embedding_get"];
+        /**
+         * Switch Find similar on or off; choose the model and the monthly cap (F-04)
+         * @description Owner and admins. Replaces all three. To be on, the model must be an enabled embedding model of a provider whose key is stored (OpenAI or Google). The admin who switches it on, or chooses another model, is charged for embedding. When on, the text of the coaching's questions is sent to that provider. Send the ETag you last read in `If-Match` (`"rev-0"` before the first save). Written to the audit log.
+         */
+        put: operations["save_embedding_api_v1_ai_embedding_put"];
+        post?: never;
+        /**
+         * Delete everything Find similar prepared (F-04)
+         * @description Owner and admins, and only while Find similar is off. Removes every question's vector of this coaching; the switch, the model and the month's spending stay. Written to the audit log.
+         */
+        delete: operations["delete_embeddings_api_v1_ai_embedding_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/embedding/backfill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prepare the rest of the bank for Find similar, or see the cost first (F-04)
+         * @description Owner and admins. With `dry_run=true` (the default) nothing starts: the answer says how many questions are still to prepare and the most it could cost. Without it, a preparation starts in the background, charged like every embedding, and stops by itself at the monthly cap or the budget (`GET /ai/embedding` shows progress and why it stopped). Starting while one is going changes nothing. Written to the audit log.
+         */
+        post: operations["start_backfill_api_v1_ai_embedding_backfill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/embedding/backfill/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop preparing the bank (F-04)
+         * @description Owner and admins. The batch being sent finishes; no further batch starts. Harmless when nothing is going.
+         */
+        post: operations["cancel_backfill_api_v1_ai_embedding_backfill_cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/{question_id}/variant-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the AI for variants of a question, or see the cost first (H-11)
+         * @description Up to 10 variants in all, in groups of how many, which format and which difficulty, with one optional instruction. With `dry_run=true` (the default) nothing starts and the answer is the most it could cost. Otherwise one model call per variant runs in the background, charged to you; each answer is checked and becomes a proposal or is dropped with a reason. Nothing is created until you apply a proposal. One request per question at a time. Written to the audit log.
+         */
+        post: operations["start_variants_api_v1_questions__question_id__variant_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variant-requests/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A variant request: its state, cost and proposals (H-11)
+         * @description The person who asked, and admins. Ask again to follow it while it runs.
+         */
+        get: operations["get_variant_request_api_v1_variant_requests__request_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variant-requests/{request_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a variant request (H-11)
+         * @description The variants not yet asked for are not asked for; the one being asked finishes. Harmless when it has ended.
+         */
+        post: operations["cancel_variant_request_api_v1_variant_requests__request_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variant-requests/{request_id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep variants: each becomes a draft question of yours (H-11)
+         * @description The person who asked, or an admin. Each variant ticked becomes a new draft question of yours with the source's labels, linked to the source as a variant. Nothing is submitted or published. Keeping one twice returns the draft made the first time. If the question changed since the variants were made, they are `OUT_OF_DATE`: ask again.
+         */
+        post: operations["apply_variants_api_v1_variant_requests__request_id__apply_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3831,6 +4019,38 @@ export interface components {
              */
             exams: components["schemas"]["ExamLimits"][];
         };
+        /** AppliedOut */
+        AppliedOut: {
+            /** Item No */
+            item_no: number;
+            /**
+             * Status
+             * @description `OUT_OF_DATE`: the question changed since the variants were made, ask again.
+             * @enum {string}
+             */
+            status: "APPLIED" | "OUT_OF_DATE" | "NEEDS_REVIEW" | "NOT_PROPOSED";
+            /**
+             * Question Id
+             * @description The draft made (yours, private until submitted).
+             */
+            question_id: string | null;
+            /** Code */
+            code: string | null;
+        };
+        /** AppliedVariantsOut */
+        AppliedVariantsOut: {
+            /** Results */
+            results: components["schemas"]["AppliedOut"][];
+            request: components["schemas"]["VariantRequestOut"];
+        };
+        /** ApplyVariants */
+        ApplyVariants: {
+            /**
+             * Items
+             * @description The variants to keep.
+             */
+            items: number[];
+        };
         /**
          * AssetOut
          * @description A stored picture. Its bytes are read from ``/api/v1/assets/{id}/content``.
@@ -3932,6 +4152,34 @@ export interface components {
              * @description Google sign-in is set up on this server; show its button.
              */
             google: boolean;
+        };
+        /** BackfillOut */
+        BackfillOut: {
+            /**
+             * Total
+             * @description Questions that can be prepared.
+             */
+            total: number;
+            /**
+             * Ready
+             * @description Already prepared with the chosen model.
+             */
+            ready: number;
+            /**
+             * Due
+             * @description Still to prepare.
+             */
+            due: number;
+            /**
+             * Estimate Usd
+             * @description The most preparing them could cost, US dollars; null if the price is unknown.
+             */
+            estimate_usd: string | null;
+            /**
+             * Started
+             * @description False for a dry run, or when nothing is due.
+             */
+            started: boolean;
         };
         /**
          * BankItem
@@ -4770,6 +5018,57 @@ export interface components {
             content: {
                 [key: string]: unknown;
             };
+        };
+        /** EmbeddingOut */
+        EmbeddingOut: {
+            /** Enabled */
+            enabled: boolean;
+            model: components["schemas"]["ModelRef"] | null;
+            /**
+             * Monthly Cap Usd
+             * @description The most embedding may cost in a month, US dollars.
+             */
+            monthly_cap_usd: string;
+            /**
+             * Charged To
+             * @description Name of the admin whose budget embedding uses.
+             */
+            charged_to: string | null;
+            /**
+             * Problem
+             * @description Why nothing could be embedded today, or null: `NO_KEY` (no OpenAI or Google key for it), `MODEL_UNAVAILABLE`, `MODEL_DISABLED`, `MODEL_NOT_EMBEDDING`.
+             */
+            problem: string | null;
+            /**
+             * Total
+             * @description Questions that can be prepared: not archived, with text.
+             */
+            total: number;
+            /**
+             * Ready
+             * @description Of those, prepared with the chosen model.
+             */
+            ready: number;
+            /**
+             * Preparing
+             * @description A preparation of the whole bank is going now.
+             */
+            preparing: boolean;
+            /**
+             * Last Stop
+             * @description Why the last preparation stopped early, or null: `CANCELLED`, `EMBEDDING_CAP_REACHED`, `AI_BUDGET_EXCEEDED`, `AI_KEY_MISSING`, a provider's refusal.
+             */
+            last_stop: string | null;
+            /** Revision */
+            revision: number;
+        };
+        /** EmbeddingsDeleted */
+        EmbeddingsDeleted: {
+            /**
+             * Deleted
+             * @description How many questions' vectors were removed.
+             */
+            deleted: number;
         };
         /** EnrolmentStart */
         EnrolmentStart: {
@@ -7034,6 +7333,8 @@ export interface components {
             findings: components["schemas"]["FindingOut"][];
             /** @description Null unless this question is a translation of another one (M5). */
             translation_of?: components["schemas"]["TranslationOfOut"] | null;
+            /** @description Null unless this question was made as a variant of another one (M11). */
+            variant_of?: components["schemas"]["VariantOfOut"] | null;
         };
         /** QuestionPage */
         QuestionPage: {
@@ -7564,6 +7865,18 @@ export interface components {
              */
             monthly_inr: number | string;
         };
+        /** SaveEmbedding */
+        SaveEmbedding: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Model Id
+             * @description An embedding model from the model list.
+             */
+            model_id: string | null;
+            /** Monthly Cap Usd */
+            monthly_cap_usd: number | string;
+        };
         /** SaveIngestSettings */
         SaveIngestSettings: {
             /** Model Id */
@@ -7749,6 +8062,39 @@ export interface components {
             /** Revision */
             revision: number;
         };
+        /** SimilarOut */
+        SimilarOut: {
+            /** Data */
+            data: components["schemas"]["SimilarQuestion"][];
+            /**
+             * Other Model
+             * @description The question was prepared with a model that is no longer the chosen one, so it is compared only with questions of that model until it is prepared again.
+             */
+            other_model: boolean;
+        };
+        /**
+         * SimilarQuestion
+         * @description A question whose meaning is close to the one asked about (F-04).
+         */
+        SimilarQuestion: {
+            question: components["schemas"]["BankItem"];
+            /**
+             * Closeness
+             * @description How close, in words; the list is ordered by the exact distance.
+             * @enum {string}
+             */
+            closeness: "VERY_CLOSE" | "CLOSE" | "RELATED";
+            /**
+             * Exact Duplicate
+             * @description Also an exact duplicate of the question (the duplicate check lists it too).
+             */
+            exact_duplicate: boolean;
+            /**
+             * Distance
+             * @description The cosine distance (0 is the same meaning), for admins only; else null.
+             */
+            distance: string | null;
+        };
         /** SourceOut */
         SourceOut: {
             /**
@@ -7845,6 +8191,23 @@ export interface components {
              * @default false
              */
             test: boolean;
+        };
+        /** StartVariants */
+        StartVariants: {
+            /**
+             * Model Id
+             * Format: uuid
+             * @description A turned-on model that answers in the structured form.
+             */
+            model_id: string;
+            /** Groups */
+            groups: components["schemas"]["VariantGroup"][];
+            /**
+             * Instruction
+             * @description Plain text, optional.
+             * @default
+             */
+            instruction: string;
         };
         /** StartedRun */
         StartedRun: {
@@ -8191,6 +8554,148 @@ export interface components {
             ok: boolean;
             /** Problems */
             problems: components["schemas"]["ProblemOut"][];
+        };
+        /** VariantEstimate */
+        VariantEstimate: {
+            /** Variants */
+            variants: number;
+            /**
+             * Estimate Usd
+             * @description The most it could cost, US dollars (each variant's longest allowed answer); null when the model's price is unknown.
+             */
+            estimate_usd: string | null;
+            /** @description The request started; null on a dry run. */
+            request: components["schemas"]["VariantRequestOut"] | null;
+        };
+        /** VariantGroup */
+        VariantGroup: {
+            /** Count */
+            count: number;
+            /**
+             * Question Type
+             * @description The format; omitted means the source's.
+             */
+            question_type?: string | null;
+            /**
+             * Difficulty
+             * @description Omitted means the source's.
+             */
+            difficulty?: number | null;
+        };
+        /**
+         * VariantItemOut
+         * @description A question made as a variant of the one asked about.
+         */
+        VariantItemOut: {
+            /**
+             * Question Id
+             * Format: uuid
+             */
+            question_id: string;
+            /** Code */
+            code: string;
+            /** Source Version Number */
+            source_version_number: number;
+        };
+        /**
+         * VariantOfOut
+         * @description Set on a question that was made as a variant of another (M11, H-11).
+         */
+        VariantOfOut: {
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Source Code */
+            source_code: string;
+            /**
+             * Source Version Number
+             * @description The version of the source it was made from.
+             */
+            source_version_number: number;
+            /**
+             * Source Updated
+             * @description The source has published a newer version since this variant was made.
+             */
+            source_updated: boolean;
+        };
+        /** VariantOut */
+        VariantOut: {
+            /** Item No */
+            item_no: number;
+            /** Question Type */
+            question_type: string;
+            /** Difficulty */
+            difficulty: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "PENDING" | "RUNNING" | "PROPOSED" | "DROPPED" | "FAILED" | "APPLIED";
+            /**
+             * Reason
+             * @description Why it was dropped or failed, as a code.
+             */
+            reason: string | null;
+            /**
+             * Content
+             * @description The proposed question (labels copied from the source); null until proposed.
+             */
+            content: {
+                [key: string]: unknown;
+            } | null;
+            /** Cost Usd */
+            cost_usd: string | null;
+            /** Created Question Id */
+            created_question_id: string | null;
+        };
+        /** VariantRequestOut */
+        VariantRequestOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Question Id
+             * Format: uuid
+             */
+            question_id: string;
+            /** Source Version Number */
+            source_version_number: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "QUEUED" | "RUNNING" | "DONE" | "PARTIAL" | "FAILED" | "CANCELLED";
+            /** Instruction */
+            instruction: string;
+            /** Proposed */
+            proposed: number;
+            /**
+             * Dropped
+             * @description How many were dropped, by reason.
+             */
+            dropped: {
+                [key: string]: number;
+            };
+            /** Cost Usd */
+            cost_usd: string;
+            /**
+             * Error Code
+             * @description Why the request stopped early, if it did.
+             */
+            error_code: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Variants */
+            variants: components["schemas"]["VariantOut"][];
         };
         /** VerifyRequest */
         VerifyRequest: {
@@ -15076,6 +15581,73 @@ export interface operations {
             };
         };
     };
+    list_variants_api_v1_questions__question_id__variants_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantItemOut"][];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question that you may open. Someone else's draft is also 404, so its existence is not given away (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     save_working_revision_api_v1_questions__question_id__working_revision_put: {
         parameters: {
             query?: never;
@@ -17903,6 +18475,93 @@ export interface operations {
             };
         };
     };
+    find_similar_api_v1_bank_similar_get: {
+        parameters: {
+            query: {
+                /** @description The question to start from. */
+                master_id: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimilarOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description You may not use the bank (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `FIND_SIMILAR_OFF` or `EMBEDDING_NOT_READY` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The search took too long and was stopped (`SEARCH_TIMED_OUT`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_by_code_api_v1_bank_questions_by_code__code__get: {
         parameters: {
             query?: never;
@@ -19276,6 +19935,591 @@ export interface operations {
             };
             /** @description `If-Match` is missing (`IF_MATCH_REQUIRED`) */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_embedding_api_v1_ai_embedding_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmbeddingOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_embedding_api_v1_ai_embedding_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The ETag from your last read, e.g. "rev-3". Required; a newer revision gives 412. */
+                "If-Match"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveEmbedding"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmbeddingOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AI_KEY_MISSING`, `AI_MODEL_NOT_EMBEDDING`, `AI_MODEL_NOT_ENABLED` or `AI_MODEL_UNAVAILABLE` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Changed since you read it (`REVISION_STALE`) */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `If-Match` is missing (`IF_MATCH_REQUIRED`) */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_embeddings_api_v1_ai_embedding_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmbeddingsDeleted"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Find similar is still on (`EMBEDDING_STILL_ON`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_backfill_api_v1_ai_embedding_backfill_post: {
+        parameters: {
+            query?: {
+                /** @description Only show the cost. */
+                dry_run?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackfillOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Find similar is off (`FIND_SIMILAR_OFF`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_backfill_api_v1_ai_embedding_backfill_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only the Owner and admins (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_variants_api_v1_questions__question_id__variant_requests_post: {
+        parameters: {
+            query?: {
+                /** @description Only show the cost. */
+                dry_run?: boolean;
+            };
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartVariants"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantEstimate"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description You may not use the AI or create questions (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question or request */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `VARIANTS_ALREADY_GOING`, or the model cannot be used */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The groups, format, difficulty or instruction are not allowed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_variant_request_api_v1_variant_requests__request_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantRequestOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question or request */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_variant_request_api_v1_variant_requests__request_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantRequestOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question or request */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    apply_variants_api_v1_variant_requests__request_id__apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyVariants"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppliedVariantsOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question or request */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No variant ticked, or one ticked twice */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -16,6 +16,9 @@ from qbank.modules.search.duplicates import (
     shared_codes,
     shared_exact_duplicates,
 )
+from qbank.modules.search.embeddings import Progress, queue_backfill, queue_embedding
+from qbank.modules.search.embeddings import delete_all as delete_all_embeddings
+from qbank.modules.search.embeddings import progress as embedding_progress
 from qbank.modules.search.models import BankRow
 
 __all__ = [
@@ -23,8 +26,12 @@ __all__ = [
     "NEAR_SIMILARITY",
     "BankEntry",
     "DuplicateCandidate",
+    "Progress",
     "count_tagged_with",
+    "delete_all_embeddings",
+    "embedding_progress",
     "find_duplicates",
+    "queue_backfill",
     "save_entry",
     "shared_codes",
     "shared_exact_duplicates",
@@ -76,7 +83,8 @@ _KEYS = ("organization_id", "master_id")
 
 def save_entry(session: Session, entry: BankEntry) -> None:
     """Write the question's row, in the caller's transaction, so it commits or rolls back with the
-    change that caused it. A row that already says the same is left untouched."""
+    change that caused it. A row that already says the same is left untouched. When the coaching
+    has Find similar on, the question's embedding is queued here too (never made here)."""
     values = asdict(entry)
     values["concept_ids"] = list(entry.concept_ids)
     statement = insert(BankRow).values(values)
@@ -92,6 +100,14 @@ def save_entry(session: Session, entry: BankEntry) -> None:
                 )
             ),
         )
+    )
+    # Find similar (M11 11c): queue the question's embedding when its text or model changed.
+    queue_embedding(
+        session,
+        organization_id=entry.organization_id,
+        master_id=entry.master_id,
+        match_text=entry.match_text,
+        is_archived=entry.is_archived,
     )
 
 

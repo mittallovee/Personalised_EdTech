@@ -68,6 +68,18 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `AI_MODEL_NOT_ENABLED` | 409 | A model chosen as an operation's default or fallback is not enabled yet | M5 |
 | `AI_MODEL_NO_JSON` | 409 | The model cannot return the structured answers the operations need | M5 |
 | `AI_MODEL_NOT_CHAT` | 409 | An embedding model was chosen for something that needs a model that answers | M11 |
+| `AI_MODEL_NOT_EMBEDDING` | 409 | A model that is not an embedding model was chosen for Find similar | M11 |
+| `EMBEDDING_MODEL_NEEDED` | 422 | Find similar cannot be switched on without a model | M11 |
+| `FIND_SIMILAR_OFF` | 409 | Find similar was asked for while the coaching has it switched off | M11 |
+| `EMBEDDING_NOT_READY` | 409 | The question has not been prepared for Find similar yet (usually seconds after a save), or is archived | M11 |
+| `EMBEDDING_STILL_ON` | 409 | Deleting Find similar's vectors needs the switch off first | M11 |
+| `VARIANTS_NONE` | 422 | A variant request asked for no variant | M11 |
+| `VARIANTS_TOO_MANY` | 422 | A variant request asked for more than 10 variants in all | M11 |
+| `VARIANTS_FORMAT` | 422 | A variant was asked in a format that is not a question format | M11 |
+| `VARIANTS_DIFFICULTY` | 422 | A variant's difficulty is not 1 to 10 | M11 |
+| `VARIANTS_INSTRUCTION_TOO_LONG` | 422 | The instruction of a variant request is over 500 characters | M11 |
+| `VARIANTS_ALREADY_GOING` | 409 | The person already has variants of this question being made | M11 |
+| `VARIANTS_PICK` | 422 | No variant was ticked to keep, or one was ticked twice | M11 |
 | `AI_ECONOMY_UNAVAILABLE` | 409 | Economy (batch) was chosen for a model the admin has not marked as offering it, or whose provider cannot find a batch again by tag | M5 |
 | `AI_MODEL_NOT_FOUND` | 422 | A model id in an operation's setting is not one of this coaching's models | M5 |
 | `AI_MODEL_REPEATED` | 422 | A model appears twice in an operation's chain | M5 |

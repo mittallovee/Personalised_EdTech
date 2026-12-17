@@ -9930,6 +9930,99 @@
         }
       }
     },
+    "/api/v1/questions/{question_id}/variants": {
+      "get": {
+        "tags": [
+          "questions"
+        ],
+        "summary": "The questions made as variants of this one (H-11)",
+        "description": "Newest first, only those you may open. Each names the version of this question it was made from.",
+        "operationId": "list_variants_api_v1_questions__question_id__variants_get",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Question Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VariantItemOut"
+                  },
+                  "title": "Response List Variants Api V1 Questions  Question Id  Variants Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not do this (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such question that you may open. Someone else's draft is also 404, so its existence is not given away (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/questions/{question_id}/working-revision": {
       "put": {
         "tags": [
@@ -14282,6 +14375,129 @@
         }
       }
     },
+    "/api/v1/bank/similar": {
+      "get": {
+        "tags": [
+          "bank"
+        ],
+        "summary": "Questions close in meaning to one question (F-04, Find similar)",
+        "description": "Closest first, by meaning rather than by words, among the questions you may read (never archived ones, never the question itself). Each has `closeness` in words; admins also get the `distance`. Needs an admin to have switched Find similar on (`FIND_SIMILAR_OFF`) and the question to have been prepared (`EMBEDDING_NOT_READY`, usually a few seconds after a save). Evidence only: it changes nothing.",
+        "operationId": "find_similar_api_v1_bank_similar_get",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "master_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The question to start from.",
+              "title": "Master Id"
+            },
+            "description": "The question to start from."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimilarOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You may not use the bank (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such question",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`FIND_SIMILAR_OFF` or `EMBEDDING_NOT_READY`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The search took too long and was stopped (`SEARCH_TIMED_OUT`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/bank/questions/by-code/{code}": {
       "get": {
         "tags": [
@@ -16362,6 +16578,790 @@
           },
           "428": {
             "description": "`If-Match` is missing (`IF_MATCH_REQUIRED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/embedding": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Whether Find similar is on, with which model and cap (F-04)",
+        "description": "Owner and admins.",
+        "operationId": "get_embedding_api_v1_ai_embedding_get",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddingOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the Owner and admins (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Switch Find similar on or off; choose the model and the monthly cap (F-04)",
+        "description": "Owner and admins. Replaces all three. To be on, the model must be an enabled embedding model of a provider whose key is stored (OpenAI or Google). The admin who switches it on, or chooses another model, is charged for embedding. When on, the text of the coaching's questions is sent to that provider. Send the ETag you last read in `If-Match` (`\"rev-0\"` before the first save). Written to the audit log.",
+        "operationId": "save_embedding_api_v1_ai_embedding_put",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The ETag from your last read, e.g. \"rev-3\". Required; a newer revision gives 412.",
+              "title": "If-Match"
+            },
+            "description": "The ETag from your last read, e.g. \"rev-3\". Required; a newer revision gives 412."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveEmbedding"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddingOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the Owner and admins (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`AI_KEY_MISSING`, `AI_MODEL_NOT_EMBEDDING`, `AI_MODEL_NOT_ENABLED` or `AI_MODEL_UNAVAILABLE`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Changed since you read it (`REVISION_STALE`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`If-Match` is missing (`IF_MATCH_REQUIRED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Delete everything Find similar prepared (F-04)",
+        "description": "Owner and admins, and only while Find similar is off. Removes every question's vector of this coaching; the switch, the model and the month's spending stay. Written to the audit log.",
+        "operationId": "delete_embeddings_api_v1_ai_embedding_delete",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddingsDeleted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the Owner and admins (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Find similar is still on (`EMBEDDING_STILL_ON`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/embedding/backfill": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Prepare the rest of the bank for Find similar, or see the cost first (F-04)",
+        "description": "Owner and admins. With `dry_run=true` (the default) nothing starts: the answer says how many questions are still to prepare and the most it could cost. Without it, a preparation starts in the background, charged like every embedding, and stops by itself at the monthly cap or the budget (`GET /ai/embedding` shows progress and why it stopped). Starting while one is going changes nothing. Written to the audit log.",
+        "operationId": "start_backfill_api_v1_ai_embedding_backfill_post",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only show the cost.",
+              "default": true,
+              "title": "Dry Run"
+            },
+            "description": "Only show the cost."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackfillOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the Owner and admins (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Find similar is off (`FIND_SIMILAR_OFF`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/embedding/backfill/cancel": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Stop preparing the bank (F-04)",
+        "description": "Owner and admins. The batch being sent finishes; no further batch starts. Harmless when nothing is going.",
+        "operationId": "cancel_backfill_api_v1_ai_embedding_backfill_cancel_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the Owner and admins (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ]
+      }
+    },
+    "/api/v1/questions/{question_id}/variant-requests": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Ask the AI for variants of a question, or see the cost first (H-11)",
+        "description": "Up to 10 variants in all, in groups of how many, which format and which difficulty, with one optional instruction. With `dry_run=true` (the default) nothing starts and the answer is the most it could cost. Otherwise one model call per variant runs in the background, charged to you; each answer is checked and becomes a proposal or is dropped with a reason. Nothing is created until you apply a proposal. One request per question at a time. Written to the audit log.",
+        "operationId": "start_variants_api_v1_questions__question_id__variant_requests_post",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Question Id"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only show the cost.",
+              "default": true,
+              "title": "Dry Run"
+            },
+            "description": "Only show the cost."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartVariants"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantEstimate"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You may not use the AI or create questions (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such question or request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`VARIANTS_ALREADY_GOING`, or the model cannot be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The groups, format, difficulty or instruction are not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/variant-requests/{request_id}": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "A variant request: its state, cost and proposals (H-11)",
+        "description": "The person who asked, and admins. Ask again to follow it while it runs.",
+        "operationId": "get_variant_request_api_v1_variant_requests__request_id__get",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantRequestOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such question or request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/variant-requests/{request_id}/cancel": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Stop a variant request (H-11)",
+        "description": "The variants not yet asked for are not asked for; the one being asked finishes. Harmless when it has ended.",
+        "operationId": "cancel_variant_request_api_v1_variant_requests__request_id__cancel_post",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantRequestOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such question or request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/variant-requests/{request_id}/apply": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Keep variants: each becomes a draft question of yours (H-11)",
+        "description": "The person who asked, or an admin. Each variant ticked becomes a new draft question of yours with the source's labels, linked to the source as a variant. Nothing is submitted or published. Keeping one twice returns the draft made the first time. If the question changed since the variants were made, they are `OUT_OF_DATE`: ask again.",
+        "operationId": "apply_variants_api_v1_variant_requests__request_id__apply_post",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyVariants"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppliedVariantsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such question or request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No variant ticked, or one ticked twice",
             "content": {
               "application/json": {
                 "schema": {
@@ -22386,6 +23386,97 @@
         ],
         "title": "AnswerRulesOut"
       },
+      "AppliedOut": {
+        "properties": {
+          "item_no": {
+            "type": "integer",
+            "title": "Item No"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "APPLIED",
+              "OUT_OF_DATE",
+              "NEEDS_REVIEW",
+              "NOT_PROPOSED"
+            ],
+            "title": "Status",
+            "description": "`OUT_OF_DATE`: the question changed since the variants were made, ask again."
+          },
+          "question_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Id",
+            "description": "The draft made (yours, private until submitted)."
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_no",
+          "status",
+          "question_id",
+          "code"
+        ],
+        "title": "AppliedOut"
+      },
+      "AppliedVariantsOut": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/AppliedOut"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "request": {
+            "$ref": "#/components/schemas/VariantRequestOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "results",
+          "request"
+        ],
+        "title": "AppliedVariantsOut"
+      },
+      "ApplyVariants": {
+        "properties": {
+          "items": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Items",
+            "description": "The variants to keep."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ApplyVariants"
+      },
       "AssetOut": {
         "properties": {
           "id": {
@@ -22606,6 +23697,51 @@
           "google"
         ],
         "title": "AuthMethods"
+      },
+      "BackfillOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Questions that can be prepared."
+          },
+          "ready": {
+            "type": "integer",
+            "title": "Ready",
+            "description": "Already prepared with the chosen model."
+          },
+          "due": {
+            "type": "integer",
+            "title": "Due",
+            "description": "Still to prepare."
+          },
+          "estimate_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimate Usd",
+            "description": "The most preparing them could cost, US dollars; null if the price is unknown."
+          },
+          "started": {
+            "type": "boolean",
+            "title": "Started",
+            "description": "False for a dry run, or when nothing is due."
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "ready",
+          "due",
+          "estimate_usd",
+          "started"
+        ],
+        "title": "BackfillOut"
       },
       "BankItem": {
         "properties": {
@@ -24424,6 +25560,112 @@
           "content"
         ],
         "title": "EditCandidate"
+      },
+      "EmbeddingOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "monthly_cap_usd": {
+            "type": "string",
+            "title": "Monthly Cap Usd",
+            "description": "The most embedding may cost in a month, US dollars."
+          },
+          "charged_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charged To",
+            "description": "Name of the admin whose budget embedding uses."
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem",
+            "description": "Why nothing could be embedded today, or null: `NO_KEY` (no OpenAI or Google key for it), `MODEL_UNAVAILABLE`, `MODEL_DISABLED`, `MODEL_NOT_EMBEDDING`."
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Questions that can be prepared: not archived, with text."
+          },
+          "ready": {
+            "type": "integer",
+            "title": "Ready",
+            "description": "Of those, prepared with the chosen model."
+          },
+          "preparing": {
+            "type": "boolean",
+            "title": "Preparing",
+            "description": "A preparation of the whole bank is going now."
+          },
+          "last_stop": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Stop",
+            "description": "Why the last preparation stopped early, or null: `CANCELLED`, `EMBEDDING_CAP_REACHED`, `AI_BUDGET_EXCEEDED`, `AI_KEY_MISSING`, a provider's refusal."
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "model",
+          "monthly_cap_usd",
+          "charged_to",
+          "problem",
+          "total",
+          "ready",
+          "preparing",
+          "last_stop",
+          "revision"
+        ],
+        "title": "EmbeddingOut"
+      },
+      "EmbeddingsDeleted": {
+        "properties": {
+          "deleted": {
+            "type": "integer",
+            "title": "Deleted",
+            "description": "How many questions' vectors were removed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "deleted"
+        ],
+        "title": "EmbeddingsDeleted"
       },
       "EnrolmentStart": {
         "properties": {
@@ -29477,6 +30719,17 @@
               }
             ],
             "description": "Null unless this question is a translation of another one (M5)."
+          },
+          "variant_of": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VariantOfOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null unless this question was made as a variant of another one (M11)."
           }
         },
         "type": "object",
@@ -30603,6 +31856,48 @@
         ],
         "title": "SaveBudget"
       },
+      "SaveEmbedding": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id",
+            "description": "An embedding model from the model list."
+          },
+          "monthly_cap_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Monthly Cap Usd"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "enabled",
+          "model_id",
+          "monthly_cap_usd"
+        ],
+        "title": "SaveEmbedding"
+      },
       "SaveIngestSettings": {
         "properties": {
           "model_id": {
@@ -31053,6 +32348,71 @@
         ],
         "title": "SettingsOut"
       },
+      "SimilarOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/SimilarQuestion"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "other_model": {
+            "type": "boolean",
+            "title": "Other Model",
+            "description": "The question was prepared with a model that is no longer the chosen one, so it is compared only with questions of that model until it is prepared again."
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "other_model"
+        ],
+        "title": "SimilarOut"
+      },
+      "SimilarQuestion": {
+        "properties": {
+          "question": {
+            "$ref": "#/components/schemas/BankItem"
+          },
+          "closeness": {
+            "type": "string",
+            "enum": [
+              "VERY_CLOSE",
+              "CLOSE",
+              "RELATED"
+            ],
+            "title": "Closeness",
+            "description": "How close, in words; the list is ordered by the exact distance."
+          },
+          "exact_duplicate": {
+            "type": "boolean",
+            "title": "Exact Duplicate",
+            "description": "Also an exact duplicate of the question (the duplicate check lists it too)."
+          },
+          "distance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance",
+            "description": "The cosine distance (0 is the same meaning), for admins only; else null."
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "closeness",
+          "exact_duplicate",
+          "distance"
+        ],
+        "title": "SimilarQuestion",
+        "description": "A question whose meaning is close to the one asked about (F-04)."
+      },
       "SourceOut": {
         "properties": {
           "id": {
@@ -31252,6 +32612,39 @@
           "operation"
         ],
         "title": "StartRun"
+      },
+      "StartVariants": {
+        "properties": {
+          "model_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Model Id",
+            "description": "A turned-on model that answers in the structured form."
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/VariantGroup"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Groups"
+          },
+          "instruction": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Instruction",
+            "description": "Plain text, optional.",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model_id",
+          "groups"
+        ],
+        "title": "StartVariants"
       },
       "StartedRun": {
         "properties": {
@@ -32088,6 +33481,341 @@
           "problems"
         ],
         "title": "ValidateOut"
+      },
+      "VariantEstimate": {
+        "properties": {
+          "variants": {
+            "type": "integer",
+            "title": "Variants"
+          },
+          "estimate_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimate Usd",
+            "description": "The most it could cost, US dollars (each variant's longest allowed answer); null when the model's price is unknown."
+          },
+          "request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VariantRequestOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The request started; null on a dry run."
+          }
+        },
+        "type": "object",
+        "required": [
+          "variants",
+          "estimate_usd",
+          "request"
+        ],
+        "title": "VariantEstimate"
+      },
+      "VariantGroup": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Count"
+          },
+          "question_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Type",
+            "description": "The format; omitted means the source's."
+          },
+          "difficulty": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difficulty",
+            "description": "Omitted means the source's."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "count"
+        ],
+        "title": "VariantGroup"
+      },
+      "VariantItemOut": {
+        "properties": {
+          "question_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Question Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "source_version_number": {
+            "type": "integer",
+            "title": "Source Version Number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question_id",
+          "code",
+          "source_version_number"
+        ],
+        "title": "VariantItemOut",
+        "description": "A question made as a variant of the one asked about."
+      },
+      "VariantOfOut": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Id"
+          },
+          "source_code": {
+            "type": "string",
+            "title": "Source Code"
+          },
+          "source_version_number": {
+            "type": "integer",
+            "title": "Source Version Number",
+            "description": "The version of the source it was made from."
+          },
+          "source_updated": {
+            "type": "boolean",
+            "title": "Source Updated",
+            "description": "The source has published a newer version since this variant was made."
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_id",
+          "source_code",
+          "source_version_number",
+          "source_updated"
+        ],
+        "title": "VariantOfOut",
+        "description": "Set on a question that was made as a variant of another (M11, H-11)."
+      },
+      "VariantOut": {
+        "properties": {
+          "item_no": {
+            "type": "integer",
+            "title": "Item No"
+          },
+          "question_type": {
+            "type": "string",
+            "title": "Question Type"
+          },
+          "difficulty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difficulty"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "RUNNING",
+              "PROPOSED",
+              "DROPPED",
+              "FAILED",
+              "APPLIED"
+            ],
+            "title": "State"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why it was dropped or failed, as a code."
+          },
+          "content": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content",
+            "description": "The proposed question (labels copied from the source); null until proposed."
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "created_question_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created Question Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_no",
+          "question_type",
+          "difficulty",
+          "state",
+          "reason",
+          "content",
+          "cost_usd",
+          "created_question_id"
+        ],
+        "title": "VariantOut"
+      },
+      "VariantRequestOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "question_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Question Id"
+          },
+          "source_version_number": {
+            "type": "integer",
+            "title": "Source Version Number"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "RUNNING",
+              "DONE",
+              "PARTIAL",
+              "FAILED",
+              "CANCELLED"
+            ],
+            "title": "State"
+          },
+          "instruction": {
+            "type": "string",
+            "title": "Instruction"
+          },
+          "proposed": {
+            "type": "integer",
+            "title": "Proposed"
+          },
+          "dropped": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Dropped",
+            "description": "How many were dropped, by reason."
+          },
+          "cost_usd": {
+            "type": "string",
+            "title": "Cost Usd"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code",
+            "description": "Why the request stopped early, if it did."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/VariantOut"
+            },
+            "type": "array",
+            "title": "Variants"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "question_id",
+          "source_version_number",
+          "state",
+          "instruction",
+          "proposed",
+          "dropped",
+          "cost_usd",
+          "error_code",
+          "created_at",
+          "finished_at",
+          "variants"
+        ],
+        "title": "VariantRequestOut"
       },
       "VerifyRequest": {
         "properties": {
