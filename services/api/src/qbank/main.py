@@ -29,6 +29,7 @@ from qbank.modules.ai.quality_api import router as ai_quality_router
 from qbank.modules.ai.runs_api import router as ai_runs_router
 from qbank.modules.ai.settings_api import router as ai_settings_router
 from qbank.modules.ai.usage_api import router as ai_usage_router
+from qbank.modules.ai.variants_api import router as ai_variants_router
 from qbank.modules.assets.api import router as assets_router
 from qbank.modules.audit.api import router as audit_router
 from qbank.modules.health.api import router as health_router
@@ -168,6 +169,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(ai_models_router)
     app.include_router(ai_settings_router)
     app.include_router(ai_embedding_router)
+    app.include_router(ai_variants_router)
     app.include_router(ai_usage_router)
     app.include_router(ai_quality_router)
     app.include_router(ai_prompts_router)

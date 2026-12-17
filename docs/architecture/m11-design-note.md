@@ -1,6 +1,6 @@
 # M11 Design Note: Find similar and variants
 
-> Status: **Approved by the owner on 2026-12-12, with all the recommendations (M11-D1 to D10). Built so far: 11a to 11e.** (written 2026-12-08). Fourth milestone of Phase 2
+> Status: **Approved by the owner on 2026-12-12, with all the recommendations (M11-D1 to D10). Built so far: 11a to 11f.** (written 2026-12-08). Fourth milestone of Phase 2
 > ([Phase 2 plan](./phase-2-plan.md), D1 to D10 accepted 2026-12-01; **D3 there: keep the `t4g.small` server until M11 measures; D4: the coaching's own key, a smaller embedding, exact search first**).
 > Requirements: **F-04** (semantic "find similar" search, P2), **H-11** (AI variant generation: count, mixed target type and difficulty, instructions, keeps the primary concept, P2)
 > · ADRs 0002 (modular monolith), 0004 and 0008 (they already planned pgvector for Phase 2), 0005 (tenant isolation), 0020 (frozen revisions), 0023 (AI keys)
@@ -125,6 +125,8 @@ It is **evidence only**. It cannot approve, reject, merge, archive or change any
 4. carry **no labels from the model**: labels (class, subject, chapter, concept, exam, year, PYQ flag) are **copied from the source by the server** and the primary concept is kept (M11-D10). A model cannot attach a different concept, mark a variant as a past-year question, or give it a source of its own.
 
 A variant that fails is dropped and counted by reason (like M10's "Not saved: …"); the others are kept. Each variant's cost is recorded in the ledger by its run id; the request shows the total.
+
+**As built in 11f:** migration **0066** makes `variant_requests` and **`variant_items`** (one row per variant: target, state `PENDING`/`RUNNING`/`PROPOSED`/`DROPPED`/`FAILED`/`APPLIED`, reason, proposed content, cost, the ledger reservation) instead of `ai_runs` rows: a variant has no question revision of its own, and the request is what the person sees. The prompt is the module's own (`variants_prompt.py`, version `variants-v1`, like M10's "Suggest links"), not a prompt-library entry, so admins cannot edit it yet. Drop reasons: `NOT_JSON`, `WRONG_FORMAT`, `LANGUAGE_CHANGED`, `LABELS_FROM_MODEL`, `FAILS_CHECKS` (an error the source does not have), `SAME_AS_SOURCE`, `SAME_AS_ANOTHER`. A budget, key or model refusal stops the rest of the request (`error_code`); the requester is notified (`VARIANTS_PROPOSED`) when it ends. The job is `ai.variants`.
 
 **Applying:** `POST /api/v1/variant-requests/{id}/apply` with the list of variant indexes the person ticked. For each: `create_variant` (read the source again; refuse with `OUT_OF_DATE` if the source revision the run read has changed, as translation does; `create_question` as the person; `add_link(kind VARIANT)` with the **source version number**; audit `QUESTION_VARIANT_LINKED`). Idempotent (`Idempotency-Key`; applying twice never creates twice). **Nothing is published, submitted or reviewed by this**: the new drafts sit in the person's own drafts. They are embedded and become findable like any question.
 

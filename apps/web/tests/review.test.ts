@@ -181,6 +181,20 @@ group("notifications", () => {
     expect(failed.title).toBe("Suggesting concept links did not finish");
   });
 
+  it("say how many variants are ready, and open the question", () => {
+    const two = describe(
+      note("VARIANTS_PROPOSED", { question_id: "q1", state: "PARTIAL", proposed: 2 }),
+    );
+    expect(two.title).toBe("2 variants are ready to look at");
+    expect(two.questionId).toBe("q1");
+    expect(describe(note("VARIANTS_PROPOSED", { proposed: 1 })).title).toBe(
+      "1 variant is ready to look at",
+    );
+    expect(describe(note("VARIANTS_PROPOSED", { state: "FAILED" })).title).toBe(
+      "No variant could be made",
+    );
+  });
+
   it("never fail on facts they do not expect", () => {
     const odd = describe(note("SOMETHING_NEW", { code: 5, question_id: ["x"] }));
     expect(odd.title).toBe("An update about a question");

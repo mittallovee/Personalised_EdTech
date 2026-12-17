@@ -2733,6 +2733,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/questions/{question_id}/variant-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the AI for variants of a question, or see the cost first (H-11)
+         * @description Up to 10 variants in all, in groups of how many, which format and which difficulty, with one optional instruction. With `dry_run=true` (the default) nothing starts and the answer is the most it could cost. Otherwise one model call per variant runs in the background, charged to you; each answer is checked and becomes a proposal or is dropped with a reason. Nothing is created until you apply a proposal. One request per question at a time. Written to the audit log.
+         */
+        post: operations["start_variants_api_v1_questions__question_id__variant_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variant-requests/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A variant request: its state, cost and proposals (H-11)
+         * @description The person who asked, and admins. Ask again to follow it while it runs.
+         */
+        get: operations["get_variant_request_api_v1_variant_requests__request_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variant-requests/{request_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a variant request (H-11)
+         * @description The variants not yet asked for are not asked for; the one being asked finishes. Harmless when it has ended.
+         */
+        post: operations["cancel_variant_request_api_v1_variant_requests__request_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/usage/me": {
         parameters: {
             query?: never;
@@ -8058,6 +8118,23 @@ export interface components {
              */
             test: boolean;
         };
+        /** StartVariants */
+        StartVariants: {
+            /**
+             * Model Id
+             * Format: uuid
+             * @description A turned-on model that answers in the structured form.
+             */
+            model_id: string;
+            /** Groups */
+            groups: components["schemas"]["VariantGroup"][];
+            /**
+             * Instruction
+             * @description Plain text, optional.
+             * @default
+             */
+            instruction: string;
+        };
         /** StartedRun */
         StartedRun: {
             /**
@@ -8403,6 +8480,110 @@ export interface components {
             ok: boolean;
             /** Problems */
             problems: components["schemas"]["ProblemOut"][];
+        };
+        /** VariantEstimate */
+        VariantEstimate: {
+            /** Variants */
+            variants: number;
+            /**
+             * Estimate Usd
+             * @description The most it could cost, US dollars (each variant's longest allowed answer); null when the model's price is unknown.
+             */
+            estimate_usd: string | null;
+            /** @description The request started; null on a dry run. */
+            request: components["schemas"]["VariantRequestOut"] | null;
+        };
+        /** VariantGroup */
+        VariantGroup: {
+            /** Count */
+            count: number;
+            /**
+             * Question Type
+             * @description The format; omitted means the source's.
+             */
+            question_type?: string | null;
+            /**
+             * Difficulty
+             * @description Omitted means the source's.
+             */
+            difficulty?: number | null;
+        };
+        /** VariantOut */
+        VariantOut: {
+            /** Item No */
+            item_no: number;
+            /** Question Type */
+            question_type: string;
+            /** Difficulty */
+            difficulty: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "PENDING" | "RUNNING" | "PROPOSED" | "DROPPED" | "FAILED" | "APPLIED";
+            /**
+             * Reason
+             * @description Why it was dropped or failed, as a code.
+             */
+            reason: string | null;
+            /**
+             * Content
+             * @description The proposed question (labels copied from the source); null until proposed.
+             */
+            content: {
+                [key: string]: unknown;
+            } | null;
+            /** Cost Usd */
+            cost_usd: string | null;
+            /** Created Question Id */
+            created_question_id: string | null;
+        };
+        /** VariantRequestOut */
+        VariantRequestOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Question Id
+             * Format: uuid
+             */
+            question_id: string;
+            /** Source Version Number */
+            source_version_number: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "QUEUED" | "RUNNING" | "DONE" | "PARTIAL" | "FAILED" | "CANCELLED";
+            /** Instruction */
+            instruction: string;
+            /** Proposed */
+            proposed: number;
+            /**
+             * Dropped
+             * @description How many were dropped, by reason.
+             */
+            dropped: {
+                [key: string]: number;
+            };
+            /** Cost Usd */
+            cost_usd: string;
+            /**
+             * Error Code
+             * @description Why the request stopped early, if it did.
+             */
+            error_code: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Variants */
+            variants: components["schemas"]["VariantOut"][];
         };
         /** VerifyRequest */
         VerifyRequest: {
@@ -19881,6 +20062,214 @@ export interface operations {
             };
             /** @description Only the Owner and admins (`PERMISSION_DENIED`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_variants_api_v1_questions__question_id__variant_requests_post: {
+        parameters: {
+            query?: {
+                /** @description Only show the cost. */
+                dry_run?: boolean;
+            };
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartVariants"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantEstimate"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description You may not use the AI or create questions (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question or request */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `VARIANTS_ALREADY_GOING`, or the model cannot be used */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The groups, format, difficulty or instruction are not allowed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_variant_request_api_v1_variant_requests__request_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantRequestOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question or request */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_variant_request_api_v1_variant_requests__request_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantRequestOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question or request */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
