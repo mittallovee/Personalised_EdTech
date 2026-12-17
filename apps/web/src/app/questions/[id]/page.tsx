@@ -20,6 +20,7 @@ import { MetadataField } from "@/components/metadata-field";
 import { OptionsField } from "@/components/options-field";
 import { PassagePanel } from "@/components/passage-panel";
 import { ReturnForm } from "@/components/return-form";
+import { SimilarPanel } from "@/components/similar-panel";
 import { TypedAnswerField } from "@/components/typed-answer-field";
 import { TemplatePanel } from "@/components/template-panel";
 import { StateBadge, WorkflowBar } from "@/components/workflow-bar";
@@ -665,6 +666,7 @@ function Editor({ initial, myId }: { initial: Question; myId: string }) {
         <div className="grid content-start gap-4">
           <FindingsPanel findings={save.findings} title={findingsTitle(flow.review_revision_id)} />
           <DuplicatesPanel questionId={initial.id} myId={myId} stamp={steps} state={flow.state} />
+          <SimilarPanel questionId={initial.id} stamp={steps} />
           {editable && !archived && NUMERIC_TYPES.includes(String(save.content.question_type)) && (
             <TemplatePanel questionId={initial.id} content={save.content} prepare={save.flush} />
           )}
