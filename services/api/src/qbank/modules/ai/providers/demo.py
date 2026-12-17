@@ -7,14 +7,16 @@ always valid for the question asked, and they are plainly fake (a translation is
 the language name added). It is **never** on by itself: ``AI_DEMO_PROVIDER=true`` turns it on for
 the whole process, and the settings refuse that outside local development and tests.
 
-Because the API and the worker are separate processes, it keeps no state. A batch's id carries what
-the worker needs later (when it was sent, which answer it is for), and a batch is "done" a few
+Because the API and the worker are separate processes, it keeps no state (apart
+from a counter that numbers made-up variants so they differ). A batch's id carries what the worker
+needs later (when it was sent, which answer it is for), and a batch is "done" a few
 seconds after it was sent. That is enough for an Economy *verification* to complete; the other
 operations' answers need the question itself, which a stateless batch no longer has, so they end as
 an unusable answer. Documented in ``docs/operations/m5-demo.md``.
 """
 
 import hashlib
+import itertools
 import json
 import math
 import re
@@ -71,6 +73,9 @@ EMBEDDING_MODEL = ModelInfo(
     kind=ModelKind.EMBEDDING,
 )
 _EMBEDS = (Provider.OPENAI, Provider.GOOGLE)
+# Variants of one request are asked for one by one with the same request, so the demo numbers them
+# to keep them apart (otherwise each would be a copy of the first and dropped).
+_VARIANT_NUMBERS = itertools.count(1)
 
 
 def demo_vector(text: str, dimensions: int) -> tuple[float, ...]:
@@ -255,6 +260,31 @@ class DemoProvider:
         suffix = f" [{blocks.get('target_language', 'translated')}]"
         return {"content_json": json.dumps(_suffixed(question, suffix), ensure_ascii=False)}
 
+    def _variant(self, request: StructuredRequest) -> dict[str, Any]:
+        """A made-up variant for "Make variants": the source in the same format, with its stem
+        marked and numbered. Only the source's own format is offered; another format has no
+        made-up answer, so that variant ends as a provider failure (plainly, in the counts)."""
+        blocks = _blocks(request)
+        question = _json(blocks.get("source_question"))
+        target = _json(blocks.get("target"))
+        if not (
+            isinstance(question, dict)
+            and isinstance(target, dict)
+            and target.get("format") == question.get("question_type")
+        ):
+            raise ProviderError(ProviderErrorKind.BAD_OUTPUT)
+        stem = question.get("stem")
+        if not (
+            isinstance(stem, list)
+            and stem
+            and isinstance(stem[0], dict)
+            and isinstance(stem[0].get("text"), str)
+        ):
+            raise ProviderError(ProviderErrorKind.BAD_OUTPUT)
+        mark = f" (demo variant {next(_VARIANT_NUMBERS)})"
+        made = {**question, "stem": [{**stem[0], "text": stem[0]["text"] + mark}, *stem[1:]]}
+        return {"content_json": json.dumps(made, ensure_ascii=False)}
+
     def generate_structured(self, api_key: str, request: StructuredRequest) -> StructuredResult:
         del api_key
         answers: dict[str, Callable[[StructuredRequest], dict[str, Any]]] = {
@@ -262,6 +292,7 @@ class DemoProvider:
             "question_answer": self._solve,
             "question_review": self._verify,
             "question_translation": self._translate,
+            "question_variant": self._variant,
             "page_questions": self._page_questions,
             "concept_prerequisites": self._concept_prerequisites,
             "smoke": self._smoke,

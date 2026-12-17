@@ -45,6 +45,8 @@ section 4 (`uv run ruff check . && uv run ruff format --check . && uv run mypy &
 
 **M11 has started (11a, ADR-0031).** The database image is now `pgvector/pgvector:0.8.6-pg17-trixie` (PostgreSQL 17 with pgvector): the next `docker compose up` downloads it once and keeps the data volume. Migration `0062` follows `0058`.
 
+**M11 built (17 Dec 2026, cloud session; 11a to 11i, no real model or server run).** Find similar: embeddings stored per question in the background once an admin switches it on (migration `0064`, job `search.embed_question`), `GET /bank/similar`, preparing the whole bank and deleting it (migration `0065`, job `search.embed_backfill`), and the screens. Make variants: the AI proposes up to 10 variants, each checked alone, a person keeps them as drafts linked to the source (migration `0066`, job `ai.variants`, prompt `variants-v1`), and the screens. **Before deploying `0064`, check that RDS offers pgvector** ([m11-demo.md section 0](./m11-demo.md#0-before-the-first-deploy-that-carries-migration-0064)). Demo and what is not verified: [m11-demo.md](./m11-demo.md). Migration chain: 0062 to 0066.
+
 ## The AWS deployment (what exists now)
 - **Account:** the owner's own AWS account on the **Paid plan** (the Free plan blocked S3), region **us-east-1**. Credits carry over.
 - **What runs:** one `t4g.small` server (all containers via `compose.yaml` + `compose.aws.yaml`, HTTPS by Caddy), RDS PostgreSQL 17

@@ -192,6 +192,21 @@ function describeAi(
       href: null,
     };
   }
+  if (kind === "VARIANTS_PROPOSED") {
+    const proposed = typeof data["proposed"] === "number" ? data["proposed"] : 0;
+    return {
+      title:
+        proposed === 0
+          ? "No variant could be made"
+          : `${proposed} ${proposed === 1 ? "variant is" : "variants are"} ready to look at`,
+      detail:
+        proposed === 0
+          ? "Open the question to see why, and try again."
+          : "Nothing is created until you choose the ones to keep.",
+      questionId,
+      href: null,
+    };
+  }
   if (kind === "CONCEPT_LINKS_SUGGESTED") {
     const proposed = typeof data["proposed"] === "number" ? data["proposed"] : null;
     const failed = typeof data["batches_failed"] === "number" ? data["batches_failed"] : 0;

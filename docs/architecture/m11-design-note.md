@@ -1,6 +1,6 @@
 # M11 Design Note: Find similar and variants
 
-> Status: **Approved by the owner on 2026-12-12, with all the recommendations (M11-D1 to D10). Built so far: 11a.** (written 2026-12-08). Fourth milestone of Phase 2
+> Status: **Approved by the owner on 2026-12-12, with all the recommendations (M11-D1 to D10). Built: 11a to 11j: the demo notes ([m11-demo.md](../operations/m11-demo.md)) and the browser journey (T99, with the demo provider).** (written 2026-12-08). Fourth milestone of Phase 2
 > ([Phase 2 plan](./phase-2-plan.md), D1 to D10 accepted 2026-12-01; **D3 there: keep the `t4g.small` server until M11 measures; D4: the coaching's own key, a smaller embedding, exact search first**).
 > Requirements: **F-04** (semantic "find similar" search, P2), **H-11** (AI variant generation: count, mixed target type and difficulty, instructions, keeps the primary concept, P2)
 > · ADRs 0002 (modular monolith), 0004 and 0008 (they already planned pgvector for Phase 2), 0005 (tenant isolation), 0020 (frozen revisions), 0023 (AI keys)
@@ -68,28 +68,34 @@ Both reuse what exists: the AI operations, the coaching's own keys, the cost sho
 - `ai_models` gains `kind text NOT NULL DEFAULT 'CHAT' CHECK (kind IN ('CHAT','EMBEDDING'))` and the admin's `overlay_kind`. (A `dimensions` column was planned; no provider's list says which sizes a model can return, so it is left out, see ADR-0031.) The model refresh sets `kind` from the provider's list (OpenAI: names with `embedding`; Google: models that support `embedContent`); an admin's overlay can correct it.
 - `question_links.kind` allows `'VARIANT'`.
 
-**0063: the embeddings table** (and the extension). `CREATE EXTENSION IF NOT EXISTS vector` runs as the owner role (the same way `pg_trgm` was added in 0030). New tenant table **`question_embeddings`**, row-level security **forced**, a policy on `organization_id`, and the table is added to the tenant-isolation test:
+**0063 (built in 11b): `ai_embedding_settings`**, one row per coaching: on or off, the model, the monthly cap in US dollars and the admin charged. The two tables below therefore take 0064 and 0065.
+
+**0064: the embeddings table** (and the extension). `CREATE EXTENSION IF NOT EXISTS vector` runs as the owner role (the same way `pg_trgm` was added in 0030). New tenant table **`question_embeddings`**, row-level security **forced**, a policy on `organization_id`, and the table is added to the tenant-isolation test:
 
 | Column | Meaning |
 |---|---|
 | `organization_id`, `master_id` | primary key together; composite foreign key to `question_masters (organization_id, id)`, `ON DELETE CASCADE` (a deleted question loses its vector) |
-| `revision_id` | the revision whose text was embedded (the one the bank shows, §6) |
 | `text_hash` | SHA-256 of the exact text that was embedded; if it is unchanged after an edit, nothing is re-embedded and nothing is paid for |
 | `model_ref` | the `ai_models.id` that made the vector; `model_id`, `dimensions` are copied in, so a vector is never compared with one of another model or size (the search filters on them) |
 | `embedding` | `halfvec(768)` (a fixed size in 0063; a different size would be a new column in a later migration, by an ADR note) |
 | `truncated` | whether the text was cut at the limit (M11-D4) |
 | `embedded_at` | when |
 
-There is **one row per question** (the bank's shown revision), not one per historical revision as the Phase 2 plan sketched: older revisions are never searched, and a row per revision would multiply the storage by the number of edits. If you prefer one per revision anyway, say so (it changes only this table and the cleanup).
-**No vector index in M11** (M11-D3). Grants: the app role reads and writes; the worker role writes; `qbank_ingest` has nothing.
+**As built in 11c:** there is no `revision_id` column: the job reads the text from the bank row (the shown revision), and `text_hash` (of the model and the exact text sent) is what decides whether anything is due, so a revision id would add nothing. Migration 0064 also gives `ai_embedding_settings` two columns, `spent_period` and `spent_usd`, so the monthly cap (M11-D5) is checked under that row's lock: an estimate is added when a call is reserved and corrected to the real cost when it is settled. The job is `search.embed_question` (the table lives in the search module), queued by every bank write (`save_entry`) with the key "question and hash", so repeated saves of the same text queue one job and a changed text queues a new one.
 
-**0064: variant requests** (the grouping of M11-D9). `variant_requests` (tenant table, forced RLS): `id`, `organization_id`, `source_master_id` (composite FK), `source_revision_id`, `source_version_number`, `requested_by`, `model_ref`, `instruction` (at most 500 characters, plain text), `groups` (JSON: list of `{count, question_type, difficulty}`; validated, total at most 10), `state` (`QUEUED`, `RUNNING`, `DONE`, `PARTIAL`, `FAILED`, `CANCELLED`), counts, token and cost totals, timestamps. Each variant is an `ai_runs` row (operation `VARIANTS`, with `variant_request_id` and `variant_index` as two new nullable columns, composite FK) holding the proposed content in `result`, as the translation run does; **applying** one calls `create_variant` and marks it `APPLIED`. Nothing in these tables is the only copy of a question: a created draft is an ordinary question.
+**Measured in 11c (T95, made-up vectors, exact scan, no index; a developer machine, so expect the `t4g.small` server to be a few times slower):** 50,000 vectors take **83 MB** and a search **about 0.03 to 0.05 s**; 100,000 take **158 MB** and **about 0.05 to 0.06 s** (0.09 s with one CPU core). That supports M11-D3 (no index for now) and Phase 2 plan D3 (keep the server) until a real bank says otherwise.
+
+There is **one row per question** (the bank's shown revision), not one per historical revision as the Phase 2 plan sketched: older revisions are never searched, and a row per revision would multiply the storage by the number of edits. If you prefer one per revision anyway, say so (it changes only this table and the cleanup).
+**No vector index in M11** (M11-D3). Grants: the app role reads and writes (the worker role works through it); `qbank_ingest` has nothing.
+
+**0065: variant requests** (the grouping of M11-D9). `variant_requests` (tenant table, forced RLS): `id`, `organization_id`, `source_master_id` (composite FK), `source_revision_id`, `source_version_number`, `requested_by`, `model_ref`, `instruction` (at most 500 characters, plain text), `groups` (JSON: list of `{count, question_type, difficulty}`; validated, total at most 10), `state` (`QUEUED`, `RUNNING`, `DONE`, `PARTIAL`, `FAILED`, `CANCELLED`), counts, token and cost totals, timestamps. Each variant is an `ai_runs` row (operation `VARIANTS`, with `variant_request_id` and `variant_index` as two new nullable columns, composite FK) holding the proposed content in `result`, as the translation run does; **applying** one calls `create_variant` and marks it `APPLIED`. Nothing in these tables is the only copy of a question: a created draft is an ordinary question.
 
 ## 6. Embedding the bank (F-04)
 
 - **When.** `sync_bank` already runs on every change to a question, in the same transaction, and works out the text of the shown revision. After it, if the coaching has Find similar switched on, it queues one job `embed.question` (key = the question id, so many quick edits become one job). The **job**, not the save, calls the provider, so a provider outage never slows or fails a save: the question simply shows "not searchable by meaning yet" until its job succeeds (retried with backoff, as other jobs are).
 - **What the job does.** Re-reads the question (never trusts the queued text), builds the text (M11-D4), takes its hash; if the stored row has the same hash, model and size, it stops. Otherwise it reserves the cost (M11-D5), asks the provider's `embed` for **768 numbers**, checks the answer (a list of exactly 768 finite numbers; anything else is a failed attempt and counted, the bad text is never logged), writes the row in the question's own coaching context (row-level security applies to the worker's write as well), and settles the cost.
 - **Backfill.** Switching the feature on (or changing the model) queues **batches of 100 questions** as jobs, resumable, with a progress row ("9,100 of 12,400"), cancellable, and a **dry run that shows the cost first**. A command `qbank embed-backfill --organization … [--dry-run]` does the same for an operator, like `reindex-bank`.
+- **As built in 11e:** the run is recorded on the settings row (migration **0065**: `backfill_run`, start, end and `backfill_problem`), not a separate progress table; progress is counted live (questions with text, not archived, against those with a vector from the chosen model). `POST /ai/embedding/backfill` defaults to `dry_run=true`; batches are the job `search.embed_backfill`, one provider call per 100 questions. A cap, a budget or a refusal stops the run and `GET /ai/embedding` shows why (`last_stop`). `DELETE /ai/embedding` works only while the switch is off (`EMBEDDING_STILL_ON`). The `qbank embed-backfill` command is **left out**: the admin button does the same, and the deployed server has no admin session to charge from the command line. The variant requests table therefore takes migration **0066**.
 - **Changing the model** keeps the old vectors until the new ones exist (a question with only an old-model vector is searched against the old model's vectors only, which are never compared with new ones). The search says "N questions are still being prepared" while both exist.
 - **Switching it off** stops the jobs; the vectors stay (and stay private to the coaching) until an admin presses **Delete embeddings**, which removes them.
 - **What is never done:** the key is the coaching's, sealed (ADR-0023); the text is sent as data only; nothing from the provider's answer is stored except the numbers; **an error never contains the question text or the key**.
@@ -102,6 +108,8 @@ There is **one row per question** (the bank's shown revision), not one per histo
 2. Take the question's vector (if it has none: answer `409 EMBEDDING_NOT_READY` with a plain sentence, or `409 FIND_SIMILAR_OFF` when the feature is off).
 3. Find the closest by cosine distance among **the same coaching's vectors with the same model and size**, joined to `bank_index` with the bank's **visibility conditions** (not archived, not the question itself, private only if the person may see it), `ORDER BY distance, master_id LIMIT n`. Exact scan; a statement timeout like the duplicates finder (`SearchTimedOut` becomes the same friendly 503-style answer).
 4. Answer: code, state, preview, language, type, difficulty and the **closeness word** (M11-D7). Also marks which of them are *already* an exact or near duplicate of the question (so the screen does not show them twice) and which are *variants of it or its source* (shown as such).
+
+**As built in 11d:** the cut-offs are cosine distance below **0.10** for "very close" and below **0.25** for "close" (`search/similar.py`), first values from made-up examples, not measured with a real model. The answer also says `other_model` when the question's own vector was made by a model that is no longer the chosen one. Marking *variants* in the list waits for the variant links (11g).
 
 It is **evidence only**. It cannot approve, reject, merge, archive or change anything; the duplicate decision flow is unchanged.
 
@@ -118,7 +126,11 @@ It is **evidence only**. It cannot approve, reject, merge, archive or change any
 
 A variant that fails is dropped and counted by reason (like M10's "Not saved: …"); the others are kept. Each variant's cost is recorded in the ledger by its run id; the request shows the total.
 
+**As built in 11f:** migration **0066** makes `variant_requests` and **`variant_items`** (one row per variant: target, state `PENDING`/`RUNNING`/`PROPOSED`/`DROPPED`/`FAILED`/`APPLIED`, reason, proposed content, cost, the ledger reservation) instead of `ai_runs` rows: a variant has no question revision of its own, and the request is what the person sees. The prompt is the module's own (`variants_prompt.py`, version `variants-v1`, like M10's "Suggest links"), not a prompt-library entry, so admins cannot edit it yet. Drop reasons: `NOT_JSON`, `WRONG_FORMAT`, `LANGUAGE_CHANGED`, `LABELS_FROM_MODEL`, `FAILS_CHECKS` (an error the source does not have), `SAME_AS_SOURCE`, `SAME_AS_ANOTHER`. A budget, key or model refusal stops the rest of the request (`error_code`); the requester is notified (`VARIANTS_PROPOSED`) when it ends. The job is `ai.variants`.
+
 **Applying:** `POST /api/v1/variant-requests/{id}/apply` with the list of variant indexes the person ticked. For each: `create_variant` (read the source again; refuse with `OUT_OF_DATE` if the source revision the run read has changed, as translation does; `create_question` as the person; `add_link(kind VARIANT)` with the **source version number**; audit `QUESTION_VARIANT_LINKED`). Idempotent (`Idempotency-Key`; applying twice never creates twice). **Nothing is published, submitted or reviewed by this**: the new drafts sit in the person's own drafts. They are embedded and become findable like any question.
+
+**As built in 11g:** `POST /variant-requests/{id}/apply` with `{"items": [1, 3]}` answers a status per variant (`APPLIED`, `OUT_OF_DATE`, `NEEDS_REVIEW`, `NOT_PROPOSED`) and the draft made; idempotency comes from the variant's own state (a kept variant returns the draft made the first time), so no `Idempotency-Key` is needed. `GET /questions/{id}/variants` lists the variants the caller may open, and a question read has `variant_of` (source, version, "source updated"), like `translation_of`. The link's language is the source's.
 
 **Source read:** the source can be of any state the person may read. A variant is made from the source's **shown revision**, and the link names its **version number**, so "the source changed since" is worked out when read (the translation notice, reused). A variant whose source is **archived or deleted** keeps its link (the link is history).
 
@@ -188,7 +200,7 @@ The coaching, the person and their rights are resolved on the server on every re
 |---|---|---|
 | 11a | ADR-0031; the pgvector check; local and CI database image; migration 0062 (operation checks, model `kind`, link kind); catalogue lists embedding models; `Embedder` interface with the fake and demo providers | T97 (part) |
 | 11b | OpenAI and Google embedders; the AI settings for `EMBED` (model, cap, the switch); the "needs an OpenAI or Google key" message; estimate | T96 (part), T97 |
-| 11c | Migration 0063 (`question_embeddings`, forced RLS); the `embed.question` job from `sync_bank`; the text builder and hash; metering; synthetic-speed test | T90, T91 (part), T95 |
+| 11c | Migration 0064 (`question_embeddings`, forced RLS); the `search.embed_question` job from the bank write; the text builder and hash; metering; synthetic-speed test | T90, T91 (part), T95 |
 | 11d | `GET /bank/similar`: query, visibility, closeness words, error codes | T91, T92 |
 | 11e | Backfill (jobs, progress, dry run, cancel, delete) and the `embed-backfill` command | T93 |
 | 11f | Migration 0064 (`variant_requests`, run columns); the `VARIANTS` operation: prompt, validation, labels copied by the server; estimate | T94 (part) |
@@ -196,6 +208,9 @@ The coaching, the person and their rights are resolved on the server on every re
 | 11h | Web: Find similar panel, bank action, AI settings section | T98 (part) |
 | 11i | Web: Make variants (groups, cost, progress, side-by-side, create) and the "Variants / Variant of" display; **optional** typed "search by meaning" if you answer M11-D6 with (b) | T98 |
 | 11j | M11 demo notes with the measured speed and size, the browser journey, review pass, handoff and checklist updates, regenerate the OpenAPI file and client | T99 |
+
+11b is in two pull requests (the two embedders; then the settings and the switch), and the cost estimate moves to 11e, where the dry run is.
+Each embedding call takes at most 100 texts. Neither embedder has been run against the real service yet.
 
 Ten PRs at most, as the plan said (8 to 10). If M11-D6 stays (a), 11i is part of 11h and 11j.
 

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from qbank.core.auth import CurrentPrincipal, Principal
 from qbank.core.db import Database, get_database
+from qbank.core.errors import NotFound
 from qbank.core.etag import IfMatchHeader, etag, flow_etag
 from qbank.core.idempotency import IdempotencyKeyHeader
 from qbank.core.pagination import DEFAULT_LIMIT, MAX_LIMIT, PageInfo, decode_cursor, encode_cursor
@@ -27,7 +28,10 @@ from qbank.modules.questions.schemas import (
     RevisionSummary,
     SaveQuestion,
     TranslationOfOut,
+    VariantItemOut,
+    VariantOfOut,
 )
+from qbank.modules.questions.translation import variants_made
 
 router = APIRouter(prefix="/api/v1/questions", tags=["questions"])
 
@@ -94,6 +98,16 @@ def _out(session: Session, view: service.QuestionView, principal: Principal) -> 
                 source_updated=view.translation.source_updated,
             )
             if view.translation is not None
+            else None
+        ),
+        variant_of=(
+            VariantOfOut(
+                source_id=view.variant.source_id,
+                source_code=view.variant.source_code,
+                source_version_number=view.variant.source_version_number,
+                source_updated=view.variant.source_updated,
+            )
+            if view.variant is not None
             else None
         ),
     )
@@ -233,6 +247,36 @@ def get_question(
         result = _out(session, service.get_question(session, principal, question_id), principal)
     response.headers["ETag"] = etag(result.revision)
     return result
+
+
+@router.get(
+    "/{question_id}/variants",
+    summary="The questions made as variants of this one (H-11)",
+    description="Newest first, only those you may open. Each names the version of this question it"
+    " was made from.",
+    responses={**_DENIED, **_NOT_FOUND},
+)
+def list_variants(
+    question_id: UUID,
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+) -> list[VariantItemOut]:
+    with database.transaction(principal.tenant_context) as session:
+        service.get_question(session, principal, question_id)  # "not found" if it may not be read
+        found = []
+        for made in variants_made(session, question_id):
+            try:
+                service.get_question(session, principal, made.question_id)
+            except NotFound:
+                continue  # someone else's draft: it does not exist for this person
+            found.append(
+                VariantItemOut(
+                    question_id=made.question_id,
+                    code=made.code,
+                    source_version_number=made.source_version_number,
+                )
+            )
+        return found
 
 
 @router.put(

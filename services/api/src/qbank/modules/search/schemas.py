@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -115,4 +116,27 @@ class ConceptCounts(BaseModel):
     data: list[ConceptCount] = Field(
         description="Only concepts that have at least one question you may see. A concept merged"
         " into another is counted under that one, and a question is counted once."
+    )
+
+
+class SimilarQuestion(BaseModel):
+    """A question whose meaning is close to the one asked about (F-04)."""
+
+    question: BankItem
+    closeness: Literal["VERY_CLOSE", "CLOSE", "RELATED"] = Field(
+        description="How close, in words; the list is ordered by the exact distance."
+    )
+    exact_duplicate: bool = Field(
+        description="Also an exact duplicate of the question (the duplicate check lists it too)."
+    )
+    distance: str | None = Field(
+        description="The cosine distance (0 is the same meaning), for admins only; else null."
+    )
+
+
+class SimilarOut(BaseModel):
+    data: list[SimilarQuestion]
+    other_model: bool = Field(
+        description="The question was prepared with a model that is no longer the chosen one, so"
+        " it is compared only with questions of that model until it is prepared again."
     )
