@@ -78,8 +78,7 @@ def setup_error_tracking(settings: Settings, service: str) -> bool:
             "stack_frame_variables": False,
             "frame_context_lines": 0,
         },
-        traces_sample_rate=0.0,
-        profiles_sample_rate=0.0,
+        traces_sample_rate=0.0,  # no performance data; profiling is off unless asked for (SDK 3)
         max_breadcrumbs=0,
         server_name="",
         # Our logs already hold what is useful; sending them here too would risk personal data.
