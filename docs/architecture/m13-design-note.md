@@ -1,6 +1,6 @@
 # M13 Design Note: Storage, one-time copy, phone OTP
 
-> Status: **Proposed, written 2026-12-17, for the owner to approve or change. Nothing is built yet.** Sixth and last milestone of Phase 2
+> Status: **Approved by the owner on 2026-12-18, all decisions M13-D1 to D15 as written. Nothing is built yet.** Sixth and last milestone of Phase 2
 > ([Phase 2 plan](./phase-2-plan.md), section 5 "M13", gates in section 6). It is **three independent parts**, so a hold-up in one never stops the others.
 > Requirements: **G-10** (storage dashboard and safe deletion of originals), **A-08** (one-time independent copy of a coaching's educational dataset to another coaching),
 > **B-03** (mobile OTP login), **B-06** (password reset without an admin, here by OTP; all P2).

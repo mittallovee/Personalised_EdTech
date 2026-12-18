@@ -6,7 +6,7 @@
 > Third milestone: [M10 design note](./m10-design-note.md) (approved 2026-12-07; built, not yet run on a real syllabus or model).
 > Fourth milestone: [M11 design note](./m11-design-note.md) (approved 2026-12-12; built 2026-12-17, not yet run with a real model).
 > Fifth milestone: [M12 design note](./m12-design-note.md) (approved 2026-12-13; the spike comes first).
-> Sixth milestone: [M13 design note](./m13-design-note.md) (proposed 2026-12-17, waiting for the owner).
+> Sixth milestone: [M13 design note](./m13-design-note.md) (approved 2026-12-18; not built yet).
 > Follows Phase 1 sign-off ([phase-1-signoff.md](../operations/phase-1-signoff.md)). Phase plan row:
 > [02-phase-plan.md](../product/02-phase-plan.md) §2. Requirements: the 17 rows marked P2 in
 > [01-requirements.md](../product/01-requirements.md), plus the "tuned in P2" half of G-05.
