@@ -41,6 +41,9 @@ class IngestPage(Base):
     thumb_key: Mapped[str | None]
     width: Mapped[int | None]
     height: Mapped[int | None]
+    # Bytes of the picture, thumbnail and figure crops kept for the page (migration 0067). NULL
+    # means not counted yet (a page made before it), never zero.
+    image_bytes: Mapped[int | None]
     text: Mapped[str | None]
     figures: Mapped[list[dict[str, object]]] = mapped_column(JSONB, default=list)
     warnings: Mapped[list[str]] = mapped_column(JSONB, default=list)
