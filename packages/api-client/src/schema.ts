@@ -3861,6 +3861,26 @@ export interface paths {
         patch: operations["rename_group_api_v1_ingest_groups__group_id__patch"];
         trace?: never;
     };
+    "/api/v1/storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Space used by this coaching's uploads and pictures (G-10)
+         * @description Owner and admins. Totals in bytes by kind, and the largest originals with how many questions were made from each. Sizes come from the database only. Pages made before sizes were kept are listed as `pages_not_counted` until an operator has measured them.
+         */
+        get: operations["read_storage_api_v1_storage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6702,6 +6722,13 @@ export interface components {
             data: components["schemas"]["OrganizationOut"][];
             page: components["schemas"]["PageInfo"];
         };
+        /** OriginalsUsage */
+        OriginalsUsage: {
+            /** Files */
+            files: number;
+            /** Bytes */
+            bytes: number;
+        };
         /**
          * Outcome
          * @enum {string}
@@ -6761,6 +6788,21 @@ export interface components {
             next_cursor: string | null;
             /** Has More */
             has_more: boolean;
+        };
+        /** PagePicturesUsage */
+        PagePicturesUsage: {
+            /** Pages */
+            pages: number;
+            /**
+             * Pages Not Counted
+             * @description Pages made before sizes were kept. Their size is **not** in `bytes` yet.
+             */
+            pages_not_counted: number;
+            /**
+             * Bytes
+             * @description Pictures, thumbnails and figure crops of the counted pages.
+             */
+            bytes: number;
         };
         /** PairingSummaryOut */
         PairingSummaryOut: {
@@ -7341,6 +7383,13 @@ export interface components {
             /** Data */
             data: components["schemas"]["QuestionSummary"][];
             page: components["schemas"]["PageInfo"];
+        };
+        /** QuestionPicturesUsage */
+        QuestionPicturesUsage: {
+            /** Pictures */
+            pictures: number;
+            /** Bytes */
+            bytes: number;
         };
         /** QuestionSummary */
         QuestionSummary: {
@@ -8277,6 +8326,72 @@ export interface components {
          * @enum {string}
          */
         Step: "SUBMIT" | "RETURN" | "PASS_QC" | "APPROVE" | "PUBLISH" | "WITHDRAW" | "START_CORRECTION";
+        /** StorageFileOut */
+        StorageFileOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** File Name */
+            file_name: string;
+            /** Kind */
+            kind: string;
+            /** State */
+            state: string;
+            /**
+             * Byte Size
+             * @description The original as it was sent.
+             */
+            byte_size: number;
+            /**
+             * Page Bytes
+             * @description Its counted page pictures, thumbnails and figure crops.
+             */
+            page_bytes: number;
+            /** Pages */
+            pages: number;
+            /** Pages Not Counted */
+            pages_not_counted: number;
+            /**
+             * Questions Made
+             * @description Questions made from this file. They stay if the file is ever deleted.
+             */
+            questions_made: number;
+            /**
+             * Uploaded By
+             * Format: uuid
+             */
+            uploaded_by: string;
+            /** Uploaded By Name */
+            uploaded_by_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** StorageOut */
+        StorageOut: {
+            originals: components["schemas"]["OriginalsUsage"];
+            page_pictures: components["schemas"]["PagePicturesUsage"];
+            question_pictures: components["schemas"]["QuestionPicturesUsage"];
+            /**
+             * Total Bytes
+             * @description The three parts above added up (counted bytes only).
+             */
+            total_bytes: number;
+            /**
+             * Files
+             * @description The originals taking most space, first.
+             */
+            files: components["schemas"]["StorageFileOut"][];
+            /**
+             * Note
+             * @description What the numbers leave out: old file versions kept for 30 days and backups.
+             */
+            note: string;
+        };
         /** TemplateOut */
         TemplateOut: {
             /**
@@ -24591,6 +24706,65 @@ export interface operations {
             };
             /** @description No such document or group of yours in this coaching (`NOT_FOUND`) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_storage_api_v1_storage_get: {
+        parameters: {
+            query?: {
+                /** @description How many originals to list. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

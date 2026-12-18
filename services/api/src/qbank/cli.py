@@ -46,6 +46,7 @@ from qbank.modules.identity.service import create_platform_admin
 from qbank.modules.ingestion.golden import live_reader, measure, sign_off_table
 from qbank.modules.ingestion.golden_score import Report
 from qbank.modules.ingestion.models import GoldenCase, GoldenSet
+from qbank.modules.ingestion.public import measure_pages
 from qbank.modules.questions.public import reindex_bank
 
 MIN_PASSWORD_LENGTH = 12
@@ -146,6 +147,38 @@ def _reindex_bank(args: argparse.Namespace) -> int:
                 if after is None:
                     break
             print(f"Coaching {organization_id}: {rebuilt} questions indexed")
+    finally:
+        database.dispose()
+    return 0
+
+
+def _measure_pages(args: argparse.Namespace) -> int:
+    """Count the pages made before migration 0067 (M13 13a): read each stored picture once and keep
+    its size, so the storage dashboard can add them up. Safe to repeat; it only touches pages not
+    counted yet. It reads files from storage but changes nothing else."""
+    from qbank.core.config import get_settings
+
+    owner_url = os.environ.get("MIGRATION_DATABASE_URL")
+    if not owner_url:
+        print("Set MIGRATION_DATABASE_URL (table-owner connection).", file=sys.stderr)
+        return 2
+    database = Database(owner_url)
+    storage = get_settings().storage()
+    try:
+        with database.transaction(TenantContext(is_platform=True)) as session:
+            organizations = list(session.scalars(text("SELECT id FROM organizations ORDER BY id")))
+        for organization_id in organizations:
+            counted = 0
+            while True:  # one transaction per batch, so a long run never holds one open
+                with database.transaction(
+                    TenantContext(organization_id=organization_id)
+                ) as session:
+                    done = measure_pages(session, storage, organization_id)
+                counted += done
+                if done == 0:
+                    break
+            if counted:
+                print(f"Coaching {organization_id}: {counted} pages counted")
     finally:
         database.dispose()
     return 0
@@ -470,6 +503,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     reindex.add_argument("--organization", help="Only this coaching (its id); default: all")
     reindex.set_defaults(handler=_reindex_bank)
+
+    measure_pages_cmd = commands.add_parser(
+        "measure-pages",
+        help="Count the stored size of page pictures made before sizes were kept (M13 13a)",
+    )
+    measure_pages_cmd.set_defaults(handler=_measure_pages)
 
     rotate = commands.add_parser(
         "rotate-ai-keys",

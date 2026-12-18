@@ -3,7 +3,7 @@
 from collections.abc import Collection
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from qbank.core.errors import NotFound
@@ -11,7 +11,7 @@ from qbank.core.storage import Missing, Storage
 from qbank.modules.assets.images import MAX_BYTES, MAX_PIXELS
 from qbank.modules.assets.models import Asset
 
-__all__ = ["MAX_BYTES", "MAX_PIXELS", "existing_image_ids", "read_image"]
+__all__ = ["MAX_BYTES", "MAX_PIXELS", "existing_image_ids", "picture_usage", "read_image"]
 
 
 def existing_image_ids(session: Session, ids: Collection[UUID]) -> set[UUID]:
@@ -36,3 +36,13 @@ def read_image(session: Session, storage: Storage, asset_id: UUID) -> tuple[str,
         return asset.content_type, storage.get(asset.storage_key)
     except Missing as exc:
         raise NotFound("No such picture.") from exc
+
+
+def picture_usage(session: Session) -> tuple[int, int]:
+    """How many pictures the coaching keeps and their total bytes (the storage dashboard, G-10)."""
+    count, size = session.execute(
+        select(func.count(Asset.id), func.coalesce(func.sum(Asset.byte_size), 0)).where(
+            Asset.kind == "IMAGE"
+        )
+    ).one()
+    return int(count), int(size)

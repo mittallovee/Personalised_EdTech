@@ -70,6 +70,7 @@ TABLE = {
     Action.USE_INGEST: (True, True, True, False, True),
     Action.MANAGE_INGEST: (False, True, True, False, True),
     Action.MANAGE_PLATFORM_PROMPTS: (False, False, False, True, True),
+    Action.VIEW_STORAGE: (False, True, True, False, True),
 }
 WHO = (FACULTY, ADMIN, OWNER, PLATFORM, PLATFORM_ACTING)
 

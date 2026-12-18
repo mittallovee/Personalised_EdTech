@@ -23077,6 +23077,89 @@
           }
         }
       }
+    },
+    "/api/v1/storage": {
+      "get": {
+        "tags": [
+          "storage"
+        ],
+        "summary": "Space used by this coaching's uploads and pictures (G-10)",
+        "description": "Owner and admins. Totals in bytes by kind, and the largest originals with how many questions were made from each. Sizes come from the database only. Pages made before sizes were kept are listed as `pages_not_counted` until an operator has measured them.",
+        "operationId": "read_storage_api_v1_storage_get",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "How many originals to list.",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "How many originals to list."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not do this (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -29341,6 +29424,24 @@
         ],
         "title": "OrganizationPage"
       },
+      "OriginalsUsage": {
+        "properties": {
+          "files": {
+            "type": "integer",
+            "title": "Files"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files",
+          "bytes"
+        ],
+        "title": "OriginalsUsage"
+      },
       "Outcome": {
         "type": "string",
         "enum": [
@@ -29583,6 +29684,31 @@
           "has_more"
         ],
         "title": "PageInfo"
+      },
+      "PagePicturesUsage": {
+        "properties": {
+          "pages": {
+            "type": "integer",
+            "title": "Pages"
+          },
+          "pages_not_counted": {
+            "type": "integer",
+            "title": "Pages Not Counted",
+            "description": "Pages made before sizes were kept. Their size is **not** in `bytes` yet."
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes",
+            "description": "Pictures, thumbnails and figure crops of the counted pages."
+          }
+        },
+        "type": "object",
+        "required": [
+          "pages",
+          "pages_not_counted",
+          "bytes"
+        ],
+        "title": "PagePicturesUsage"
       },
       "PairingSummaryOut": {
         "properties": {
@@ -30770,6 +30896,24 @@
           "page"
         ],
         "title": "QuestionPage"
+      },
+      "QuestionPicturesUsage": {
+        "properties": {
+          "pictures": {
+            "type": "integer",
+            "title": "Pictures"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pictures",
+          "bytes"
+        ],
+        "title": "QuestionPicturesUsage"
       },
       "QuestionSummary": {
         "properties": {
@@ -32789,6 +32933,128 @@
           "START_CORRECTION"
         ],
         "title": "Step"
+      },
+      "StorageFileOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "byte_size": {
+            "type": "integer",
+            "title": "Byte Size",
+            "description": "The original as it was sent."
+          },
+          "page_bytes": {
+            "type": "integer",
+            "title": "Page Bytes",
+            "description": "Its counted page pictures, thumbnails and figure crops."
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages"
+          },
+          "pages_not_counted": {
+            "type": "integer",
+            "title": "Pages Not Counted"
+          },
+          "questions_made": {
+            "type": "integer",
+            "title": "Questions Made",
+            "description": "Questions made from this file. They stay if the file is ever deleted."
+          },
+          "uploaded_by": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uploaded By"
+          },
+          "uploaded_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploaded By Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "file_name",
+          "kind",
+          "state",
+          "byte_size",
+          "page_bytes",
+          "pages",
+          "pages_not_counted",
+          "questions_made",
+          "uploaded_by",
+          "uploaded_by_name",
+          "created_at"
+        ],
+        "title": "StorageFileOut"
+      },
+      "StorageOut": {
+        "properties": {
+          "originals": {
+            "$ref": "#/components/schemas/OriginalsUsage"
+          },
+          "page_pictures": {
+            "$ref": "#/components/schemas/PagePicturesUsage"
+          },
+          "question_pictures": {
+            "$ref": "#/components/schemas/QuestionPicturesUsage"
+          },
+          "total_bytes": {
+            "type": "integer",
+            "title": "Total Bytes",
+            "description": "The three parts above added up (counted bytes only)."
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/StorageFileOut"
+            },
+            "type": "array",
+            "title": "Files",
+            "description": "The originals taking most space, first."
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "description": "What the numbers leave out: old file versions kept for 30 days and backups."
+          }
+        },
+        "type": "object",
+        "required": [
+          "originals",
+          "page_pictures",
+          "question_pictures",
+          "total_bytes",
+          "files",
+          "note"
+        ],
+        "title": "StorageOut"
       },
       "TemplateOut": {
         "properties": {

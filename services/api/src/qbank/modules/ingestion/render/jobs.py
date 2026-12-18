@@ -59,15 +59,18 @@ def _store_page(
     base = f"org/{row.organization_id}/ingest-pages/{row.id}/{page.page_no}"
     image_key = thumb_key = None
     width = height = None
+    kept_bytes = 0  # everything stored for this page, for the storage dashboard (M13 13a)
     if page.image is not None:
         image_key, thumb_key = base, f"{base}-t"
         _keep(storage, image_key, page.image.jpeg)
         _keep(storage, thumb_key, page.image.thumb)
         width, height = page.image.width, page.image.height
+        kept_bytes += len(page.image.jpeg) + len(page.image.thumb)
     figures = []
     for index, figure in enumerate(page.figures, start=1):
         key = f"{base}-f{index}"
         _keep(storage, key, figure.jpeg)
+        kept_bytes += len(figure.jpeg)
         figures.append({"key": key, "width": figure.width, "height": figure.height})
     session.execute(
         insert(IngestPage)
@@ -80,6 +83,7 @@ def _store_page(
             thumb_key=thumb_key,
             width=width,
             height=height,
+            image_bytes=kept_bytes,
             text=page.text,
             figures=figures,
             warnings=page.warnings,
