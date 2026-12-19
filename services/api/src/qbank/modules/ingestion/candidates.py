@@ -119,6 +119,8 @@ def start_run(
             " settings.",
             code="INGEST_NO_MODEL",
         )
+    if file.purge_requested_at is not None:
+        raise Conflict("This document is being deleted.", code="INGEST_BEING_DELETED")
     if file.state not in ("READY", "DONE", "PARTIAL", "FAILED"):
         raise Conflict(
             "This document is not ready to be read yet, or is already being read.",

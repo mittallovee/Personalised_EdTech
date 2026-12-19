@@ -68,6 +68,8 @@ class Action(StrEnum):
     MANAGE_REVIEW_SETTINGS = "MANAGE_REVIEW_SETTINGS"
     # See how much space the coaching's uploads and pictures take (M13, G-10).
     VIEW_STORAGE = "VIEW_STORAGE"
+    # Delete an uploaded original for good (M13 13c, M13-D4). Behind the flag original_deletion.
+    PURGE_ORIGINAL = "PURGE_ORIGINAL"
 
 
 _ADMINS = frozenset({Role.OWNER, Role.ADMIN})
@@ -96,6 +98,7 @@ _ROLES_ALLOWED: dict[Action, frozenset[Role]] = {
     Action.MANAGE_INGEST: _ADMINS,
     Action.MANAGE_PLATFORM_PROMPTS: frozenset(),
     Action.VIEW_STORAGE: _ADMINS,
+    Action.PURGE_ORIGINAL: _ADMINS,
 }
 
 # Platform admins may do these without acting in a coaching (they work on platform-level data).

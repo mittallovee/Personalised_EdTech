@@ -30,6 +30,11 @@ KNOWN: dict[str, str] = {
         "Accept old Word files (.doc) in Uploads; they are converted to PDF in the sandbox"
         " (M9, G-02, ADR-0028). Off until the conversion step is built and measured on the server."
     ),
+    "original_deletion": (
+        "Let an Owner or admin delete an uploaded original for good: the file, every version of it,"
+        " its page pictures and its page text (M13, G-10, M13-D3). Off until the privacy review is"
+        " confirmed (K-15) and infra/aws/purge-rights.tf is applied."
+    ),
 }
 
 
