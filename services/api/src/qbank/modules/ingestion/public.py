@@ -11,5 +11,7 @@ RENDER_JOB = "ingest.render"
 SANDBOX_JOB_TYPES = frozenset({RENDER_JOB})
 # Reading pages with AI: the normal worker, which holds the AI keys (the sandbox holds none).
 EXTRACT_JOB = "ingest.extract"
+# Deleting an original for good (M13 13c): the normal worker, which holds the storage rights.
+PURGE_JOB = "ingest.purge"
 
-__all__ = ["EXTRACT_JOB", "RENDER_JOB", "SANDBOX_JOB_TYPES", "measure_pages"]
+__all__ = ["EXTRACT_JOB", "PURGE_JOB", "RENDER_JOB", "SANDBOX_JOB_TYPES", "measure_pages"]

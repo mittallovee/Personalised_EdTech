@@ -40,7 +40,9 @@ class PageTotals:
 
 def original_totals(session: Session) -> tuple[int, int]:
     count, size = session.execute(
-        select(func.count(IngestFile.id), func.coalesce(func.sum(IngestFile.byte_size), 0))
+        select(func.count(IngestFile.id), func.coalesce(func.sum(IngestFile.byte_size), 0)).where(
+            IngestFile.purged_at.is_(None)
+        )  # a deleted original takes no room
     ).one()
     return int(count), int(size)
 
@@ -77,7 +79,7 @@ def largest_files(session: Session, limit: int) -> list[FileUsage]:
             .group_by(IngestCandidate.file_id)
         )
     }
-    rows = session.scalars(select(IngestFile)).all()
+    rows = session.scalars(select(IngestFile).where(IngestFile.purged_at.is_(None))).all()
     usage = [
         FileUsage(
             id=row.id,
