@@ -59,6 +59,7 @@ export type Page =
   | "review-rules"
   | "ai"
   | "ai-quality"
+  | "storage"
   | "prompts"
   | "uploads"
   | "usage"
@@ -314,6 +315,17 @@ export function AppShell({
                   className={`${ITEM} ${current === "ai-quality" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
                 >
                   AI quality
+                </Link>
+              </li>
+            )}
+            {showsUsers(me) && (
+              <li>
+                <Link
+                  href="/admin/storage"
+                  aria-current={current === "storage" ? "page" : undefined}
+                  className={`${ITEM} ${current === "storage" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+                >
+                  Storage
                 </Link>
               </li>
             )}
