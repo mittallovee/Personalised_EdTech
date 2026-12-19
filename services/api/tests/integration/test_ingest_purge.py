@@ -13,6 +13,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from qbank.core.auth import Principal
@@ -312,6 +313,9 @@ def test_while_the_flag_is_off_the_routes_do_not_exist_and_nothing_changes(world
         purge_url(file_id), json={"confirm_name": NAME}, headers=world.headers("owner")
     )
     assert asked.status_code == 404
+    # Signing in is checked before the flag, so the flag is not a way to probe without signing in.
+    signed_out = TestClient(world.client.app)
+    assert signed_out.get(purge_url(file_id, "purge-preview")).status_code == 401
     (row,) = sql(
         world, "SELECT purge_requested_at FROM ingest_files WHERE id = :f", f=UUID(file_id)
     )

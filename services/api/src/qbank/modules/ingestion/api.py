@@ -370,7 +370,9 @@ def retry_file(
         return _out(row)
 
 
-_PURGE_FLAG = [Depends(require_flag("original_deletion"))]
+# A parameter, placed after the principal, so sign-in and the second-factor gate answer first: an
+# unauthenticated or half-signed-in caller gets 401 or 403, never a 404 that depends on a flag.
+PurgeFlag = Annotated[None, Depends(require_flag("original_deletion"))]
 
 
 @router.get(
@@ -380,12 +382,12 @@ _PURGE_FLAG = [Depends(require_flag("original_deletion"))]
         "Owner and admins. Counts only; nothing is changed. Answers 404 while the feature is off"
         " (`GET /api/v1/features` lists it as `original_deletion`)."
     ),
-    dependencies=_PURGE_FLAG,
     responses={**_DENIED, **_NOT_FOUND},
 )
 def purge_preview(
     file_id: UUID,
     principal: CurrentPrincipal,
+    _flag: PurgeFlag,
     database: Annotated[Database, Depends(get_database)],
 ) -> PurgePreviewOut:
     with database.transaction(principal.tenant_context) as session:
@@ -414,7 +416,6 @@ def purge_preview(
         " Wrong name: `INGEST_PURGE_NAME_MISMATCH`. Already deleted: `INGEST_ALREADY_PURGED`."
         " Still being made: `INGEST_PURGE_BUSY`. Answers 404 while the feature is off."
     ),
-    dependencies=_PURGE_FLAG,
     responses={
         **_DENIED,
         **_NOT_FOUND,
@@ -426,6 +427,7 @@ def purge_file(
     body: PurgeIn,
     request: Request,
     principal: CurrentPrincipal,
+    _flag: PurgeFlag,
     database: Annotated[Database, Depends(get_database)],
 ) -> IngestFileOut:
     with database.transaction(principal.tenant_context) as session:
