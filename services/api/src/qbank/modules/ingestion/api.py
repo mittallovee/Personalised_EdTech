@@ -15,11 +15,12 @@ from starlette.concurrency import run_in_threadpool
 from qbank.core.auth import CurrentPrincipal
 from qbank.core.db import Database, get_database
 from qbank.core.errors import NotFound, TooManyRequests
+from qbank.core.flags import require_flag
 from qbank.core.pagination import DEFAULT_LIMIT, MAX_LIMIT, PageInfo, decode_cursor, encode_cursor
 from qbank.core.permissions import Action, require
 from qbank.core.ratelimit import SlidingWindowLimiter
 from qbank.core.storage import Missing, Storage
-from qbank.modules.ingestion import service
+from qbank.modules.ingestion import purge, service
 from qbank.modules.ingestion.filetype import (
     MAX_DOCUMENT_BYTES,
     DocumentInvalid,
@@ -32,6 +33,8 @@ from qbank.modules.ingestion.schemas import (
     IngestFilePage,
     IngestPageOut,
     IngestPagesOut,
+    PurgeIn,
+    PurgePreviewOut,
     State,
 )
 
@@ -67,6 +70,8 @@ def _out(row: IngestFile, duplicate_of: UUID | None = None) -> IngestFileOut:
             "error_code": row.error_code,
             "uploaded_by": row.uploaded_by,
             "duplicate_of": duplicate_of,
+            "purge_requested_at": row.purge_requested_at,
+            "purged_at": row.purged_at,
             "created_at": row.created_at,
             "updated_at": row.updated_at,
         }
@@ -361,5 +366,74 @@ def retry_file(
     with database.transaction(principal.tenant_context) as session:
         row = service.retry_file(
             session, principal, file_id, request_id=getattr(request.state, "request_id", None)
+        )
+        return _out(row)
+
+
+_PURGE_FLAG = [Depends(require_flag("original_deletion"))]
+
+
+@router.get(
+    "/files/{file_id}/purge-preview",
+    summary="What deleting an original would remove and keep (G-10)",
+    description=(
+        "Owner and admins. Counts only; nothing is changed. Answers 404 while the feature is off"
+        " (`GET /api/v1/features` lists it as `original_deletion`)."
+    ),
+    dependencies=_PURGE_FLAG,
+    responses={**_DENIED, **_NOT_FOUND},
+)
+def purge_preview(
+    file_id: UUID,
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+) -> PurgePreviewOut:
+    with database.transaction(principal.tenant_context) as session:
+        row, counts, can_delete = purge.preview_purge(session, principal, file_id)
+        return PurgePreviewOut(
+            file_name=row.file_name,
+            can_delete=can_delete,
+            pages=counts.pages,
+            picture_files=counts.picture_files,
+            text_pages=counts.text_pages,
+            bytes=counts.bytes,
+            open_candidates=counts.open_candidates,
+            questions_kept=counts.questions_kept,
+            backups_note=purge.BACKUPS_NOTE,
+        )
+
+
+@router.post(
+    "/files/{file_id}/purge",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Delete an original for good (G-10)",
+    description=(
+        "Owner and admins. The person types the file's name; the server checks it. The deletion"
+        " runs in the background: the file, every stored version of it, its page pictures and"
+        " its page text go. Questions made from it, accepted candidates and the audit log stay."
+        " Wrong name: `INGEST_PURGE_NAME_MISMATCH`. Already deleted: `INGEST_ALREADY_PURGED`."
+        " Still being made: `INGEST_PURGE_BUSY`. Answers 404 while the feature is off."
+    ),
+    dependencies=_PURGE_FLAG,
+    responses={
+        **_DENIED,
+        **_NOT_FOUND,
+        409: {"description": "Already deleted, or still being made"},
+    },
+)
+def purge_file(
+    file_id: UUID,
+    body: PurgeIn,
+    request: Request,
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+) -> IngestFileOut:
+    with database.transaction(principal.tenant_context) as session:
+        row, _counts = purge.request_purge(
+            session,
+            principal,
+            file_id,
+            confirm_name=body.confirm_name,
+            request_id=getattr(request.state, "request_id", None),
         )
         return _out(row)
