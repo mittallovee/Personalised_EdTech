@@ -34,6 +34,16 @@ class IngestFileOut(BaseModel):
         description="Only on upload: an earlier file of this coaching with exactly the same bytes."
         " The new upload is kept anyway.",
     )
+    purge_requested_at: datetime | None = Field(
+        default=None,
+        description="When an Owner or admin asked to delete the original for good (G-10). Null"
+        " when nobody did. While `purged_at` is still null the deletion is in progress.",
+    )
+    purged_at: datetime | None = Field(
+        default=None,
+        description="When the original and its page pictures and text were deleted for good."
+        " The questions made from the file stay. Null when it has not been deleted.",
+    )
     created_at: datetime
     updated_at: datetime
 
@@ -307,3 +317,35 @@ class PlaceFile(BaseModel):
 
 class RenameGroup(BaseModel):
     label: str = Field(min_length=1, max_length=200)
+
+
+class PurgePreviewOut(BaseModel):
+    """What deleting an original would remove and keep (G-10, M13-D4): shown before it is asked."""
+
+    file_name: str = Field(description="The name the person must type to confirm.")
+    can_delete: bool = Field(
+        description="False while the document is still being made (asking is then refused, 409),"
+        " after deletion was asked for (it is in progress; asking again is safe) and after it"
+        " is done (asking is refused, 409)."
+    )
+    pages: int = Field(description="Pages whose pictures and text will go.")
+    picture_files: int = Field(description="Stored page pictures, thumbnails and figure crops.")
+    text_pages: int = Field(description="Pages whose text will go.")
+    bytes: int = Field(description="The original plus its counted page pictures.")
+    open_candidates: int = Field(
+        description="Candidate questions still waiting for a decision. They are closed as"
+        " 'The source file was deleted.'"
+    )
+    questions_kept: int = Field(description="Questions made from this file. All of them stay.")
+    backups_note: str = Field(
+        description="Words for the screen: backups keep the file until they expire."
+    )
+
+
+class PurgeIn(BaseModel):
+    confirm_name: str = Field(
+        min_length=1,
+        max_length=500,
+        description="The file's name, typed by the person. The server compares it with the name"
+        " it holds; a different name is refused (`INGEST_PURGE_NAME_MISMATCH`).",
+    )

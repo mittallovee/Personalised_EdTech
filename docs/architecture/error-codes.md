@@ -139,6 +139,10 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `CONCEPT_LINK_RUN_FINISHED` | 409 | The run has already finished (or was cancelled), so it cannot be cancelled | M10 |
 | `CONCEPT_RUN_EMPTY` | 422 | The discipline has fewer than two active concepts, so there is nothing to link | M10 |
 | `CONCEPT_RUN_TOO_LARGE` | 422 | The discipline has more than 2,000 active concepts; retire or merge some first | M10 |
+| `INGEST_PURGE_NAME_MISMATCH` | 422 | The name typed to confirm deleting an original is not the file's name | M13 |
+| `INGEST_ALREADY_PURGED` | 409 | This original has already been deleted | M13 |
+| `INGEST_PURGE_BUSY` | 409 | The document is still being made or read; wait for it to finish or cancel it before deleting the original | M13 |
+| `INGEST_BEING_DELETED` | 409 | The original is being deleted, so it cannot be read or retried | M13 |
 
 Feature modules add specific codes here (e.g. `QUESTION_NOT_EDITABLE`, `TWO_DECIMAL_PLACES_REQUIRED`) in the
 same pull request that introduces them.

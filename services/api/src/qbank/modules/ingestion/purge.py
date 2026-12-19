@@ -91,6 +91,19 @@ def purge_counts(session: Session, file: IngestFile) -> PurgeCounts:
     )
 
 
+BACKUPS_NOTE = "Backups keep this file until they expire, up to 6 months."
+
+
+def preview_purge(
+    session: Session, principal: Principal, file_id: UUID
+) -> tuple[IngestFile, PurgeCounts, bool]:
+    """What a deletion would remove and keep, and whether it may be asked for now."""
+    require(principal, Action.PURGE_ORIGINAL)
+    row = get_file(session, principal, file_id)
+    can = row.purged_at is None and row.purge_requested_at is None and row.state in PURGEABLE_STATES
+    return row, purge_counts(session, row), can
+
+
 def request_purge(
     session: Session,
     principal: Principal,
