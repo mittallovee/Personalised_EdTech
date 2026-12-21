@@ -5,6 +5,9 @@
 Commands that create privileged accounts connect as the table owner (MIGRATION_DATABASE_URL),
 because the runtime role is deliberately not allowed to do that.
 
+``qbank create-platform-admin`` also makes the Master coaching (M14); ``qbank ensure-master``
+does it for an install that already has its admin.
+
 ``qbank rehearse-migrations`` runs new migrations on a copy of the live database first (K-19);
 ``deploy.sh`` calls it before each deploy.
 
@@ -42,11 +45,12 @@ from qbank.modules.ai.public import (
     spike_estimate,
 )
 from qbank.modules.identity import second_factor
-from qbank.modules.identity.service import create_platform_admin
+from qbank.modules.identity.service import create_platform_admin, list_platform_admins
 from qbank.modules.ingestion.golden import live_reader, measure, sign_off_table
 from qbank.modules.ingestion.golden_score import Report
 from qbank.modules.ingestion.models import GoldenCase, GoldenSet
 from qbank.modules.ingestion.public import measure_pages
+from qbank.modules.organizations.public import ensure_master
 from qbank.modules.questions.public import reindex_bank
 
 MIN_PASSWORD_LENGTH = 12
@@ -89,7 +93,49 @@ def _create_platform_admin(args: argparse.Namespace) -> int:
     finally:
         database.dispose()
     print(f"Platform admin created: {email} (user id {user_id})")
+    return _make_master(owner_url, user_id, email)
+
+
+def _make_master(owner_url: str, user_id: UUID, email: str) -> int:
+    """Make the Master coaching and its Owner (M14 L-01). Repeating it changes nothing."""
+    database = Database(owner_url)
+    try:
+        result = ensure_master(database, user_id)
+    except Conflict as exc:
+        print(f"{exc.message} Run `qbank ensure-master` after fixing this.", file=sys.stderr)
+        return 1
+    finally:
+        database.dispose()
+    if result.created:
+        print(f"Master coaching created (id {result.organization_id}).")
+    if result.owner_added:
+        print(f"{email} is the Owner of the Master coaching.")
+    if not (result.created or result.owner_added):
+        print(f"The Master coaching already exists (id {result.organization_id}); nothing to do.")
     return 0
+
+
+def _ensure_master(args: argparse.Namespace) -> int:
+    """For an install that already has its platform admin: make the Master and its Owner."""
+    owner_url = os.environ.get("MIGRATION_DATABASE_URL")
+    if not owner_url:
+        print("Set MIGRATION_DATABASE_URL (table-owner connection).", file=sys.stderr)
+        return 2
+    database = Database(owner_url)
+    try:
+        admins = list_platform_admins(database)
+    finally:
+        database.dispose()
+    if args.email:
+        admins = [(uid, mail) for uid, mail in admins if mail == args.email.strip().lower()]
+    if len(admins) != 1:
+        found = ", ".join(mail for _uid, mail in admins) or "none"
+        print(
+            f"Need exactly one platform admin (found: {found}); pass --email to choose.",
+            file=sys.stderr,
+        )
+        return 1
+    return _make_master(owner_url, *admins[0])
 
 
 def _reset_platform_2fa(args: argparse.Namespace) -> int:
@@ -490,6 +536,13 @@ def main(argv: list[str] | None = None) -> int:
     admin.add_argument("--email", required=True)
     admin.add_argument("--name", help="Display name (asked if omitted)")
     admin.set_defaults(handler=_create_platform_admin)
+
+    master = commands.add_parser(
+        "ensure-master",
+        help="Make the Master coaching and make a platform admin its Owner (safe to repeat)",
+    )
+    master.add_argument("--email", help="The platform admin's email (not needed if there is one)")
+    master.set_defaults(handler=_ensure_master)
 
     reset_2fa = commands.add_parser(
         "reset-platform-2fa",

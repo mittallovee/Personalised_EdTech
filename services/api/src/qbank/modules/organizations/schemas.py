@@ -46,6 +46,10 @@ class OrganizationOut(BaseModel):
     display_name: str
     status: str = Field(description="ACTIVE or SUSPENDED")
     timezone: str
+    is_master: bool = Field(
+        default=False,
+        description="True for the platform owner's own Master coaching (at most one).",
+    )
     revision: int
     created_at: datetime
 

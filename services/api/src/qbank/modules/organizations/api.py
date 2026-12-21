@@ -37,6 +37,7 @@ def to_out(organization: Organization) -> OrganizationOut:
         display_name=organization.display_name,
         status=organization.status,
         timezone=organization.timezone,
+        is_master=organization.is_master,
         revision=organization.revision,
         created_at=organization.created_at,
     )

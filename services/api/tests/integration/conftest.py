@@ -132,6 +132,19 @@ def migrated_database() -> Iterator[MigratedDatabase]:
 
 
 @pytest.fixture
+def isolated_database() -> Iterator[MigratedDatabase]:
+    """A fresh database for one test (about two seconds), for tests that make something there can be
+    only one of (the Master coaching) and so must not share the session's database."""
+    name = f"qbank_test_{secrets.token_hex(6)}"
+    owner_url, app_url, worker_url = create_database(name)
+    try:
+        command.upgrade(alembic_config(owner_url), "head")
+        yield MigratedDatabase(name, owner_url, app_url, worker_url)
+    finally:
+        drop_database(name)
+
+
+@pytest.fixture
 def db(migrated_database: MigratedDatabase) -> Iterator[Database]:
     """Runtime-role database access, exactly as the app uses it."""
     database = Database(migrated_database.app_url)

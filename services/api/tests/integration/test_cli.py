@@ -5,8 +5,8 @@ from tests.integration.conftest import MigratedDatabase
 
 
 @pytest.fixture
-def owner_env(monkeypatch: pytest.MonkeyPatch, migrated_database: MigratedDatabase) -> None:
-    monkeypatch.setenv("MIGRATION_DATABASE_URL", migrated_database.owner_url)
+def owner_env(monkeypatch: pytest.MonkeyPatch, isolated_database: MigratedDatabase) -> None:
+    monkeypatch.setenv("MIGRATION_DATABASE_URL", isolated_database.owner_url)
     monkeypatch.setattr(cli.getpass, "getpass", lambda _prompt: "a-long-enough-password")
 
 
