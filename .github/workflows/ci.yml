@@ -125,17 +125,18 @@ jobs:
           done
       - name: Create the test platform admin (random password, hidden in logs)
         run: |
+          # --no-master: these admins stay outside any coaching, as the browser tests expect (the Master is tested apart).
           password="$(openssl rand -hex 16)"
           echo "::add-mask::$password"
           echo "E2E_ADMIN_EMAIL=e2e-admin@example.com" >> "$GITHUB_ENV"
           echo "E2E_ADMIN_PASSWORD=$password" >> "$GITHUB_ENV"
           printf '%s\n%s\n' "$password" "$password" | docker compose run --rm -T migrate \
-            qbank create-platform-admin --email e2e-admin@example.com --name "E2E Admin"
+            qbank create-platform-admin --no-master --email e2e-admin@example.com --name "E2E Admin"
           # A second admin that never sets up its authenticator app by API, so the screen that does can be tested (M8, B-12).
           echo "E2E_2FA_ADMIN_EMAIL=e2e-2fa-admin@example.com" >> "$GITHUB_ENV"
           echo "E2E_2FA_ADMIN_PASSWORD=$password" >> "$GITHUB_ENV"
           printf '%s\n%s\n' "$password" "$password" | docker compose run --rm -T migrate \
-            qbank create-platform-admin --email e2e-2fa-admin@example.com --name "E2E Second Admin"
+            qbank create-platform-admin --no-master --email e2e-2fa-admin@example.com --name "E2E Second Admin"
       - run: pnpm --filter @qbank/e2e e2e
       - name: Show the app's logs
         if: failure()

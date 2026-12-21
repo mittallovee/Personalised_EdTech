@@ -6,6 +6,8 @@ from uuid import UUID
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from qbank.modules.organizations.master import MasterResult as MasterResult
+from qbank.modules.organizations.master import ensure_master as ensure_master
 from qbank.modules.organizations.models import Membership, MembershipGrant, Organization
 
 

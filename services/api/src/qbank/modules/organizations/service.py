@@ -7,7 +7,7 @@ from sqlalchemy import select, tuple_
 from sqlalchemy.orm import Session
 
 from qbank.core.auth import Principal
-from qbank.core.errors import NotFound
+from qbank.core.errors import Conflict, NotFound
 from qbank.core.etag import require_if_match
 from qbank.core.idempotency import claim
 from qbank.core.ids import new_id
@@ -236,6 +236,8 @@ def set_status(
     apply_tenant_context(session, creation_context(principal, organization_id))
     organization = _locked_organization(session, organization_id)
     require_if_match(if_match, organization.revision)
+    if organization.is_master and status != "ACTIVE":
+        raise Conflict("The Master coaching cannot be suspended.", code="MASTER_COACHING_PROTECTED")
     if organization.status != status:
         before = _snapshot(organization)
         organization.status = status

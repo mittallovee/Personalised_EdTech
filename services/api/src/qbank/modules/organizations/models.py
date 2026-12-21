@@ -17,6 +17,10 @@ class Organization(Base):
     display_name: Mapped[str] = mapped_column(String(200))
     status: Mapped[str] = mapped_column(String(20), default="ACTIVE")
     timezone: Mapped[str] = mapped_column(String(64), default="Asia/Kolkata")
+    # The platform owner's own coaching (migration 0069, M14 L-01). At most one row, created only by
+    # the operator's command (``qbank ensure-master``): the app role cannot write this column.
+    # No Python default on purpose: an insert by the app role must not name the column.
+    is_master: Mapped[bool] = mapped_column(server_default="false")
     revision: Mapped[int] = mapped_column(default=1)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

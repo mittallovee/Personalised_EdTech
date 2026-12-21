@@ -6758,6 +6758,12 @@ export interface components {
             status: string;
             /** Timezone */
             timezone: string;
+            /**
+             * Is Master
+             * @description True for the platform owner's own Master coaching (at most one).
+             * @default false
+             */
+            is_master: boolean;
             /** Revision */
             revision: number;
             /**

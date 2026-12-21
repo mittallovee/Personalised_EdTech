@@ -29608,6 +29608,12 @@
             "type": "string",
             "title": "Timezone"
           },
+          "is_master": {
+            "type": "boolean",
+            "title": "Is Master",
+            "description": "True for the platform owner's own Master coaching (at most one).",
+            "default": false
+          },
           "revision": {
             "type": "integer",
             "title": "Revision"

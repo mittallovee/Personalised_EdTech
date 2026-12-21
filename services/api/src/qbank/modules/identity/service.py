@@ -263,6 +263,20 @@ def logout(database: Database, principal: Principal, request_id: str | None) -> 
         )
 
 
+def list_platform_admins(owner_database: Database) -> list[tuple[UUID, str]]:
+    """Every platform admin as (user id, sign-in email), by email. Run as the table owner."""
+    with owner_database.transaction(TenantContext(is_platform=True)) as session:
+        rows = session.execute(
+            text(
+                "SELECT r.user_id, min(e.email) AS email FROM platform_roles r"
+                " JOIN account_emails e ON e.user_id = r.user_id"
+                " WHERE r.role = :role GROUP BY r.user_id ORDER BY min(e.email)"
+            ),
+            {"role": PLATFORM_ADMIN},
+        ).all()
+    return [(row.user_id, row.email) for row in rows]
+
+
 def create_platform_admin(owner_database: Database, email: str, name: str, password: str) -> UUID:
     """Create the first (or another) platform admin (A-03). Run by the operator as table owner."""
     normalized = email.strip().lower()
