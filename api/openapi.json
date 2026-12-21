@@ -10014,6 +10014,95 @@
         }
       }
     },
+    "/api/v1/questions/{question_id}/family": {
+      "get": {
+        "tags": [
+          "questions"
+        ],
+        "summary": "Translations and variants in this question's family (L-06)",
+        "description": "Up to 200 readable members, root first then by code. A hidden source has a null source_id. Truncated means there are more readable members.",
+        "operationId": "get_family_api_v1_questions__question_id__family_get",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Question Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not do this (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such question that you may open. Someone else's draft is also 404, so its existence is not given away (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/questions/{question_id}/variants": {
       "get": {
         "tags": [
@@ -14366,7 +14455,7 @@
           "bank"
         ],
         "summary": "The bank: questions with filters and a total (F-01, F-02)",
-        "description": "The most recently changed first. Each question shows the version everyone reads: the published one if there is one, else the newest. Filters combine with AND; give a filter several times to match any of its values. `total` counts every match, not only this page. Use `option_count` for choice options (including matching mappings), `statement_count` for multiple statements and `list_rows` and `list_cols` for left and right matching items. These counts accept repeated exact values. Unknown or inapplicable counts are null. `has_picture` includes images in options and solutions. `char_count_min` and `char_count_max` are inclusive bounds on normalized search text (up to 20,000 characters). A draft, or a returned question, is listed only to its author, admins and holders of the edit-others grant; to everyone else it does not exist. `archived=true` lists the archive.",
+        "description": "The most recently changed first. Each question shows the version everyone reads: the published one if there is one, else the newest. Filters combine with AND; give a filter several times to match any of its values. `total` counts every match, not only this page. Use `option_count` for choice options (including matching mappings), `statement_count` for multiple statements and `list_rows` and `list_cols` for left and right matching items. These counts accept repeated exact values. Unknown or inapplicable counts are null. `has_picture` includes images in options and solutions. `char_count_min` and `char_count_max` are inclusive bounds on normalized search text (up to 20,000 characters). Family counts include readable members across the live bank and archive. Translation and variant counts exclude the row itself. Use `has_variants` for a nonzero variant count, `has_translation=hi` for a published Hindi translation anywhere in the family (including this row), and `family_size_min` for a minimum including this row. Repeat `origin` to match ORIGINAL, MODIFIED, VARIANT or TRANSLATION. Languages are distinct and published only. A draft, or a returned question, is listed only to its author, admins and holders of the edit-others grant; to everyone else it does not exist. `archived=true` lists the archive.",
         "operationId": "list_bank_api_v1_bank_questions_get",
         "security": [
           {
@@ -14838,6 +14927,84 @@
                 }
               ],
               "title": "Char Count Max"
+            }
+          },
+          {
+            "name": "has_variants",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Has Variants"
+            }
+          },
+          {
+            "name": "has_translation",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20,
+                  "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Has Translation"
+            }
+          },
+          {
+            "name": "family_size_min",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2147483647,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Family Size Min"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "ORIGINAL",
+                      "MODIFIED",
+                      "VARIANT",
+                      "TRANSLATION"
+                    ],
+                    "type": "string"
+                  },
+                  "maxItems": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin"
             }
           },
           {
@@ -24892,6 +25059,37 @@
             "description": "Characters in the bank search text.",
             "default": 0
           },
+          "origin": {
+            "type": "string",
+            "title": "Origin",
+            "default": "ORIGINAL"
+          },
+          "family_size": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Family Size",
+            "default": 1
+          },
+          "translation_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Translation Count",
+            "default": 0
+          },
+          "variant_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Variant Count",
+            "default": 0
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Languages",
+            "description": "Published family languages."
+          },
           "preview": {
             "type": "string",
             "title": "Preview",
@@ -27031,6 +27229,81 @@
           "data"
         ],
         "title": "ExtrasOut"
+      },
+      "FamilyMember": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "origin",
+          "language",
+          "state",
+          "source_id"
+        ],
+        "title": "FamilyMember"
+      },
+      "FamilyOut": {
+        "properties": {
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/FamilyMember"
+            },
+            "type": "array",
+            "title": "Members"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "members",
+          "truncated"
+        ],
+        "title": "FamilyOut"
       },
       "FeatureFlagsOut": {
         "properties": {

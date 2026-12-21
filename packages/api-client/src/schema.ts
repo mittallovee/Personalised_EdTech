@@ -1583,6 +1583,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/questions/{question_id}/family": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Translations and variants in this question's family (L-06)
+         * @description Up to 200 readable members, root first then by code. A hidden source has a null source_id. Truncated means there are more readable members.
+         */
+        get: operations["get_family_api_v1_questions__question_id__family_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/questions/{question_id}/variants": {
         parameters: {
             query?: never;
@@ -2346,7 +2366,7 @@ export interface paths {
         };
         /**
          * The bank: questions with filters and a total (F-01, F-02)
-         * @description The most recently changed first. Each question shows the version everyone reads: the published one if there is one, else the newest. Filters combine with AND; give a filter several times to match any of its values. `total` counts every match, not only this page. Use `option_count` for choice options (including matching mappings), `statement_count` for multiple statements and `list_rows` and `list_cols` for left and right matching items. These counts accept repeated exact values. Unknown or inapplicable counts are null. `has_picture` includes images in options and solutions. `char_count_min` and `char_count_max` are inclusive bounds on normalized search text (up to 20,000 characters). A draft, or a returned question, is listed only to its author, admins and holders of the edit-others grant; to everyone else it does not exist. `archived=true` lists the archive.
+         * @description The most recently changed first. Each question shows the version everyone reads: the published one if there is one, else the newest. Filters combine with AND; give a filter several times to match any of its values. `total` counts every match, not only this page. Use `option_count` for choice options (including matching mappings), `statement_count` for multiple statements and `list_rows` and `list_cols` for left and right matching items. These counts accept repeated exact values. Unknown or inapplicable counts are null. `has_picture` includes images in options and solutions. `char_count_min` and `char_count_max` are inclusive bounds on normalized search text (up to 20,000 characters). Family counts include readable members across the live bank and archive. Translation and variant counts exclude the row itself. Use `has_variants` for a nonzero variant count, `has_translation=hi` for a published Hindi translation anywhere in the family (including this row), and `family_size_min` for a minimum including this row. Repeat `origin` to match ORIGINAL, MODIFIED, VARIANT or TRANSLATION. Languages are distinct and published only. A draft, or a returned question, is listed only to its author, admins and holders of the edit-others grant; to everyone else it does not exist. `archived=true` lists the archive.
          */
         get: operations["list_bank_api_v1_bank_questions_get"];
         put?: never;
@@ -4421,6 +4441,31 @@ export interface components {
              */
             char_count: number;
             /**
+             * Origin
+             * @default ORIGINAL
+             */
+            origin: string;
+            /**
+             * Family Size
+             * @default 1
+             */
+            family_size: number;
+            /**
+             * Translation Count
+             * @default 0
+             */
+            translation_count: number;
+            /**
+             * Variant Count
+             * @default 0
+             */
+            variant_count: number;
+            /**
+             * Languages
+             * @description Published family languages.
+             */
+            languages?: string[];
+            /**
              * Preview
              * @description The beginning of the question's text (about 200 characters, plain text, with equations as their LaTeX). Empty until `qbank reindex-bank` has run once after 4f.
              */
@@ -5412,6 +5457,31 @@ export interface components {
         ExtrasOut: {
             /** Data */
             data: components["schemas"]["ExtraOut"][];
+        };
+        /** FamilyMember */
+        FamilyMember: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Origin */
+            origin: string;
+            /** Language */
+            language: string | null;
+            /** State */
+            state: string;
+            /** Source Id */
+            source_id: string | null;
+        };
+        /** FamilyOut */
+        FamilyOut: {
+            /** Members */
+            members: components["schemas"]["FamilyMember"][];
+            /** Truncated */
+            truncated: boolean;
         };
         /** FeatureFlagsOut */
         FeatureFlagsOut: {
@@ -15999,6 +16069,73 @@ export interface operations {
             };
         };
     };
+    get_family_api_v1_questions__question_id__family_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question that you may open. Someone else's draft is also 404, so its existence is not given away (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_variants_api_v1_questions__question_id__variants_get: {
         parameters: {
             query?: never;
@@ -19103,6 +19240,10 @@ export interface operations {
                 has_picture?: boolean | null;
                 char_count_min?: number | null;
                 char_count_max?: number | null;
+                has_variants?: boolean | null;
+                has_translation?: string | null;
+                family_size_min?: number | null;
+                origin?: ("ORIGINAL" | "MODIFIED" | "VARIANT" | "TRANSLATION")[] | null;
                 /** @description List the archive instead. */
                 archived?: boolean;
                 /** @description Words to search for in the stem, options and solution. Quotes match a phrase, `-word` leaves a word out. Results are ranked, exact words first, then close words (typos); there is no next page, so give `limit` up to 100 and narrow with filters. Cannot be combined with `cursor`. */

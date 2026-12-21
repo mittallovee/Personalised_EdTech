@@ -16,9 +16,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from qbank.modules.questions.bank_fields import bank_fields
+from qbank.modules.questions.domain.family import family_facts
 from qbank.modules.questions.domain.workflow import PRIVATE_STATES
 from qbank.modules.questions.duplicate_key import duplicate_key
-from qbank.modules.questions.models import QuestionMaster, QuestionRevision, QuestionVersion
+from qbank.modules.questions.models import (
+    QuestionLink,
+    QuestionMaster,
+    QuestionRevision,
+    QuestionVersion,
+)
 from qbank.modules.search.public import BankEntry, save_entry
 
 _PRIVATE = frozenset(state.value for state in PRIVATE_STATES)
@@ -37,6 +43,26 @@ def _shown_revision(session: Session, version: QuestionVersion) -> QuestionRevis
             QuestionRevision.version_id == version.id, QuestionRevision.frozen_at.is_(None)
         )
     ).one()
+
+
+def _family(session: Session, master: QuestionMaster) -> tuple[UUID | None, str]:
+    def lookup(target: UUID) -> tuple[UUID | None, str | None] | None:
+        row = session.execute(
+            select(QuestionLink.source_master_id, QuestionLink.kind)
+            .select_from(QuestionMaster)
+            .outerjoin(
+                QuestionLink,
+                (QuestionLink.organization_id == QuestionMaster.organization_id)
+                & (QuestionLink.target_master_id == QuestionMaster.id),
+            )
+            .where(
+                QuestionMaster.organization_id == master.organization_id,
+                QuestionMaster.id == target,
+            )
+        ).first()
+        return None if row is None else (row[0], row[1])
+
+    return family_facts(master.id, lookup)
 
 
 def bank_entry(session: Session, master: QuestionMaster) -> BankEntry:
@@ -64,8 +90,11 @@ def bank_entry(session: Session, master: QuestionMaster) -> BankEntry:
     ]
     if master.archived_at is not None:
         moments.append(master.archived_at)
+    root, origin = _family(session, master)
     return BankEntry(
         organization_id=master.organization_id,
+        family_root_id=root,
+        origin=origin,
         master_id=master.id,
         code=master.code,
         created_by=master.created_by,
