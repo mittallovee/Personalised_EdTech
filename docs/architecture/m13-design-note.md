@@ -1,6 +1,6 @@
 # M13 Design Note: Storage, one-time copy, phone OTP
 
-> Status: **Approved by the owner on 2026-12-18, all decisions M13-D1 to D15 as written. Nothing is built yet.** Sixth and last milestone of Phase 2
+> Status: **Approved by the owner on 2026-12-18, all decisions M13-D1 to D15 as written. Changed by the owner on 2026-12-21 (M13-D16): part 3 (phone OTP, 13h to 13l) is dropped and the lawyer check (K-15) no longer gates anything.** 13a to 13c are built; 13d to 13g remain. Sixth and last milestone of Phase 2
 > ([Phase 2 plan](./phase-2-plan.md), section 5 "M13", gates in section 6). It is **three independent parts**, so a hold-up in one never stops the others.
 > Requirements: **G-10** (storage dashboard and safe deletion of originals), **A-08** (one-time independent copy of a coaching's educational dataset to another coaching),
 > **B-03** (mobile OTP login), **B-06** (password reset without an admin, here by OTP; all P2).
@@ -54,6 +54,7 @@
 | **M13-D13** | **Recycled numbers and lost phones** | An admin can **remove** a member's number any time; a person can remove their own. A number **unused for 12 months stops working** until it is verified again. **Platform admins cannot use OTP at all** | Carriers reissue numbers. SIM swapping is a known attack; faculty accounts accept that risk, platform admins do not |
 | **M13-D14** | **Reset by OTP (B-06)** | "Forgot password": type your number, get a code, choose a new password; **all sessions end**, as with the admin link. The reply is **identical** whether the number is linked or not. **Email reset is not built** (no email provider exists, and Phase 1 chose no notification email) | No guessing which numbers are known. Email stays an open option, not a promise |
 | **M13-D15** | **Privacy text** | Add the phone number to the privacy review's table (what, why, retention), to the activation notice, and to the deletion rules (removed with the person's link); add "originals deleted, backups keep them" to the notice | Phone numbers are personal data; the notice must be true on the day they are first stored |
+| **M13-D16** | **Dropped by the owner, 2026-12-21: phone OTP and the lawyer check** | **13h to 13l are not built** (B-03 mobile OTP, B-06 self-service reset, ADR-0033, the SMS vendor and DLT). Sign-in stays email and password (and Google), the platform admin keeps the second factor, and an admin still makes reset links. **K-15 no longer gates anything:** the deletion flag (13c) and the copy (13e to 13g) are switched on by the owner when ready. Reason given: the content is the owner's own and AI will rewrite most delivered questions | The owner's call. One thing stays true and is only recorded: the privacy review concerns **personal data** (teacher accounts now, students later), not question content, and DPDP's main duties start 13 May 2027; the owner accepts that risk. Student accounts (Phase 4) will need their own decision |
 
 ## 4. Part 1: storage and deleting originals (G-10)
 
@@ -82,7 +83,7 @@ About **12 pull requests**, each under 400 changed lines. Migration numbers are 
 
 | Risk | What we do |
 |---|---|
-| **Deleting the wrong thing is permanent** | Per file only, a typed name, a job that is safe to repeat, an audit event first, the flag off until the lawyer confirms |
+| **Deleting the wrong thing is permanent** | Per file only, a typed name, a job that is safe to repeat, an audit event first, the flag off until you switch it on |
 | **S3 delete rights are broader than today** | Granted only on the two folders (`org/*/ingest/*`, `org/*/ingest-pages/*`); a Terraform plan shown to you before applying |
 | **Backups still hold a deleted file** | Stated on screen and in the notice; **deletion from backups is not built** (privacy review §6) |
 | **The copy leaks personal data or crosses a coaching** | The M13-D9 tests, including one query over every table for foreign keys and for the source's user ids |
@@ -93,5 +94,5 @@ About **12 pull requests**, each under 400 changed lines. Migration numbers are 
 ## 8. What I need from you
 
 1. Approve this note, or change any **M13-D**. The ones I would look at first: **D3** (also deleting page text), **D6** (the source Owner's click), **D11** (the daily SMS cap).
-2. **Owner steps that unblock switching on, not building:** the lawyer's answer on the privacy review (K-15); starting the DLT application and choosing a vendor; applying the Terraform change when 13c is ready.
+2. **Owner steps that unblock switching on, not building:** applying the Terraform change when 13c is ready. (The lawyer's answer, K-15, and the DLT application were dropped on 2026-12-21, M13-D16.)
 3. M12's build (12d on) still waits for you to judge the diagram spike. That is separate and does not block M13.

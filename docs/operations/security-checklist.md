@@ -66,7 +66,7 @@
 | Confirm the two AWS alert emails | No confirmation, no alerts |
 | Keep the restic password, R2 keys and any recovery codes in a password manager | A lost restic password means unreadable backups |
 | Delete any GitHub tokens made during setup | Not needed while the repository is public |
-| Decide before real users: legal review of data location (servers are in the USA) and deletion/export (K-15) | India's DPDP Act; a lawyer must confirm, I only draft |
+| Legal review of data location (servers are in the USA) and deletion/export (K-15) | **Waived by the owner on 2026-12-21** (M13-D16). DPDP's main duties start 13 May 2027 and apply to personal data; revisit before student accounts |
 
 ## 5. Before real users (the production list, not for now)
 Cloudflare proxy or a WAF in front; a strict script policy (CSP with nonces); two servers behind a load balancer and database failover; CloudTrail and GuardDuty; a second AWS account for staging; separate break-glass access; a penetration test.
