@@ -9640,7 +9640,7 @@
           "questions"
         ],
         "summary": "Questions you may open, newest first",
-        "description": "Your own drafts; admins and people with the edit-others grant see every draft in the coaching (`mine=true` narrows it to their own). Archived questions are left out unless you ask for `archived=true`, which lists only them. Each row carries the number of findings by level; open a question for the findings themselves.",
+        "description": "Your own drafts; admins and people with the edit-others grant see every draft in the coaching (`mine=true` narrows it to their own). Archived questions are left out unless you ask for `archived=true`, which lists only them. Each row carries the number of findings by level; open a question for the findings themselves. `extra=key:value`, `has_extra=key`, `flag=name` and `no_flag=name` narrow it by extras (admins and the Owner only, 403 otherwise); a question with an open blocking flag shows an `incomplete` finding.",
         "operationId": "list_questions_api_v1_questions_get",
         "security": [
           {
@@ -9696,6 +9696,90 @@
               ],
               "title": "Cursor"
             }
+          },
+          {
+            "name": "extra",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`key:value`; repeat to narrow. Admins only (L-02)",
+              "title": "Extra"
+            },
+            "description": "`key:value`; repeat to narrow. Admins only (L-02)"
+          },
+          {
+            "name": "has_extra",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The question has this extra",
+              "title": "Has Extra"
+            },
+            "description": "The question has this extra"
+          },
+          {
+            "name": "flag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The flag is set (open or not)",
+              "title": "Flag"
+            },
+            "description": "The flag is set (open or not)"
+          },
+          {
+            "name": "no_flag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The flag is not set",
+              "title": "No Flag"
+            },
+            "description": "The flag is not set"
           }
         ],
         "responses": {
@@ -12131,6 +12215,104 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/question-extras/delete": {
+      "post": {
+        "tags": [
+          "questions"
+        ],
+        "summary": "Delete one extra from every question that matches a filter (L-02)",
+        "description": "Needs at least one filter (`EXTRA_FILTER_REQUIRED`). The default is a dry run that counts and shows a sample; a real run must repeat the count (`confirm_count`), and answers 409 `EXTRA_COUNT_MISMATCH` with the current count if it changed. One audit event.",
+        "operationId": "delete_by_filter_api_v1_question_extras_delete_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteByFilterIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteByFilterOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only admins and the Owner may read or change extras (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such question in this coaching, or no such extra (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The count changed (`EXTRA_COUNT_MISMATCH`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "An unknown key (`EXTRA_KEY_UNKNOWN`), a malformed key (`EXTRA_KEY_INVALID`), a value of the wrong shape (`EXTRA_VALUE_INVALID`) or one over 4 KB (`EXTRA_VALUE_TOO_LARGE`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ]
       }
     },
     "/api/v1/questions/{question_id}/duplicates": {
@@ -25928,6 +26110,101 @@
           "decided_at"
         ],
         "title": "DecisionOut"
+      },
+      "DeleteByFilterIn": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "The extra to remove, for example `flag.tags_unreviewed`"
+          },
+          "extra": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Extra",
+            "description": "`key:value` filters"
+          },
+          "has_extra": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Has Extra"
+          },
+          "flag": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Flag"
+          },
+          "no_flag": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "No Flag"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "description": "Only count; change nothing. Send `false` with `confirm_count`",
+            "default": true
+          },
+          "confirm_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirm Count",
+            "description": "The count a dry run gave, repeated to go ahead"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "DeleteByFilterIn"
+      },
+      "DeleteByFilterOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "Questions that matched and had the key"
+          },
+          "sample": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sample",
+            "description": "Codes of up to 5 of them"
+          },
+          "deleted": {
+            "type": "boolean",
+            "title": "Deleted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "count",
+          "sample",
+          "deleted"
+        ],
+        "title": "DeleteByFilterOut"
       },
       "DiffOut": {
         "properties": {

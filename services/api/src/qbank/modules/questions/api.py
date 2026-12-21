@@ -14,6 +14,7 @@ from qbank.core.idempotency import IdempotencyKeyHeader
 from qbank.core.pagination import DEFAULT_LIMIT, MAX_LIMIT, PageInfo, decode_cursor, encode_cursor
 from qbank.modules.questions import service
 from qbank.modules.questions.domain.workflow import State
+from qbank.modules.questions.extras_filter import parse as parse_extras_filter
 from qbank.modules.questions.findings import Level
 from qbank.modules.questions.schemas import (
     CreateQuestion,
@@ -188,7 +189,9 @@ def create_question(
     description="Your own drafts; admins and people with the edit-others grant see every draft"
     " in the coaching (`mine=true` narrows it to their own). Archived questions are left out"
     " unless you ask for `archived=true`, which lists only them. Each row carries the number of"
-    " findings by level; open a question for the findings themselves.",
+    " findings by level; open a question for the findings themselves. `extra=key:value`,"
+    " `has_extra=key`, `flag=name` and `no_flag=name` narrow it by extras (admins and the Owner"
+    " only, 403 otherwise); a question with an open blocking flag shows an `incomplete` finding.",
     responses=_DENIED,
 )
 def list_questions(
@@ -198,11 +201,24 @@ def list_questions(
     archived: bool = False,
     limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT,
     cursor: Annotated[str | None, Query(max_length=_MAX_CURSOR_LENGTH)] = None,
+    extra: Annotated[
+        list[str] | None, Query(description="`key:value`; repeat to narrow. Admins only (L-02)")
+    ] = None,
+    has_extra: Annotated[list[str] | None, Query(description="The question has this extra")] = None,
+    flag: Annotated[list[str] | None, Query(description="The flag is set (open or not)")] = None,
+    no_flag: Annotated[list[str] | None, Query(description="The flag is not set")] = None,
 ) -> QuestionPage:
     after = decode_cursor(cursor) if cursor is not None else None
+    extras_filter = parse_extras_filter(extra, has_extra, flag, no_flag)
     with database.transaction(principal.tenant_context) as session:
         views, has_more = service.list_questions(
-            session, principal, mine_only=mine, archived=archived, limit=limit, after=after
+            session,
+            principal,
+            mine_only=mine,
+            archived=archived,
+            limit=limit,
+            after=after,
+            extras_filter=extras_filter,
         )
         data = [_summary(view) for view in views]
         next_cursor = (

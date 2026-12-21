@@ -49,6 +49,10 @@ from qbank.modules.questions.domain.workflow import (
 )
 from qbank.modules.questions.domain.workflow_access import is_barred_reviewer, may_take_step
 from qbank.modules.questions.duplicates import require_no_duplicate_blockers
+from qbank.modules.questions.extras_filter import ExtraFilter
+from qbank.modules.questions.extras_filter import conditions as extras_conditions
+from qbank.modules.questions.extras_flags import CODE as OPEN_BLOCKING_FLAG
+from qbank.modules.questions.extras_flags import blocking_flags
 from qbank.modules.questions.findings import Finding, Level
 from qbank.modules.questions.image_checks import check_images, image_ids
 from qbank.modules.questions.label_patch import patched_content
@@ -209,7 +213,10 @@ def get_question_by_code(
 
 
 def _findings_for(
-    session: Session, contents: list[dict[str, Any]], rules: Rules
+    session: Session,
+    contents: list[dict[str, Any]],
+    rules: Rules,
+    master_ids: list[UUID] | None = None,
 ) -> list[list[Finding]]:
     """The findings of each content: its shape and parts, then its labels against this coaching's
     lists, then its pictures and the passage it sits under against this coaching's own. One lookup
@@ -221,12 +228,14 @@ def _findings_for(
     checkpoints = checkpoint_ids(session, pins)
     # The coaching's answer limits, and an exam's on top, apply to each question (D-03).
     overrides = load_overrides(session)
+    flags = blocking_flags(session, master_ids) if master_ids is not None else {}
     return [
         validate_content(c, effective_rules(rules, overrides, exam_of(c)))
         + check_catalogue(c, refs)
         + check_images(c, pictures)
         + check_pin(c, checkpoints)
-        for c in contents
+        + (flags.get(master_ids[i], []) if master_ids is not None else [])
+        for i, c in enumerate(contents)
     ]
 
 
@@ -240,8 +249,10 @@ def _record_pictures(session: Session, revision: QuestionRevision) -> None:
     )
 
 
-def _findings(session: Session, content: dict[str, Any], rules: Rules) -> list[Finding]:
-    return _findings_for(session, [content], rules)[0]
+def _findings(
+    session: Session, content: dict[str, Any], rules: Rules, master_id: UUID | None = None
+) -> list[Finding]:
+    return _findings_for(session, [content], rules, None if master_id is None else [master_id])[0]
 
 
 def _visible(principal: Principal, master: QuestionMaster | None) -> QuestionMaster:
@@ -293,7 +304,7 @@ def _load(
         if version.review_revision_id is not None
         else None
     )
-    findings = _findings(session, (reviewed or revision).content, rules)
+    findings = _findings(session, (reviewed or revision).content, rules, master.id)
     return QuestionView(
         master,
         version,
@@ -313,15 +324,19 @@ def list_questions(
     archived: bool = False,
     limit: int,
     after: tuple[datetime, UUID] | None,
+    extras_filter: ExtraFilter | None = None,
     rules: Rules = DEFAULT_RULES,
 ) -> tuple[list[QuestionView], bool]:
     """The questions the caller may open, newest first, after ``after`` (a cursor).
 
     Admins and holders of ``EDIT_OTHERS`` see every draft in the coaching unless ``mine_only``;
     everyone else sees their own. Archived questions are listed only when ``archived`` is true,
-    and then only those. Returns the page and whether more follow.
+    and then only those. ``extras_filter`` (labels, flags and notes; admins only) narrows it.
+    Returns the page and whether more follow.
     """
     require(principal, Action.CREATE_QUESTIONS)
+    if extras_filter is not None and not extras_filter.is_empty():
+        require(principal, Action.MANAGE_QUESTION_EXTRAS)
     other = aliased(QuestionVersion)
     latest = (
         select(func.max(other.number)).where(other.master_id == QuestionMaster.id).scalar_subquery()
@@ -340,11 +355,18 @@ def list_questions(
     )
     if mine_only or not may_access_all_drafts(principal):
         query = query.where(QuestionMaster.created_by == principal.user_id)
+    if extras_filter is not None:
+        query = query.where(*extras_conditions(extras_filter))
     if after is not None:
         query = query.where(tuple_(QuestionMaster.created_at, QuestionMaster.id) < after)
     rows = session.execute(query.limit(limit + 1)).all()
     page = rows[:limit]
-    findings = _findings_for(session, [revision.content for _, _, revision in page], rules)
+    findings = _findings_for(
+        session,
+        [revision.content for _, _, revision in page],
+        rules,
+        [master.id for master, _, _ in page],
+    )
     views = [
         QuestionView(master, version, revision, found)
         for (master, version, revision), found in zip(page, findings, strict=True)
@@ -425,7 +447,7 @@ def save_working_revision(
     session.flush()
     _record_pictures(session, revision)
     sync_bank(session, master)
-    return QuestionView(master, version, revision, _findings(session, content, rules))
+    return QuestionView(master, version, revision, _findings(session, content, rules, master.id))
 
 
 def set_labels(
@@ -559,7 +581,7 @@ def checkpoint(
             "version_number": version.number,
         },
     )
-    view = QuestionView(master, version, fresh, _findings(session, fresh.content, rules))
+    view = QuestionView(master, version, fresh, _findings(session, fresh.content, rules, master.id))
     return view, revision.number
 
 
@@ -701,7 +723,19 @@ def submit(
     master, version, working = _lock(session, principal, question_id)
     require_if_match(if_match, working.revision)
     transition = _require_step(session, principal, master, version, Step.SUBMIT)
-    found = _findings(session, working.content, rules)
+    found = _findings(session, working.content, rules, master.id)
+    open_flags = [f for f in found if f.code == OPEN_BLOCKING_FLAG]
+    if open_flags:
+        raise ValidationFailed(
+            "Close the open flags on this question before sending it for review.",
+            code=OPEN_BLOCKING_FLAG,
+            details={
+                "findings": [
+                    {"path": f.path, "code": f.code, "level": f.level.value, "message": f.message}
+                    for f in open_flags
+                ]
+            },
+        )
     errors = [f for f in found if f.level == Level.ERROR]
     if errors:
         raise ValidationFailed(
@@ -758,7 +792,9 @@ def withdraw(
         audit_action="QUESTION_WITHDRAWN",
         request_id=request_id,
     )
-    return QuestionView(master, version, working, _findings(session, working.content, rules))
+    return QuestionView(
+        master, version, working, _findings(session, working.content, rules, master.id)
+    )
 
 
 # --- History ---------------------------------------------------------------------------------
@@ -801,7 +837,9 @@ def get_revision(
     if row is None:
         raise NotFound("No such revision.")
     version, revision = row
-    return QuestionView(master, version, revision, _findings(session, revision.content, rules))
+    return QuestionView(
+        master, version, revision, _findings(session, revision.content, rules, master.id)
+    )
 
 
 def set_archived(
@@ -863,12 +901,12 @@ def _under_review(session: Session, version: QuestionVersion) -> QuestionRevisio
 
 
 def _publication_checklist(
-    session: Session, reviewed: QuestionRevision, rules: Rules
+    session: Session, reviewed: QuestionRevision, rules: Rules, master_id: UUID
 ) -> tuple[list[Finding], dict[str, Any]]:
     """The checklist (E-07) is the findings engine run on the frozen review revision, against the
     coaching's catalogue and answer limits as they are now. Anything that is an ``error`` or still
     to do blocks; a warning does not. Returns all the findings and the evidence to keep."""
-    found = _findings(session, reviewed.content, rules)
+    found = _findings(session, reviewed.content, rules, master_id)
     blocking = [f for f in found if f.level in _BLOCKING]
     if blocking:
         raise ValidationFailed(
@@ -902,7 +940,7 @@ def _checked_step(
     require_flow_if_match(if_match, version.flow_revision)
     transition = _require_step(session, principal, master, version, step)
     reviewed = _under_review(session, version)
-    found, checklist = _publication_checklist(session, reviewed, rules)
+    found, checklist = _publication_checklist(session, reviewed, rules, master.id)
     if step is Step.PASS_QC:  # an exact copy must be decided first (D-16)
         require_no_duplicate_blockers(session, master, version, reviewed)
     _move(
@@ -1047,7 +1085,7 @@ def return_question(
         note=text,
     )
     _tell_author(session, master, version, "REVIEW_RETURNED", reasons=kept, note=text)
-    found = _findings(session, reviewed.content, rules)
+    found = _findings(session, reviewed.content, rules, master.id)
     return QuestionView(master, version, working, found, reviewed)
 
 
@@ -1074,7 +1112,7 @@ def publish(
     require_flow_if_match(if_match, version.flow_revision)
     transition = _require_step(session, principal, master, version, Step.PUBLISH)
     reviewed = _under_review(session, version)
-    found, checklist = _publication_checklist(session, reviewed, rules)
+    found, checklist = _publication_checklist(session, reviewed, rules, master.id)
     labels = snapshot_labels(reviewed.content, names_of(session, label_ids(reviewed.content)))
     _move(
         session,
@@ -1200,4 +1238,6 @@ def start_correction(
             "revision_id": str(source.id),
         },
     )
-    return QuestionView(master, version, revision, _findings(session, revision.content, rules))
+    return QuestionView(
+        master, version, revision, _findings(session, revision.content, rules, master.id)
+    )

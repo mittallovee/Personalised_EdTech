@@ -1528,7 +1528,7 @@ export interface paths {
         };
         /**
          * Questions you may open, newest first
-         * @description Your own drafts; admins and people with the edit-others grant see every draft in the coaching (`mine=true` narrows it to their own). Archived questions are left out unless you ask for `archived=true`, which lists only them. Each row carries the number of findings by level; open a question for the findings themselves.
+         * @description Your own drafts; admins and people with the edit-others grant see every draft in the coaching (`mine=true` narrows it to their own). Archived questions are left out unless you ask for `archived=true`, which lists only them. Each row carries the number of findings by level; open a question for the findings themselves. `extra=key:value`, `has_extra=key`, `flag=name` and `no_flag=name` narrow it by extras (admins and the Owner only, 403 otherwise); a question with an open blocking flag shows an `incomplete` finding.
          */
         get: operations["list_questions_api_v1_questions_get"];
         put?: never;
@@ -1942,6 +1942,26 @@ export interface paths {
          * @description 404 `EXTRA_NOT_FOUND` if the question has no such extra. Audited.
          */
         delete: operations["delete_extra_api_v1_questions__question_id__extras__key__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/question-extras/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete one extra from every question that matches a filter (L-02)
+         * @description Needs at least one filter (`EXTRA_FILTER_REQUIRED`). The default is a dry run that counts and shows a sample; a real run must repeat the count (`confirm_count`), and answers 409 `EXTRA_COUNT_MISMATCH` with the current count if it changed. One audit event.
+         */
+        post: operations["delete_by_filter_api_v1_question_extras_delete_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5022,6 +5042,53 @@ export interface components {
              * Format: date-time
              */
             decided_at: string;
+        };
+        /** DeleteByFilterIn */
+        DeleteByFilterIn: {
+            /**
+             * Key
+             * @description The extra to remove, for example `flag.tags_unreviewed`
+             */
+            key: string;
+            /**
+             * Extra
+             * @description `key:value` filters
+             */
+            extra?: string[];
+            /** Has Extra */
+            has_extra?: string[];
+            /** Flag */
+            flag?: string[];
+            /** No Flag */
+            no_flag?: string[];
+            /**
+             * Dry Run
+             * @description Only count; change nothing. Send `false` with `confirm_count`
+             * @default true
+             */
+            dry_run: boolean;
+            /**
+             * Confirm Count
+             * @description The count a dry run gave, repeated to go ahead
+             */
+            confirm_count?: number | null;
+        };
+        /** DeleteByFilterOut */
+        DeleteByFilterOut: {
+            /** Key */
+            key: string;
+            /**
+             * Count
+             * @description Questions that matched and had the key
+             */
+            count: number;
+            /**
+             * Sample
+             * @description Codes of up to 5 of them
+             */
+            sample: string[];
+            /** Deleted */
+            deleted: boolean;
         };
         /** DiffOut */
         DiffOut: {
@@ -15632,6 +15699,14 @@ export interface operations {
                 archived?: boolean;
                 limit?: number;
                 cursor?: string | null;
+                /** @description `key:value`; repeat to narrow. Admins only (L-02) */
+                extra?: string[] | null;
+                /** @description The question has this extra */
+                has_extra?: string[] | null;
+                /** @description The flag is set (open or not) */
+                flag?: string[] | null;
+                /** @description The flag is not set */
+                no_flag?: string[] | null;
             };
             header?: never;
             path?: never;
@@ -17408,6 +17483,84 @@ export interface operations {
             };
             /** @description No such question in this coaching, or no such extra (`NOT_FOUND`) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unknown key (`EXTRA_KEY_UNKNOWN`), a malformed key (`EXTRA_KEY_INVALID`), a value of the wrong shape (`EXTRA_VALUE_INVALID`) or one over 4 KB (`EXTRA_VALUE_TOO_LARGE`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_by_filter_api_v1_question_extras_delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteByFilterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteByFilterOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only admins and the Owner may read or change extras (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question in this coaching, or no such extra (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The count changed (`EXTRA_COUNT_MISMATCH`) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
