@@ -40,7 +40,7 @@ def parse(
     equals: list[tuple[str, str]] = []
     for item in extra or []:
         key, sep, value = item.partition(":")
-        if not sep or not value:
+        if not sep or not value or "\x00" in value:
             raise ValidationFailed(
                 "Write extra=key:value, for example extra=calc.use:HIGH.",
                 code="EXTRA_FILTER_INVALID",
@@ -75,8 +75,9 @@ def _has_key(
 def _equals(value: str) -> Callable[[Any], ColumnElement[bool]]:
     def check(x: Any) -> ColumnElement[bool]:
         as_text: ColumnElement[str] = x.value.op("#>>")(literal_column("'{}'"))
+        is_plain = func.jsonb_typeof(x.value).in_(("string", "number", "boolean"))
         in_list = and_(func.jsonb_typeof(x.value) == "array", x.value.has_key(value))
-        return or_(as_text == value, in_list)
+        return or_(and_(is_plain, as_text == value), in_list)
 
     return check
 

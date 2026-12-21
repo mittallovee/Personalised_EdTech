@@ -1912,7 +1912,7 @@ export interface paths {
         };
         /**
          * The extras of a question (L-02)
-         * @description Registered labels, flags (`flag.*`) and working notes (`src.*`, `qc.*`, `tmp.*`), oldest key first. They sit outside the question's text.
+         * @description Registered labels, flags (`flag.*`) and working notes (`src.*`, `qc.*`, `tmp.*`), in key order. They sit outside the question's text.
          */
         get: operations["list_extras_api_v1_questions__question_id__extras_get"];
         put?: never;
@@ -1961,6 +1961,46 @@ export interface paths {
          * @description Needs at least one filter (`EXTRA_FILTER_REQUIRED`). The default is a dry run that counts and shows a sample; a real run must repeat the count (`confirm_count`), and answers 409 `EXTRA_COUNT_MISMATCH` with the current count if it changed. One audit event.
          */
         post: operations["delete_by_filter_api_v1_question_extras_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/question-extras/registry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The registered labels and the key rules (L-02)
+         * @description What the Extras panel needs to draw a proper field for each label.
+         */
+        get: operations["registry_api_v1_question_extras_registry_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/question-extras/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tags already used under a tags label (L-02)
+         * @description For the suggestions on the Extras panel. 422 `EXTRA_KEY_UNKNOWN` if the key is not a registered label that holds tags.
+         */
+        get: operations["used_tags_api_v1_question_extras_tags_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6080,6 +6120,38 @@ export interface components {
             /** Data */
             data: components["schemas"]["ProviderKeyOut"][];
         };
+        /** LabelOut */
+        LabelOut: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @description `INT`, `ENUM`, `TEXT` or `TAGS`
+             */
+            kind: string;
+            /** Meaning */
+            meaning: string;
+            /**
+             * Low
+             * @description `INT`: the smallest whole number allowed
+             */
+            low?: number | null;
+            /**
+             * High
+             * @description `INT`: the largest; `TEXT`: most characters; `TAGS`: most tags
+             */
+            high?: number | null;
+            /**
+             * Allowed
+             * @description `ENUM`: the allowed values
+             */
+            allowed?: string[];
+            /**
+             * Copied
+             * @description Travels with the question when it is copied
+             */
+            copied: boolean;
+        };
         /**
          * LabelPatchIn
          * @description Only the labels sent are changed; `null` removes one.
@@ -7825,6 +7897,23 @@ export interface components {
              */
             job_id: string;
         };
+        /** RegistryOut */
+        RegistryOut: {
+            /** Labels */
+            labels: components["schemas"]["LabelOut"][];
+            /**
+             * Flag Prefix
+             * @description Keys that start with this are flags
+             */
+            flag_prefix: string;
+            /**
+             * Free Namespaces
+             * @description Prefixes for free working notes
+             */
+            free_namespaces: string[];
+            /** Max Value Bytes */
+            max_value_bytes: number;
+        };
         /** RejectCandidate */
         RejectCandidate: {
             /** Reason */
@@ -8654,6 +8743,14 @@ export interface components {
              * @description What the numbers leave out: old file versions kept for 30 days and backups.
              */
             note: string;
+        };
+        /** TagsOut */
+        TagsOut: {
+            /**
+             * Data
+             * @description Tags already used in this coaching, most used first
+             */
+            data: string[];
         };
         /** TemplateOut */
         TemplateOut: {
@@ -17561,6 +17658,120 @@ export interface operations {
             };
             /** @description The count changed (`EXTRA_COUNT_MISMATCH`) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unknown key (`EXTRA_KEY_UNKNOWN`), a malformed key (`EXTRA_KEY_INVALID`), a value of the wrong shape (`EXTRA_VALUE_INVALID`) or one over 4 KB (`EXTRA_VALUE_TOO_LARGE`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    registry_api_v1_question_extras_registry_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistryOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only admins and the Owner may read or change extras (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    used_tags_api_v1_question_extras_tags_get: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagsOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only admins and the Owner may read or change extras (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question in this coaching, or no such extra (`NOT_FOUND`) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

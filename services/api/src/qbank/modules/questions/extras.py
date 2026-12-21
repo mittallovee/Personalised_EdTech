@@ -8,10 +8,10 @@ must exist in this coaching, which row-level security also enforces.
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import CursorResult, delete, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -20,7 +20,13 @@ from qbank.core.errors import Conflict, NotFound, ValidationFailed
 from qbank.core.permissions import Action, require
 from qbank.modules.audit.public import record_event
 from qbank.modules.questions.extras_filter import ExtraFilter, conditions
-from qbank.modules.questions.extras_registry import SOURCES, check_key, check_value
+from qbank.modules.questions.extras_registry import (
+    LABELS,
+    SOURCES,
+    Kind,
+    check_key,
+    check_value,
+)
 from qbank.modules.questions.models import QuestionExtra, QuestionMaster
 
 ENTITY_TYPE = "question"
@@ -197,9 +203,23 @@ def delete_where(
             details={"count": count},
         )
     if ids:
-        session.execute(
-            delete(QuestionExtra).where(QuestionExtra.key == key, QuestionExtra.master_id.in_(ids))
+        # The filter is applied again by the statement itself, so an extra that changed since the
+        # count was taken is not deleted; if fewer rows go than were counted, nothing is deleted.
+        still_match = select(QuestionMaster.id).where(
+            QuestionMaster.id.in_(ids), *conditions(filter_)
         )
+        result = session.execute(
+            delete(QuestionExtra).where(
+                QuestionExtra.key == key, QuestionExtra.master_id.in_(still_match)
+            )
+        )
+        gone = cast(CursorResult[Any], result).rowcount
+        if gone != count:
+            raise Conflict(
+                f"{gone} questions match now; look again and type that number to go ahead.",
+                code="EXTRA_COUNT_MISMATCH",
+                details={"count": gone},
+            )
     record_event(
         session,
         action="QUESTION_EXTRAS_DELETED_BY_FILTER",
@@ -209,7 +229,7 @@ def delete_where(
         actor_user_id=principal.user_id,
         actor_is_platform=principal.acting_organization_id is not None,
         request_id=request_id,
-        before={"key": key, "count": count},
+        before={"key": key, "count": count, "sample": sample},
         after={
             "filter": {
                 "extra": [f"{k}:{v}" for k, v in filter_.equals],
@@ -220,3 +240,21 @@ def delete_where(
         },
     )
     return DeletePreview(key, count, sample, deleted=True)
+
+
+def used_tags(session: Session, principal: Principal, key: str, limit: int = 50) -> list[str]:
+    """The tags already used under a TAGS label in this coaching, most used first, so the screen
+    can suggest them. ``check_key`` refuses a key that is not a registered tags label."""
+    require(principal, Action.MANAGE_QUESTION_EXTRAS)
+    label = LABELS.get(key)
+    if label is None or label.kind is not Kind.TAGS:
+        raise ValidationFailed(f"{key} is not a label that holds tags.", code="EXTRA_KEY_UNKNOWN")
+    rows = session.execute(
+        text(
+            "SELECT tag, count(*) AS n FROM question_extras,"
+            " jsonb_array_elements_text(value) AS tag WHERE key = :key"
+            " GROUP BY tag ORDER BY n DESC, tag LIMIT :limit"
+        ),
+        {"key": key, "limit": limit},
+    )
+    return [row[0] for row in rows]

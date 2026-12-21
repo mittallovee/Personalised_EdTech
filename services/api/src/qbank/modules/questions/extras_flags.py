@@ -19,7 +19,7 @@ CODE = "OPEN_BLOCKING_FLAG"
 
 
 def blocking_flags(session: Session, master_ids: list[UUID]) -> dict[UUID, list[Finding]]:
-    """The open blocking flags of each question that has any, as findings, oldest key first."""
+    """The open blocking flags of each question that has any, as findings, in key order."""
     if not master_ids:
         return {}
     rows = session.execute(
