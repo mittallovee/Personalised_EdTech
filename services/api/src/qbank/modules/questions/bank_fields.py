@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
+from qbank.modules.questions.bank_structure import StructureFacts, structure_facts
 from qbank.modules.questions.blocks import as_dict, has_content
 from qbank.modules.questions.metadata import (
     BLOOM_KEYS,
@@ -42,6 +43,7 @@ class BankFields:
     exam_year: int | None
     has_solution: bool
     has_video: bool
+    structure: StructureFacts
 
 
 def _uuid(value: object) -> UUID | None:
@@ -106,4 +108,5 @@ def bank_fields(content: Any) -> BankFields:
         exam_year=_whole_number(meta.get("exam_year"), EXAM_YEAR_MIN, EXAM_YEAR_MAX),
         has_solution=has_content(obj.get("solution")),
         has_video=isinstance(video, str) and bool(video.strip()),
+        structure=structure_facts(obj),
     )

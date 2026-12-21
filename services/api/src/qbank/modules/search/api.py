@@ -39,6 +39,8 @@ _MAX_VALUES = 50
 _MAX_CURSOR_LENGTH = 200
 _MAX_SEARCH_LENGTH = 200
 _Several = Query(max_length=_MAX_VALUES)
+_MAX_COUNT = 2_147_483_647  # PostgreSQL integer, including counts on incomplete drafts
+_Count = Annotated[int, Field(ge=0, le=_MAX_COUNT)]
 
 
 def _item(row: BankRow) -> BankItem:
@@ -66,6 +68,12 @@ def _item(row: BankRow) -> BankItem:
         exam_year=row.exam_year,
         has_solution=row.has_solution,
         has_video=row.has_video,
+        option_count=row.option_count,
+        statement_count=row.statement_count,
+        list_rows=row.list_rows,
+        list_cols=row.list_cols,
+        has_picture=row.has_picture,
+        char_count=row.char_count,
         preview=row.preview,
         created_at=row.created_at,
         updated_at=row.updated_at,
@@ -78,6 +86,11 @@ def _item(row: BankRow) -> BankItem:
     description="The most recently changed first. Each question shows the version everyone reads:"
     " the published one if there is one, else the newest. Filters combine with AND; give a filter"
     " several times to match any of its values. `total` counts every match, not only this page."
+    " Use `option_count` for choice options (including matching mappings), `statement_count`"
+    " for multiple statements and `list_rows` and `list_cols` for left and right matching items."
+    " These counts accept repeated exact values. Unknown or inapplicable counts are null."
+    " `has_picture` includes images in options and solutions. `char_count_min` and"
+    " `char_count_max` are inclusive bounds on normalized search text (up to 20,000 characters)."
     " A draft, or a returned question, is listed only to its author, admins and holders of the"
     " edit-others grant; to everyone else it does not exist. `archived=true` lists the archive.",
     responses={
@@ -119,6 +132,13 @@ def list_bank(
     is_pyq: bool | None = None,
     has_solution: bool | None = None,
     has_video: bool | None = None,
+    option_count: Annotated[list[_Count] | None, _Several] = None,
+    statement_count: Annotated[list[_Count] | None, _Several] = None,
+    list_rows: Annotated[list[_Count] | None, _Several] = None,
+    list_cols: Annotated[list[_Count] | None, _Several] = None,
+    has_picture: bool | None = None,
+    char_count_min: Annotated[int | None, Query(ge=0, le=_MAX_COUNT)] = None,
+    char_count_max: Annotated[int | None, Query(ge=0, le=_MAX_COUNT)] = None,
     archived: Annotated[bool, Query(description="List the archive instead.")] = False,
     q: Annotated[
         str | None,
@@ -134,6 +154,12 @@ def list_bank(
     limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT,
     cursor: Annotated[str | None, Query(max_length=_MAX_CURSOR_LENGTH)] = None,
 ) -> BankPage:
+    if (
+        char_count_min is not None
+        and char_count_max is not None
+        and char_count_min > char_count_max
+    ):
+        raise MalformedRequest("char_count_min must not exceed char_count_max.")
     filters = service.BankFilters(
         class_ids=tuple(class_id or ()),
         subject_ids=tuple(subject_id or ()),
@@ -151,6 +177,13 @@ def list_bank(
         is_pyq=is_pyq,
         has_solution=has_solution,
         has_video=has_video,
+        option_counts=tuple(option_count or ()),
+        statement_counts=tuple(statement_count or ()),
+        list_rows=tuple(list_rows or ()),
+        list_cols=tuple(list_cols or ()),
+        has_picture=has_picture,
+        char_count_min=char_count_min,
+        char_count_max=char_count_max,
         archived=archived,
     )
     if q is not None:

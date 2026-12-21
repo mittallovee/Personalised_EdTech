@@ -14366,7 +14366,7 @@
           "bank"
         ],
         "summary": "The bank: questions with filters and a total (F-01, F-02)",
-        "description": "The most recently changed first. Each question shows the version everyone reads: the published one if there is one, else the newest. Filters combine with AND; give a filter several times to match any of its values. `total` counts every match, not only this page. A draft, or a returned question, is listed only to its author, admins and holders of the edit-others grant; to everyone else it does not exist. `archived=true` lists the archive.",
+        "description": "The most recently changed first. Each question shows the version everyone reads: the published one if there is one, else the newest. Filters combine with AND; give a filter several times to match any of its values. `total` counts every match, not only this page. Use `option_count` for choice options (including matching mappings), `statement_count` for multiple statements and `list_rows` and `list_cols` for left and right matching items. These counts accept repeated exact values. Unknown or inapplicable counts are null. `has_picture` includes images in options and solutions. `char_count_min` and `char_count_max` are inclusive bounds on normalized search text (up to 20,000 characters). A draft, or a returned question, is listed only to its author, admins and holders of the edit-others grant; to everyone else it does not exist. `archived=true` lists the archive.",
         "operationId": "list_bank_api_v1_bank_questions_get",
         "security": [
           {
@@ -14698,6 +14698,146 @@
                 }
               ],
               "title": "Has Video"
+            }
+          },
+          {
+            "name": "option_count",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "maximum": 2147483647,
+                    "minimum": 0
+                  },
+                  "maxItems": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Option Count"
+            }
+          },
+          {
+            "name": "statement_count",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "maximum": 2147483647,
+                    "minimum": 0
+                  },
+                  "maxItems": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Statement Count"
+            }
+          },
+          {
+            "name": "list_rows",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "maximum": 2147483647,
+                    "minimum": 0
+                  },
+                  "maxItems": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "List Rows"
+            }
+          },
+          {
+            "name": "list_cols",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "maximum": 2147483647,
+                    "minimum": 0
+                  },
+                  "maxItems": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "List Cols"
+            }
+          },
+          {
+            "name": "has_picture",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Has Picture"
+            }
+          },
+          {
+            "name": "char_count_min",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2147483647,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Char Count Min"
+            }
+          },
+          {
+            "name": "char_count_max",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2147483647,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Char Count Max"
             }
           },
           {
@@ -24686,6 +24826,71 @@
           "has_video": {
             "type": "boolean",
             "title": "Has Video"
+          },
+          "option_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Option Count",
+            "description": "Choice options."
+          },
+          "statement_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Count",
+            "description": "Multiple statements."
+          },
+          "list_rows": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "List Rows",
+            "description": "Left matching items."
+          },
+          "list_cols": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "List Cols",
+            "description": "Right matching items."
+          },
+          "has_picture": {
+            "type": "boolean",
+            "title": "Has Picture",
+            "description": "Any image block in this revision.",
+            "default": false
+          },
+          "char_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Char Count",
+            "description": "Characters in the bank search text.",
+            "default": 0
           },
           "preview": {
             "type": "string",

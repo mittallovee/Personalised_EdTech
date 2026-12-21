@@ -2346,7 +2346,7 @@ export interface paths {
         };
         /**
          * The bank: questions with filters and a total (F-01, F-02)
-         * @description The most recently changed first. Each question shows the version everyone reads: the published one if there is one, else the newest. Filters combine with AND; give a filter several times to match any of its values. `total` counts every match, not only this page. A draft, or a returned question, is listed only to its author, admins and holders of the edit-others grant; to everyone else it does not exist. `archived=true` lists the archive.
+         * @description The most recently changed first. Each question shows the version everyone reads: the published one if there is one, else the newest. Filters combine with AND; give a filter several times to match any of its values. `total` counts every match, not only this page. Use `option_count` for choice options (including matching mappings), `statement_count` for multiple statements and `list_rows` and `list_cols` for left and right matching items. These counts accept repeated exact values. Unknown or inapplicable counts are null. `has_picture` includes images in options and solutions. `char_count_min` and `char_count_max` are inclusive bounds on normalized search text (up to 20,000 characters). A draft, or a returned question, is listed only to its author, admins and holders of the edit-others grant; to everyone else it does not exist. `archived=true` lists the archive.
          */
         get: operations["list_bank_api_v1_bank_questions_get"];
         put?: never;
@@ -4388,6 +4388,38 @@ export interface components {
             has_solution: boolean;
             /** Has Video */
             has_video: boolean;
+            /**
+             * Option Count
+             * @description Choice options.
+             */
+            option_count?: number | null;
+            /**
+             * Statement Count
+             * @description Multiple statements.
+             */
+            statement_count?: number | null;
+            /**
+             * List Rows
+             * @description Left matching items.
+             */
+            list_rows?: number | null;
+            /**
+             * List Cols
+             * @description Right matching items.
+             */
+            list_cols?: number | null;
+            /**
+             * Has Picture
+             * @description Any image block in this revision.
+             * @default false
+             */
+            has_picture: boolean;
+            /**
+             * Char Count
+             * @description Characters in the bank search text.
+             * @default 0
+             */
+            char_count: number;
             /**
              * Preview
              * @description The beginning of the question's text (about 200 characters, plain text, with equations as their LaTeX). Empty until `qbank reindex-bank` has run once after 4f.
@@ -19064,6 +19096,13 @@ export interface operations {
                 is_pyq?: boolean | null;
                 has_solution?: boolean | null;
                 has_video?: boolean | null;
+                option_count?: number[] | null;
+                statement_count?: number[] | null;
+                list_rows?: number[] | null;
+                list_cols?: number[] | null;
+                has_picture?: boolean | null;
+                char_count_min?: number | null;
+                char_count_max?: number | null;
                 /** @description List the archive instead. */
                 archived?: boolean;
                 /** @description Words to search for in the stem, options and solution. Quotes match a phrase, `-word` leaves a word out. Results are ranked, exact words first, then close words (typos); there is no next page, so give `limit` up to 100 and narrow with filters. Cannot be combined with `cursor`. */
