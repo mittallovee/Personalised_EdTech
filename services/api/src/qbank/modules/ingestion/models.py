@@ -27,6 +27,9 @@ class IngestFile(Base):
     error_code: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Deleting the original for good (migration 0068, M13 13c): asked for, then done.
+    purge_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class IngestPage(Base):
@@ -41,6 +44,9 @@ class IngestPage(Base):
     thumb_key: Mapped[str | None]
     width: Mapped[int | None]
     height: Mapped[int | None]
+    # Bytes of the picture, thumbnail and figure crops kept for the page (migration 0067). NULL
+    # means not counted yet (a page made before it), never zero.
+    image_bytes: Mapped[int | None]
     text: Mapped[str | None]
     figures: Mapped[list[dict[str, object]]] = mapped_column(JSONB, default=list)
     warnings: Mapped[list[str]] = mapped_column(JSONB, default=list)

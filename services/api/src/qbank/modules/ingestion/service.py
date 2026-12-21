@@ -55,7 +55,7 @@ def create_file(
     digest = hashlib.sha256(data).hexdigest()
     same = session.scalar(
         select(IngestFile.id)
-        .where(IngestFile.sha256 == digest)
+        .where(IngestFile.sha256 == digest, IngestFile.purged_at.is_(None))
         .order_by(IngestFile.created_at)
         .limit(1)
     )
@@ -180,6 +180,8 @@ def retry_file(
 ) -> IngestFile:
     """Read a failed or cancelled file again. Pages already made are kept and not made twice."""
     row = get_file(session, principal, file_id)
+    if row.purge_requested_at is not None:
+        raise Conflict("This document is being deleted.", code="INGEST_BEING_DELETED")
     if row.state not in ("FAILED", "CANCELLED"):
         raise Conflict(
             "Only a failed or cancelled document can be tried again.", code="INGEST_NOT_RETRYABLE"

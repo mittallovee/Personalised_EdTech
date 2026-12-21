@@ -19,6 +19,7 @@ from qbank.modules.ai.variants_job import register_jobs as register_variant_jobs
 from qbank.modules.health.jobs import register_jobs as register_health_jobs
 from qbank.modules.ingestion.extract.job import register_jobs as register_extract_jobs
 from qbank.modules.ingestion.public import SANDBOX_JOB_TYPES
+from qbank.modules.ingestion.purge import register_jobs as register_purge_jobs
 from qbank.modules.search.embed_job import register_jobs as register_search_jobs
 from qbank.modules.taxonomy.suggest_job import register_jobs as register_taxonomy_jobs
 
@@ -41,6 +42,8 @@ def build_registry(
         register_variant_jobs(registry, database, ai_keyring, provider_for)
     if database is not None and storage is not None:  # reading uploaded pages with AI (M6)
         register_extract_jobs(registry, database, ai_keyring, provider_for, storage)
+    if storage is not None:  # deleting an original for good (M13, behind the flag)
+        register_purge_jobs(registry, storage)
     return registry
 
 

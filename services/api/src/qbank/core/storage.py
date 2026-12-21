@@ -29,12 +29,24 @@ class Missing(StorageError):
     """No file under this key."""
 
 
+class NotAllowed(StorageError):
+    """The server's own cloud role may not do this (for ``purge``: list or delete old versions)."""
+
+
 class Storage(Protocol):
     def put(self, key: str, data: bytes) -> None: ...
 
     def get(self, key: str) -> bytes: ...
 
     def delete(self, key: str) -> None: ...
+
+    def purge(self, key: str) -> int:
+        """Remove the file and **every old version** of it; return how many copies were removed.
+
+        ``delete`` only hides the newest version in a versioned bucket. ``purge`` is for the one
+        case where the file must really be gone (deleting an original, M13). Harmless to repeat.
+        """
+        ...
 
 
 def check_key(key: str) -> str:
@@ -82,6 +94,12 @@ class LocalDiskStorage:
 
     def delete(self, key: str) -> None:
         self._path(key).unlink(missing_ok=True)
+
+    def purge(self, key: str) -> int:
+        path = self._path(key)
+        existed = path.exists()
+        path.unlink(missing_ok=True)  # a folder keeps no old versions
+        return 1 if existed else 0
 
 
 class S3Storage:
@@ -133,3 +151,46 @@ class S3Storage:
             self._client.delete_object(Bucket=self._bucket, Key=check_key(key))
         except Exception as error:
             raise StorageError("The file could not be deleted.") from error
+
+    def purge(self, key: str) -> int:
+        """Remove every version and delete marker of exactly this key.
+
+        Needs the extra rights ``s3:ListBucketVersions`` and ``s3:DeleteObjectVersion``
+        (infra/aws/purge-rights.tf). Without them this raises ``NotAllowed``.
+        """
+        check_key(key)
+        removed = 0
+        try:
+            position: dict[str, str] = {}
+            while True:
+                # The prefix also matches longer keys that start with this one: keep exact matches.
+                page = self._client.list_object_versions(
+                    Bucket=self._bucket, Prefix=key, **position
+                )
+                copies = [
+                    {"Key": item["Key"], "VersionId": item["VersionId"]}
+                    for item in [*page.get("Versions", []), *page.get("DeleteMarkers", [])]
+                    if item["Key"] == key
+                ]
+                if copies:
+                    answer = self._client.delete_objects(
+                        Bucket=self._bucket, Delete={"Objects": copies, "Quiet": True}
+                    )
+                    failures = answer.get("Errors", [])
+                    if failures:
+                        if any(failure.get("Code") == "AccessDenied" for failure in failures):
+                            raise NotAllowed("The server may not delete old file versions.")
+                        raise StorageError("The file could not be purged.")
+                    removed += len(copies)
+                if not page.get("IsTruncated"):
+                    return removed
+                position = {
+                    "KeyMarker": page["NextKeyMarker"],
+                    "VersionIdMarker": page["NextVersionIdMarker"],
+                }
+        except StorageError:
+            raise
+        except Exception as error:
+            if self._code(error) == "AccessDenied":
+                raise NotAllowed("The server may not delete old file versions.") from error
+            raise StorageError("The file could not be purged.") from error
