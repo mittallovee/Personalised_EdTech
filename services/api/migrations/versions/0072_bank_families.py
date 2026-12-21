@@ -20,7 +20,7 @@ def upgrade() -> None:
     op.execute("""
         ALTER TABLE bank_index
             ADD COLUMN IF NOT EXISTS family_root_id uuid,
-            ADD COLUMN IF NOT EXISTS origin varchar(12) NOT NULL DEFAULT 'ORIGINAL';
+            ADD COLUMN IF NOT EXISTS origin text NOT NULL DEFAULT 'ORIGINAL';
 
         -- squawk-ignore ban-drop-constraint -- allow retry after the validation boundary
         ALTER TABLE bank_index DROP CONSTRAINT IF EXISTS bank_origin_ck;
