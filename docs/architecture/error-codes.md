@@ -36,6 +36,11 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `NOT_FACULTY` | 409 | Grants were set for an Owner or admin, who already hold every grant | M2 |
 | `MEMBER_REMOVED` | 409 | The person is no longer a member of the coaching | M2 |
 | `MASTER_COACHING_PROTECTED` | 409 | The Master coaching cannot be suspended | M14 |
+| `EXTRA_KEY_INVALID` | 422 | An extra's key is malformed (lower-case letters, digits, underscores, dots; at most 60) | M14 |
+| `EXTRA_KEY_UNKNOWN` | 422 | An extra's key is not a registered label, `flag.<name>` or under `src.`, `qc.`, `tmp.` | M14 |
+| `EXTRA_VALUE_INVALID` | 422 | An extra's value has the wrong shape for its key | M14 |
+| `EXTRA_VALUE_TOO_LARGE` | 422 | An extra's value is over 4 KB | M14 |
+| `EXTRA_NOT_FOUND` | 404 | The question has no extra with this key | M14 |
 | `GOOGLE_DISABLED` | 404 | Sign in with Google is not set up on this server (`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`) | M2 |
 | `RETURN_ORIGIN_NOT_ALLOWED` | 422 | The `return_origin` sent to start a Google flow is not in `ALLOWED_ORIGINS` | M2 |
 | `PASSWORD_INCORRECT` | 403 | The password sent with a request to link Google is wrong (or the account is locked); counts towards the sign-in lockout | M2 |

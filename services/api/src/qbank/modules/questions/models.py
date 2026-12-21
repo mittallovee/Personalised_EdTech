@@ -302,3 +302,25 @@ class QuestionTemplate(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class QuestionExtra(Base):
+    """One note on a question, outside its text: a registered label, a flag or a free note
+    (migration 0070, M14 design note section 5). Changing it never touches a revision."""
+
+    __tablename__ = "question_extras"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "master_id"],
+            ["question_masters.organization_id", "question_masters.id"],
+        ),
+    )
+
+    organization_id: Mapped[UUID] = mapped_column(primary_key=True)
+    master_id: Mapped[UUID] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(60), primary_key=True)
+    value: Mapped[Any] = mapped_column(JSONB)
+    source: Mapped[str] = mapped_column(String(10))
+    batch_id: Mapped[UUID | None]
+    set_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    set_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
