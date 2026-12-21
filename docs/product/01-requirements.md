@@ -186,6 +186,21 @@ Admins/Owner hold all grants implicitly.
 | Q-07 | Reviewer routing: review items go by subject; wait times and reviewer speed are shown; items waiting too long are flagged | P2 | N |
 | Q-08 | Template numericals: one physics numerical with value ranges and an answer formula generates many versions with calculated answers | P2 | N |
 
+### L. Master coaching and content library (added by the owner on 2026-12-20; design: [M14 note](../architecture/m14-design-note.md))
+
+| ID | Requirement | Phase | Origin |
+|---|---|---|---|
+| L-01 | One **Master coaching**, created with the first platform admin (and by a command for an existing install); the platform admin is its Owner; it cannot be suspended or deleted | P2 | N |
+| L-02 | **Registered labels** on a question (estimated time, calculator intensity, skills, misconception, textbook-based, exam level, answer basis, typical steps, syllabus year): typed, changeable without re-review, audited, filterable, copied with a question | P2 | N |
+| L-03 | **Extras**: free key-value pairs per question with who, when and which job set them; set, delete one, delete by filter (with a dry run); filter the bank by them | P2 | N |
+| L-04 | **Flags**: named problems on a question (extras `flag.*`), blocking or note; a blocking flag stops Submit and Publish; resolving deletes it | P2 | N |
+| L-05 | **Structure facts** computed from content and filterable: option and statement counts, matching list shape (rows by columns), passage group and position, has picture, has solution | P2 | N |
+| L-06 | **Families**: counts of a question's translations and variants, filters on them, a hand-made "Save as variant", and the rule one question per family in a test | P2 | N |
+| L-07 | **Dataset loader**: one-off, re-runnable, dry run with a report, Markdown to content blocks, strong type mapping, pictures through the storage layer, flags instead of guesses, explicit batch publish | P2 | N |
+| L-08 | **AI pass** on what code cannot decide (primary concept, matching and statement shape, passage grouping), measured on a sample first, results applied by a person | P2 | N |
+| L-09 | **Sharing from the Master**: scope chosen per copy (subjects, chapters, types, with or without solutions), shown to the target Owner before Accept; builds on A-08 | P2 | N |
+| L-10 | **Quick test builder** (first slice of J-01): published questions, one per family, seeded draw, frozen saved test, print view with answer key | P2 | N |
+
 ### I. Notifications, admin & audit
 
 | ID | Requirement | Phase | Origin |
