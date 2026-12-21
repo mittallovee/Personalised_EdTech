@@ -81,8 +81,8 @@ if that stays so for long, look at the failed background jobs (most likely the T
 
 ## Switching it on
 
-Not before: the lawyer has confirmed the privacy review (K-15), `infra/aws/purge-rights.tf` is applied, and the web
-dialog (13d) is in. Then add `original_deletion` to `FEATURE_FLAGS` on the server and restart.
+Not before: `infra/aws/purge-rights.tf` is applied and the web dialog (13d) is in. (The lawyer check, K-15, was waived by the
+owner on 2026-12-21; deleting is permanent, so it stays off until you switch it on yourself.) Then add `original_deletion` to `FEATURE_FLAGS` on the server and restart.
 
 ## Checked
 
