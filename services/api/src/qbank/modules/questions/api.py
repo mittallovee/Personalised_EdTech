@@ -12,6 +12,7 @@ from qbank.core.errors import NotFound
 from qbank.core.etag import IfMatchHeader, etag, flow_etag
 from qbank.core.idempotency import IdempotencyKeyHeader
 from qbank.core.pagination import DEFAULT_LIMIT, MAX_LIMIT, PageInfo, decode_cursor, encode_cursor
+from qbank.core.permissions import Action, require
 from qbank.modules.questions import service
 from qbank.modules.questions.domain.workflow import State
 from qbank.modules.questions.extras_filter import parse as parse_extras_filter
@@ -209,6 +210,8 @@ def list_questions(
     no_flag: Annotated[list[str] | None, Query(description="The flag is not set")] = None,
 ) -> QuestionPage:
     after = decode_cursor(cursor) if cursor is not None else None
+    if extra or has_extra or flag or no_flag:
+        require(principal, Action.MANAGE_QUESTION_EXTRAS)  # before parsing: a 403 says nothing
     extras_filter = parse_extras_filter(extra, has_extra, flag, no_flag)
     with database.transaction(principal.tenant_context) as session:
         views, has_more = service.list_questions(
