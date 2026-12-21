@@ -1903,6 +1903,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/questions/{question_id}/extras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The extras of a question (L-02)
+         * @description Registered labels, flags (`flag.*`) and working notes (`src.*`, `qc.*`, `tmp.*`), oldest key first. They sit outside the question's text.
+         */
+        get: operations["list_extras_api_v1_questions__question_id__extras_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/{question_id}/extras/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set one extra of a question (L-02)
+         * @description Replaces the value if the key is set. The change is audited with the old and new value. Changing an extra never changes the question's text or its ETag.
+         */
+        put: operations["put_extra_api_v1_questions__question_id__extras__key__put"];
+        post?: never;
+        /**
+         * Delete one extra of a question (L-02)
+         * @description 404 `EXTRA_NOT_FOUND` if the question has no such extra. Audited.
+         */
+        delete: operations["delete_extra_api_v1_questions__question_id__extras__key__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/questions/{question_id}/duplicates": {
         parameters: {
             query?: never;
@@ -5232,6 +5276,43 @@ export interface components {
              * @description In this order.
              */
             question_ids: string[];
+        };
+        /** ExtraIn */
+        ExtraIn: {
+            /**
+             * Value
+             * @description The new value; `null` is refused, use DELETE to remove a note
+             */
+            value: unknown;
+        };
+        /** ExtraOut */
+        ExtraOut: {
+            /** Key */
+            key: string;
+            /**
+             * Value
+             * @description JSON: its shape depends on the key (registered label, flag or note)
+             */
+            value: unknown;
+            /**
+             * Source
+             * @description `PERSON`, `LOADER` or `AI`
+             */
+            source: string;
+            /** Batch Id */
+            batch_id?: string | null;
+            /** Set By */
+            set_by?: string | null;
+            /**
+             * Set At
+             * Format: date-time
+             */
+            set_at: string;
+        };
+        /** ExtrasOut */
+        ExtrasOut: {
+            /** Data */
+            data: components["schemas"]["ExtraOut"][];
         };
         /** FeatureFlagsOut */
         FeatureFlagsOut: {
@@ -17131,6 +17212,211 @@ export interface operations {
             };
             /** @description No such question, or no such text of it, that you may read. A question or correction that is still someone else's draft is also 404 (`NOT_FOUND`) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_extras_api_v1_questions__question_id__extras_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtrasOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only admins and the Owner may read or change extras (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question in this coaching, or no such extra (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unknown key (`EXTRA_KEY_UNKNOWN`), a malformed key (`EXTRA_KEY_INVALID`), a value of the wrong shape (`EXTRA_VALUE_INVALID`) or one over 4 KB (`EXTRA_VALUE_TOO_LARGE`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_extra_api_v1_questions__question_id__extras__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtraIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtraOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only admins and the Owner may read or change extras (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question in this coaching, or no such extra (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unknown key (`EXTRA_KEY_UNKNOWN`), a malformed key (`EXTRA_KEY_INVALID`), a value of the wrong shape (`EXTRA_VALUE_INVALID`) or one over 4 KB (`EXTRA_VALUE_TOO_LARGE`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_extra_api_v1_questions__question_id__extras__key__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Only admins and the Owner may read or change extras (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such question in this coaching, or no such extra (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unknown key (`EXTRA_KEY_UNKNOWN`), a malformed key (`EXTRA_KEY_INVALID`), a value of the wrong shape (`EXTRA_VALUE_INVALID`) or one over 4 KB (`EXTRA_VALUE_TOO_LARGE`) */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

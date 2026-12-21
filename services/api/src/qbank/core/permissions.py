@@ -70,6 +70,8 @@ class Action(StrEnum):
     VIEW_STORAGE = "VIEW_STORAGE"
     # Delete an uploaded original for good (M13 13c, M13-D4). Behind the flag original_deletion.
     PURGE_ORIGINAL = "PURGE_ORIGINAL"
+    # Read and change the extras of a question: labels, flags and working notes (M14 14c, L-02).
+    MANAGE_QUESTION_EXTRAS = "MANAGE_QUESTION_EXTRAS"
 
 
 _ADMINS = frozenset({Role.OWNER, Role.ADMIN})
@@ -99,6 +101,7 @@ _ROLES_ALLOWED: dict[Action, frozenset[Role]] = {
     Action.MANAGE_PLATFORM_PROMPTS: frozenset(),
     Action.VIEW_STORAGE: _ADMINS,
     Action.PURGE_ORIGINAL: _ADMINS,
+    Action.MANAGE_QUESTION_EXTRAS: _ADMINS,
 }
 
 # Platform admins may do these without acting in a coaching (they work on platform-level data).
