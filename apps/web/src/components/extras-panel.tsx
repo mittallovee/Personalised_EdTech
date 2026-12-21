@@ -31,8 +31,12 @@ export function ExtrasPanel({ questionId }: { questionId: string }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [problem, setProblem] = useState("");
   const [attempt, setAttempt] = useState(0);
+  // Closed until asked for: nothing is fetched, and the fields stay out of the page (and out of
+  // the accessibility tree) for everyone who does not need them.
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    if (!open) return;
     let cancelled = false;
     async function load() {
       try {
@@ -54,14 +58,14 @@ export function ExtrasPanel({ questionId }: { questionId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [questionId, attempt]);
+  }, [questionId, attempt, open]);
 
   return (
-    <section
-      aria-label="Extras"
+    <details
       className="grid min-w-0 gap-3 rounded-md border border-zinc-200 p-4 text-sm dark:border-zinc-800"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <h2 className="text-base font-semibold">Extras</h2>
+      <summary className="cursor-pointer text-base font-semibold">Extras</summary>
       {problem ? (
         <p role="alert" className={ALERT}>
           {problem}{" "}
@@ -81,7 +85,7 @@ export function ExtrasPanel({ questionId }: { questionId: string }) {
       ) : (
         <p>Loading extras…</p>
       )}
-    </section>
+    </details>
   );
 }
 
