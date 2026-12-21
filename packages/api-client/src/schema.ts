@@ -3531,6 +3531,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ingest/files/{file_id}/purge-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What deleting an original would remove and keep (G-10)
+         * @description Owner and admins. Counts only; nothing is changed. Answers 404 while the feature is off (`GET /api/v1/features` lists it as `original_deletion`).
+         */
+        get: operations["purge_preview_api_v1_ingest_files__file_id__purge_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingest/files/{file_id}/purge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete an original for good (G-10)
+         * @description Owner and admins. The person types the file's name; the server checks it. The deletion runs in the background: the file, every stored version of it, its page pictures and its page text go. Questions made from it, accepted candidates and the audit log stay. Wrong name: `INGEST_PURGE_NAME_MISMATCH`. Already deleted: `INGEST_ALREADY_PURGED`. Still being made: `INGEST_PURGE_BUSY`. Answers 404 while the feature is off.
+         */
+        post: operations["purge_file_api_v1_ingest_files__file_id__purge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ingest/settings": {
         parameters: {
             query?: never;
@@ -5685,6 +5725,16 @@ export interface components {
              */
             duplicate_of?: string | null;
             /**
+             * Purge Requested At
+             * @description When an Owner or admin asked to delete the original for good (G-10). Null when nobody did. While `purged_at` is still null the deletion is in progress.
+             */
+            purge_requested_at?: string | null;
+            /**
+             * Purged At
+             * @description When the original and its page pictures and text were deleted for good. The questions made from the file stay. Null when it has not been deleted.
+             */
+            purged_at?: string | null;
+            /**
              * Created At
              * Format: date-time
              */
@@ -7192,6 +7242,65 @@ export interface components {
              * @description The kind of failure of the last refresh (`AUTH`, `RATE_LIMITED`, `TIMEOUT`, `UNAVAILABLE`, `NO_KEY`, `KEY_UNREADABLE` ...), or null when it worked.
              */
             last_error: string | null;
+        };
+        /** PurgeIn */
+        PurgeIn: {
+            /**
+             * Confirm Name
+             * @description The file's name, typed by the person. The server compares it with the name it holds; a different name is refused (`INGEST_PURGE_NAME_MISMATCH`).
+             */
+            confirm_name: string;
+        };
+        /**
+         * PurgePreviewOut
+         * @description What deleting an original would remove and keep (G-10, M13-D4): shown before it is asked.
+         */
+        PurgePreviewOut: {
+            /**
+             * File Name
+             * @description The name the person must type to confirm.
+             */
+            file_name: string;
+            /**
+             * Can Delete
+             * @description False while the document is still being made (asking is then refused, 409), after deletion was asked for (it is in progress; asking again is safe) and after it is done (asking is refused, 409).
+             */
+            can_delete: boolean;
+            /**
+             * Pages
+             * @description Pages whose pictures and text will go.
+             */
+            pages: number;
+            /**
+             * Picture Files
+             * @description Stored page pictures, thumbnails and figure crops.
+             */
+            picture_files: number;
+            /**
+             * Text Pages
+             * @description Pages whose text will go.
+             */
+            text_pages: number;
+            /**
+             * Bytes
+             * @description The original plus its counted page pictures.
+             */
+            bytes: number;
+            /**
+             * Open Candidates
+             * @description Candidate questions still waiting for a decision. They are closed as 'The source file was deleted.'
+             */
+            open_candidates: number;
+            /**
+             * Questions Kept
+             * @description Questions made from this file. All of them stay.
+             */
+            questions_kept: number;
+            /**
+             * Backups Note
+             * @description Words for the screen: backups keep the file until they expire.
+             */
+            backups_note: string;
         };
         /** QualityOut */
         QualityOut: {
@@ -23318,6 +23427,153 @@ export interface operations {
                 };
             };
             /** @description Not failed or cancelled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    purge_preview_api_v1_ingest_files__file_id__purge_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurgePreviewOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such document of yours in this coaching (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    purge_file_api_v1_ingest_files__file_id__purge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurgeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngestFileOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your role may not do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such document of yours in this coaching (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Already deleted, or still being made */
             409: {
                 headers: {
                     [name: string]: unknown;
