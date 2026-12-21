@@ -209,3 +209,27 @@ def test_the_command_asks_which_admin_when_there_are_several_or_none(
     assert cli.main(["ensure-master"]) == 1
     assert "pass --email" in capsys.readouterr().err
     assert cli.main(["ensure-master", "--email", "nobody@example.com"]) == 1
+
+
+def test_a_second_platform_admin_is_left_alone(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    isolated_database: MigratedDatabase,
+    owner: Database,
+) -> None:
+    """A coaching has one Owner: the next platform admin does not become a second one."""
+    monkeypatch.setenv("MIGRATION_DATABASE_URL", isolated_database.owner_url)
+    first, second = platform_admin(owner), platform_admin(owner)
+    master = ensure_master(owner, _user_id(owner, first)).organization_id
+
+    result = ensure_master(owner, _user_id(owner, second))
+
+    assert (result.organization_id, result.created, result.owner_added) == (master, False, False)
+    assert result.other_owner is True
+    with owner.transaction(PLATFORM) as session:
+        members = list(
+            session.scalars(select(Membership.user_id).where(Membership.organization_id == master))
+        )
+    assert members == [_user_id(owner, first)]
+    assert cli.main(["ensure-master", "--email", second]) == 0
+    assert "already has an Owner" in capsys.readouterr().out

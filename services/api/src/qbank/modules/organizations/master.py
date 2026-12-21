@@ -25,10 +25,15 @@ class MasterResult:
     organization_id: UUID
     created: bool  # the coaching was made by this call
     owner_added: bool  # the person was made its Owner (or put back as Owner) by this call
+    other_owner: bool = False  # someone else already owns it, so this person was left alone
 
 
 def ensure_master(owner_database: Database, owner_user_id: UUID) -> MasterResult:
     """Make the Master coaching if there is none, and make ``owner_user_id`` its Owner.
+
+    A coaching has one Owner (a database rule). If the Master already has an Owner who is someone
+    else (a second platform admin), nothing is changed for this person: platform admins reach the
+    Master by acting in it, like any coaching.
 
     ``owner_user_id`` must be an existing platform admin (the caller checks). A person belongs to
     one coaching (B-07): someone already in another is refused (``MASTER_OWNER_HAS_COACHING``).
@@ -56,6 +61,16 @@ def ensure_master(owner_database: Database, owner_user_id: UUID) -> MasterResult
             session,
             TenantContext(organization_id=master.id, user_id=owner_user_id, is_platform=True),
         )
+        other_owner = session.scalars(
+            select(Membership.id).where(
+                Membership.organization_id == master.id,
+                Membership.role == "OWNER",
+                Membership.status == "ACTIVE",
+                Membership.user_id != owner_user_id,
+            )
+        ).first()
+        if other_owner is not None:
+            return MasterResult(master.id, created, False, other_owner=True)
         membership = session.scalars(
             select(Membership).where(
                 Membership.user_id == owner_user_id, Membership.status == "ACTIVE"

@@ -110,7 +110,12 @@ def _make_master(owner_url: str, user_id: UUID, email: str) -> int:
         print(f"Master coaching created (id {result.organization_id}).")
     if result.owner_added:
         print(f"{email} is the Owner of the Master coaching.")
-    if not (result.created or result.owner_added):
+    if result.other_owner:
+        print(
+            f"The Master coaching (id {result.organization_id}) already has an Owner."
+            f" {email} can work in it by acting in the coaching, like in any coaching."
+        )
+    elif not (result.created or result.owner_added):
         print(f"The Master coaching already exists (id {result.organization_id}); nothing to do.")
     return 0
 
