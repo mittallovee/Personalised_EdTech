@@ -1,6 +1,6 @@
 # M14 Design Note: Master coaching, the first dataset, usage labels, families and a quick test builder
 
-> Status: **Approved by the owner on 2026-12-21, except M14-D14 (still open) and M14-D11, which the owner changed the same day: the Master's AI work is done from the Claude Code chat (section 9). 14a is next.** Added by the owner on 2026-12-20/21, after M13 was approved
+> Status: **Approved by the owner on 2026-12-21, and M14-D14 decided the same day (copies arrive as drafts); M14-D11 was changed by the owner: the Master's AI work is done from the Claude Code chat (section 9). 14a is built (PR 232).** Added by the owner on 2026-12-20/21, after M13 was approved
 > ([Phase 2 plan](./phase-2-plan.md) gets one new row). Requirements: **L-01 to L-10** (new, in [01-requirements](../product/01-requirements.md)); it uses
 > **A-08** (M13's one-time copy) and builds the first slice of **J-01** (test builder, P3) early.
 > · ADRs 0005 (tenant isolation), 0009 (AI adapters), 0012 (file storage), 0016 (content format), 0020 (frozen revisions), 0023 (AI keys), 0027 (platform-admin second factor)
@@ -51,7 +51,7 @@
 | **M14-D11** | **Who does the AI work on the Master** *(owner: from the Claude Code chat, no API key)* | The Master's cleaning, checking, solving, translating and tagging is done **by Claude in this chat**, as **work packets** (section 9): a command writes a **packet** of questions to a file, Claude reads it and writes a **corrections file**, a command applies the file through the normal services with its source recorded. No API key and no AI cost in the app. The in-app AI pass (14g) stays as the automatic option for when you add a key; it writes the **same corrections format**. **Limits, said plainly:** a Claude subscription cannot be called by the app, so the chat can only do what a person with Claude does at a desk: hundreds of questions a session, not 68,000 at once, within your subscription's usage limits; it works on **files**, never directly on your AWS server (Claude is never given AWS keys) | Your wish, and the safest route: every change still goes through the app's own rules and audit, and the same file can be applied on the AWS server by uploading it |
 | **M14-D12** | **Limits** *(owner: flag)* | Answers outside the default limits are flagged `flag.answer_out_of_limits` (blocking) and kept as they are. You may later raise the Master's limits (D-03) and re-run the checks | Never changing a number silently |
 | **M14-D13** | **Who may build a test** | Owner and admins of a coaching. A grant for faculty can come later | Smallest rule that works for you |
-| **M14-D14** | **Do copies from the Master arrive as drafts?** | **Open, needs your answer.** M13-D9 (approved) says a copied question arrives as an **unreviewed draft** in the target. For a Master copy that means the target Owner must submit and approve thousands, 100 at a time (D-17). Option A: keep M13-D9 (safe, slow). Option B: Master copies arrive **published**, because you already stand behind them. I recommend **A for now** and revisit when you copy to a real coaching | A change to an approved decision should be yours to make, not mine |
+| **M14-D14** | **Do copies from the Master arrive as drafts?** | **Decided by the owner on 2026-12-21: drafts (option A).** M13-D9 (approved) says a copied question arrives as an **unreviewed draft** in the target. For a Master copy that means the target Owner must submit and approve thousands, 100 at a time (D-17). Option A: keep M13-D9 (safe, slow). Option B: Master copies arrive **published**, because you already stand behind them. Chosen: **A**; revisit when you copy to a real coaching | A change to an approved decision should be yours to make, not mine |
 
 ## 4. Part 1: the Master coaching (14a)
 
@@ -203,7 +203,7 @@ Order I would build: 14a, 14c, 14b, 14d, 14e, 14f, 14m, 14k, 14i, 14j, 14l, 14h,
 
 ## 15. What I need from you (besides approving this note)
 
-1. **M14-D14**: do copies from the Master arrive as drafts (my recommendation) or already published?
+1. ~~**M14-D14**~~ decided: drafts.
 2. **Nothing for the chat route.** An Anthropic API key (a pay-as-you-go account, not the subscription) is needed only for the in-app AI pass 14g, if you ever want it.
 3. **Apply** `dataset-staging.tf` and **upload** the files when 14k is ready; I give you the commands.
 4. When you have the Drive link, say which subjects first.
