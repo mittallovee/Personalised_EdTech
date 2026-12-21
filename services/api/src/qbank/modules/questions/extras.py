@@ -11,14 +11,15 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from qbank.core.auth import Principal
-from qbank.core.errors import NotFound
+from qbank.core.errors import Conflict, NotFound, ValidationFailed
 from qbank.core.permissions import Action, require
 from qbank.modules.audit.public import record_event
+from qbank.modules.questions.extras_filter import ExtraFilter, conditions
 from qbank.modules.questions.extras_registry import SOURCES, check_key, check_value
 from qbank.modules.questions.models import QuestionExtra, QuestionMaster
 
@@ -134,3 +135,88 @@ def _audit(
         before=None if old is None else {"key": key, "value": old},
         after=None if new is None else {"key": key, "value": new},
     )
+
+
+SAMPLE = 5
+
+
+@dataclass(frozen=True)
+class DeletePreview:
+    key: str
+    count: int
+    sample: list[str]  # codes of a few of the questions
+    deleted: bool
+
+
+def _matching(
+    session: Session, key: str, filter_: ExtraFilter
+) -> tuple[int, list[str], list[UUID]]:
+    """The questions that match the filter and have this extra: how many, a few codes, their ids."""
+    rows = session.execute(
+        select(QuestionMaster.id, QuestionMaster.code)
+        .join(
+            QuestionExtra,
+            (QuestionExtra.master_id == QuestionMaster.id)
+            & (QuestionExtra.organization_id == QuestionMaster.organization_id),
+        )
+        .where(QuestionExtra.key == key, *conditions(filter_))
+        .order_by(QuestionMaster.code)
+    ).all()
+    return len(rows), [code for _, code in rows[:SAMPLE]], [row_id for row_id, _ in rows]
+
+
+def delete_where(
+    session: Session,
+    principal: Principal,
+    key: str,
+    filter_: ExtraFilter,
+    *,
+    dry_run: bool,
+    confirm_count: int | None,
+    request_id: str | None = None,
+) -> DeletePreview:
+    """Delete one extra key from every question that matches ``filter_`` (a filter is required).
+
+    With ``dry_run`` nothing changes: it answers how many questions would lose the key and a few
+    codes. A real run must repeat that count (``confirm_count``); if the set changed meanwhile it
+    refuses (``EXTRA_COUNT_MISMATCH``) so the person looks again. One audit event for the call.
+    """
+    require(principal, Action.MANAGE_QUESTION_EXTRAS)
+    check_key(key)
+    if filter_.is_empty():
+        raise ValidationFailed(
+            "Say which questions: give at least one filter.", code="EXTRA_FILTER_REQUIRED"
+        )
+    count, sample, ids = _matching(session, key, filter_)
+    if dry_run:
+        return DeletePreview(key, count, sample, deleted=False)
+    if confirm_count != count:
+        raise Conflict(
+            f"{count} questions match now; type that number to go ahead.",
+            code="EXTRA_COUNT_MISMATCH",
+            details={"count": count},
+        )
+    if ids:
+        session.execute(
+            delete(QuestionExtra).where(QuestionExtra.key == key, QuestionExtra.master_id.in_(ids))
+        )
+    record_event(
+        session,
+        action="QUESTION_EXTRAS_DELETED_BY_FILTER",
+        entity_type="question_extra",
+        entity_id=None,
+        organization_id=principal.tenant_context.organization_id,
+        actor_user_id=principal.user_id,
+        actor_is_platform=principal.acting_organization_id is not None,
+        request_id=request_id,
+        before={"key": key, "count": count},
+        after={
+            "filter": {
+                "extra": [f"{k}:{v}" for k, v in filter_.equals],
+                "has_extra": list(filter_.has),
+                "flag": list(filter_.flags),
+                "no_flag": list(filter_.no_flags),
+            }
+        },
+    )
+    return DeletePreview(key, count, sample, deleted=True)

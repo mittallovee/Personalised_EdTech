@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from qbank.core.auth import CurrentPrincipal
 from qbank.core.db import Database, get_database
-from qbank.modules.questions import extras
+from qbank.modules.questions import extras, extras_filter
 
 router = APIRouter(prefix="/api/v1/questions", tags=["questions"])
 
@@ -123,3 +123,59 @@ def delete_extra(
         extras.delete_extra(
             session, principal, question_id, key, request_id=request.state.request_id
         )
+
+
+bulk_router = APIRouter(prefix="/api/v1/question-extras", tags=["questions"])
+
+
+class DeleteByFilterIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    key: str = Field(description="The extra to remove, for example `flag.tags_unreviewed`")
+    extra: list[str] = Field(default_factory=list, description="`key:value` filters")
+    has_extra: list[str] = Field(default_factory=list)
+    flag: list[str] = Field(default_factory=list)
+    no_flag: list[str] = Field(default_factory=list)
+    dry_run: bool = Field(
+        default=True, description="Only count; change nothing. Send `false` with `confirm_count`"
+    )
+    confirm_count: int | None = Field(
+        default=None, description="The count a dry run gave, repeated to go ahead"
+    )
+
+
+class DeleteByFilterOut(BaseModel):
+    key: str
+    count: int = Field(description="Questions that matched and had the key")
+    sample: list[str] = Field(description="Codes of up to 5 of them")
+    deleted: bool
+
+
+@bulk_router.post(
+    "/delete",
+    summary="Delete one extra from every question that matches a filter (L-02)",
+    description="Needs at least one filter (`EXTRA_FILTER_REQUIRED`). The default is a dry run"
+    " that counts and shows a sample; a real run must repeat the count (`confirm_count`), and"
+    " answers 409 `EXTRA_COUNT_MISMATCH` with the current count if it changed. One audit event.",
+    responses={**_ERRORS, 409: {"description": "The count changed (`EXTRA_COUNT_MISMATCH`)"}},
+)
+def delete_by_filter(
+    body: DeleteByFilterIn,
+    principal: CurrentPrincipal,
+    request: Request,
+    database: Annotated[Database, Depends(get_database)],
+) -> DeleteByFilterOut:
+    filter_ = extras_filter.parse(body.extra, body.has_extra, body.flag, body.no_flag)
+    with database.transaction(principal.tenant_context) as session:
+        result = extras.delete_where(
+            session,
+            principal,
+            body.key,
+            filter_,
+            dry_run=body.dry_run,
+            confirm_count=body.confirm_count,
+            request_id=request.state.request_id,
+        )
+    return DeleteByFilterOut(
+        key=result.key, count=result.count, sample=result.sample, deleted=result.deleted
+    )

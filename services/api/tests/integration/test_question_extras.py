@@ -34,7 +34,11 @@ PATH = "/api/v1/questions"
 @pytest.fixture
 def settings(migrated_database: MigratedDatabase) -> Settings:
     return Settings(
-        app_env=AppEnv.TEST, database_url=migrated_database.app_url, session_cookie_secure=False
+        app_env=AppEnv.TEST,
+        database_url=migrated_database.app_url,
+        session_cookie_secure=False,
+        login_attempts_per_email=1000,  # these tests sign in again for every call
+        login_attempts_per_ip=1000,
     )
 
 
@@ -188,3 +192,132 @@ def test_each_change_is_audited_with_the_old_and_new_value(
     assert events[0].before is None and events[0].after == {"key": "time.est_s", "value": 60}
     assert events[1].before == {"key": "time.est_s", "value": 60}
     assert events[2].after is None and events[2].before == {"key": "time.est_s", "value": 90}
+
+
+def codes(listing: Any) -> set[str]:
+    assert listing.status_code == 200, listing.text
+    return {row["code"] for row in listing.json()["data"]}
+
+
+def listed(client: TestClient, member: Member, query: str) -> Any:
+    return client.get(f"{PATH}?{query}", headers=sign_in(client, member.email))
+
+
+@pytest.fixture
+def three(client: TestClient, team: dict[str, Member]) -> list[dict[str, Any]]:
+    one, two, none = (start(client, team["faculty"])["question"] for _ in range(3))
+    put(client, team["admin"], one, "calc.use", "HIGH")
+    put(client, team["admin"], one, "flag.tags_unreviewed", {"blocking": False})
+    put(client, team["admin"], one, "skills", ["Vectors", "graphs"])
+    put(client, team["admin"], two, "calc.use", "LOW")
+    put(client, team["admin"], two, "flag.no_answer", {"blocking": True, "note": "add the key"})
+    return [one, two, none]
+
+
+def test_the_list_filters_by_label_flag_and_tag(
+    client: TestClient, team: dict[str, Member], three: list[dict[str, Any]]
+) -> None:
+    one, two, none = (q["code"] for q in three)
+    admin = team["admin"]
+
+    assert codes(listed(client, admin, "extra=calc.use:HIGH")) == {one}
+    assert codes(listed(client, admin, "has_extra=calc.use")) == {one, two}
+    assert codes(listed(client, admin, "flag=no_answer")) == {two}
+    assert codes(listed(client, admin, "no_flag=tags_unreviewed")) == {two, none}
+    assert codes(listed(client, admin, "extra=skills:vectors")) == {one}  # a tag in a list
+    assert codes(listed(client, admin, "has_extra=calc.use&no_flag=no_answer")) == {one}
+
+
+def test_filters_are_for_admins_and_refuse_unknown_keys(
+    client: TestClient, team: dict[str, Member], three: list[dict[str, Any]]
+) -> None:
+    assert listed(client, team["faculty"], "has_extra=calc.use").status_code == 403
+    assert listed(client, team["faculty"], "").status_code == 200  # the plain list is unchanged
+    unknown = listed(client, team["admin"], "has_extra=calc.usage")
+    assert (unknown.status_code, unknown.json()["error"]["code"]) == (422, "EXTRA_KEY_UNKNOWN")
+    bad = listed(client, team["admin"], "extra=calc.use")
+    assert (bad.status_code, bad.json()["error"]["code"]) == (422, "EXTRA_FILTER_INVALID")
+
+
+def delete_call(client: TestClient, member: Member, **body: Any) -> Any:
+    return client.post(
+        "/api/v1/question-extras/delete", json=body, headers=sign_in(client, member.email)
+    )
+
+
+def test_delete_by_filter_counts_first_and_needs_the_count_back(
+    client: TestClient, team: dict[str, Member], three: list[dict[str, Any]], owner_db: Database
+) -> None:
+    admin = team["admin"]
+    dry = delete_call(client, admin, key="calc.use", has_extra=["calc.use"])
+    assert dry.status_code == 200, dry.text
+    assert (dry.json()["count"], dry.json()["deleted"]) == (2, False)
+    assert set(dry.json()["sample"]) == {three[0]["code"], three[1]["code"]}
+    assert codes(listed(client, admin, "has_extra=calc.use")) == {
+        three[0]["code"],
+        three[1]["code"],
+    }
+
+    wrong = delete_call(client, admin, key="calc.use", has_extra=["calc.use"], dry_run=False)
+    wrong3 = delete_call(
+        client, admin, key="calc.use", has_extra=["calc.use"], dry_run=False, confirm_count=3
+    )
+    assert [r.status_code for r in (wrong, wrong3)] == [409, 409]
+    assert wrong3.json()["error"]["code"] == "EXTRA_COUNT_MISMATCH"
+    assert wrong3.json()["error"]["details"]["count"] == 2
+
+    done = delete_call(
+        client, admin, key="calc.use", extra=["calc.use:HIGH"], dry_run=False, confirm_count=1
+    )
+    assert (done.json()["count"], done.json()["deleted"]) == (1, True)
+    assert codes(listed(client, admin, "has_extra=calc.use")) == {three[1]["code"]}  # LOW stays
+    with owner_db.transaction(PLATFORM) as session:
+        events = session.scalars(
+            select(AuditEvent).where(
+                AuditEvent.action == "QUESTION_EXTRAS_DELETED_BY_FILTER",
+                AuditEvent.organization_id == admin.org_id,
+            )
+        ).all()
+    assert len(events) == 1 and events[0].before == {"key": "calc.use", "count": 1}
+
+
+def test_delete_by_filter_needs_a_filter_and_an_admin(
+    client: TestClient, team: dict[str, Member], three: list[dict[str, Any]]
+) -> None:
+    none = delete_call(client, team["admin"], key="calc.use")
+    assert (none.status_code, none.json()["error"]["code"]) == (422, "EXTRA_FILTER_REQUIRED")
+    denied = delete_call(client, team["faculty"], key="calc.use", has_extra=["calc.use"])
+    assert denied.status_code == 403
+    # another coaching's identical call finds nothing of ours
+    other = delete_call(client, team["stranger"], key="calc.use", has_extra=["calc.use"])
+    assert other.json()["count"] == 0
+
+
+def test_an_open_blocking_flag_is_a_finding_and_stops_submit(
+    client: TestClient, team: dict[str, Member], three: list[dict[str, Any]]
+) -> None:
+    flagged = three[1]  # flag.no_answer, blocking
+    faculty = sign_in(client, team["faculty"].email)
+
+    shown = client.get(f"{PATH}/{flagged['id']}", headers=faculty).json()
+    mine = [f for f in shown["findings"] if f["code"] == "OPEN_BLOCKING_FLAG"]
+    assert [(f["level"], f["path"]) for f in mine] == [("incomplete", "extras.flag.no_answer")]
+    assert "add the key" in mine[0]["message"]
+
+    refused = client.post(
+        f"{PATH}/{flagged['id']}/submit",
+        headers={**faculty, "If-Match": f'"rev-{flagged["revision"]}"'},
+    )
+    assert (refused.status_code, refused.json()["error"]["code"]) == (422, "OPEN_BLOCKING_FLAG")
+
+    # a note-only flag never blocks, and closing the flag lets it through
+    put(client, team["admin"], flagged, "flag.no_answer", {"blocking": False, "note": "fixed"})
+    faculty = sign_in(client, team["faculty"].email)
+    again = client.get(f"{PATH}/{flagged['id']}", headers=faculty).json()
+    assert not [f for f in again["findings"] if f["code"] == "OPEN_BLOCKING_FLAG"]
+    sent = client.post(
+        f"{PATH}/{flagged['id']}/submit",
+        headers={**faculty, "If-Match": f'"rev-{flagged["revision"]}"'},
+    )
+    # The made-up content has catalogue mistakes, so Submit still says no: not for the flag.
+    assert sent.json()["error"]["code"] == "QUESTION_HAS_ERRORS"

@@ -41,6 +41,10 @@ Clients branch on `code`, never on `message`. Codes are stable: once published, 
 | `EXTRA_VALUE_INVALID` | 422 | An extra's value has the wrong shape for its key | M14 |
 | `EXTRA_VALUE_TOO_LARGE` | 422 | An extra's value is over 4 KB | M14 |
 | `EXTRA_NOT_FOUND` | 404 | The question has no extra with this key | M14 |
+| `EXTRA_FILTER_INVALID` | 422 | A filter is not written `key:value` | M14 |
+| `EXTRA_FILTER_REQUIRED` | 422 | Deleting an extra from many questions needs at least one filter | M14 |
+| `EXTRA_COUNT_MISMATCH` | 409 | The number of questions that match changed since the dry run; `details.count` has the current one | M14 |
+| `OPEN_BLOCKING_FLAG` | 422 | Submit refused: the question has an open blocking flag (the same finding blocks the publication checklist) | M14 |
 | `GOOGLE_DISABLED` | 404 | Sign in with Google is not set up on this server (`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`) | M2 |
 | `RETURN_ORIGIN_NOT_ALLOWED` | 422 | The `return_origin` sent to start a Google flow is not in `ALLOWED_ORIGINS` | M2 |
 | `PASSWORD_INCORRECT` | 403 | The password sent with a request to link Google is wrong (or the account is locked); counts towards the sign-in lockout | M2 |
