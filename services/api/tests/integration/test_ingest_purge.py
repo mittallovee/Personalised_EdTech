@@ -13,6 +13,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from qbank.core.auth import Principal
@@ -25,7 +26,7 @@ from qbank.modules.ingestion import purge
 from qbank.modules.ingestion.public import SANDBOX_JOB_TYPES
 from qbank.modules.ingestion.purge import PurgeCounts, request_purge
 from tests import ingest_samples as samples
-from tests.integration.conftest import Member
+from tests.integration.conftest import Member, make_member, sign_in
 from tests.integration.test_ingest_extract import (  # noqa: F401 (fixtures used by name)
     FILES,
     INGEST,
@@ -280,3 +281,141 @@ def test_a_refusal_or_crash_changes_nothing_in_the_database_and_asking_again_fin
     assert actions(world, file_id).count("ORIGINAL_PURGED") == 1
     (done,) = sql(world, "SELECT purged_at FROM ingest_files WHERE id = :f", f=UUID(file_id))
     assert done.purged_at is not None
+
+
+# --- The routes (13c-3): behind the flag original_deletion, off by default -------------------
+
+
+def flag(world: World, on: bool) -> None:
+    app = world.client.app
+    app.state.settings = app.state.settings.model_copy(  # type: ignore[attr-defined]
+        update={"feature_flags": "original_deletion" if on else ""}
+    )
+
+
+def queued(world: World, file_id: str) -> list[Any]:
+    return sql(
+        world,
+        "SELECT 1 FROM jobs WHERE type = 'ingest.purge' AND payload->>'file_id' = :f",
+        f=file_id,
+    )
+
+
+def purge_url(file_id: str, what: str = "purge") -> str:
+    return f"{FILES}/{file_id}/{what}"
+
+
+def test_while_the_flag_is_off_the_routes_do_not_exist_and_nothing_changes(world: World) -> None:
+    file_id, _ = read_paper(world)
+    seen = world.client.get(purge_url(file_id, "purge-preview"), headers=world.headers("owner"))
+    assert seen.status_code == 404
+    asked = world.client.post(
+        purge_url(file_id), json={"confirm_name": NAME}, headers=world.headers("owner")
+    )
+    assert asked.status_code == 404
+    # Signing in is checked before the flag, so the flag is not a way to probe without signing in.
+    signed_out = TestClient(world.client.app)
+    assert signed_out.get(purge_url(file_id, "purge-preview")).status_code == 401
+    (row,) = sql(
+        world, "SELECT purge_requested_at FROM ingest_files WHERE id = :f", f=UUID(file_id)
+    )
+    assert row.purge_requested_at is None
+    assert actions(world, file_id) == []
+    assert queued(world, file_id) == []
+    # The flag is also what the web app reads to show the button.
+    features = world.client.get("/api/v1/features", headers=world.headers("owner")).json()
+    assert "original_deletion" not in features["enabled"]
+
+
+def test_with_the_flag_on_the_owner_sees_the_counts_types_the_name_and_it_is_deleted(
+    world: World,
+) -> None:
+    flag(world, True)
+    file_id, found = read_paper(world)
+    owner = world.headers("owner")
+
+    seen = world.client.get(purge_url(file_id, "purge-preview"), headers=owner)
+    assert seen.status_code == 200, seen.text
+    assert seen.json() == {
+        "file_name": NAME,
+        "can_delete": True,
+        "pages": 2,
+        "picture_files": 4,
+        "text_pages": 2,
+        "bytes": seen.json()["bytes"],
+        "open_candidates": len(found),
+        "questions_kept": 0,
+        "backups_note": "Backups keep this file until they expire, up to 6 months.",
+    }
+
+    wrong = world.client.post(purge_url(file_id), json={"confirm_name": "other.pdf"}, headers=owner)
+    assert wrong.status_code == 422
+    assert wrong.json()["error"]["code"] == "INGEST_PURGE_NAME_MISMATCH"
+    assert stored_files(world, "owner", file_id)
+
+    asked = world.client.post(purge_url(file_id), json={"confirm_name": NAME}, headers=owner)
+    assert asked.status_code == 202, asked.text
+    assert asked.json()["purge_requested_at"] is not None and asked.json()["purged_at"] is None
+    assert (
+        world.client.get(purge_url(file_id, "purge-preview"), headers=owner).json()["can_delete"]
+        is False
+    )
+
+    run_purges(world)
+    shown = world.file(file_id, "owner")
+    assert shown["purged_at"] is not None and shown["file_name"] == NAME
+    assert stored_files(world, "owner", file_id) == []
+    assert actions(world, file_id) == ["ORIGINAL_DELETE_REQUESTED", "ORIGINAL_PURGED"]
+
+    # (Reading the file above signed in again, so the earlier CSRF token is stale: use a new one.)
+    again = world.client.post(
+        purge_url(file_id), json={"confirm_name": NAME}, headers=world.headers("owner")
+    )
+    assert again.status_code == 409
+    assert again.json()["error"]["code"] == "INGEST_ALREADY_PURGED"
+
+
+def test_with_the_flag_on_only_an_owner_or_admin_of_that_coaching_may_ask(world: World) -> None:
+    flag(world, True)
+    file_id, _ = read_paper(world)
+    body = {"confirm_name": NAME}
+    for who in ("faculty", "colleague"):  # even the person who sent the file
+        headers = world.headers(who)
+        assert (
+            world.client.get(purge_url(file_id, "purge-preview"), headers=headers).status_code
+            == 403
+        )
+        assert world.client.post(purge_url(file_id), json=body, headers=headers).status_code == 403
+    other_faculty = world.headers("stranger")  # another coaching's faculty: refused by role
+    assert (
+        world.client.get(purge_url(file_id, "purge-preview"), headers=other_faculty).status_code
+        == 403
+    )
+    # Another coaching's Owner may delete in their own coaching, but cannot even see this file.
+    outsider = make_member(world.owner_db, "OWNER")
+    stranger = sign_in(world.client, outsider.email)
+    assert (
+        world.client.get(purge_url(file_id, "purge-preview"), headers=stranger).status_code == 404
+    )
+    assert world.client.post(purge_url(file_id), json=body, headers=stranger).status_code == 404
+    assert queued(world, file_id) == []
+    assert actions(world, file_id) == []
+
+
+def test_a_document_still_being_made_is_not_deletable(world: World) -> None:
+    flag(world, True)
+    owner = world.headers("owner")
+    made = world.client.post(
+        FILES, params={"file_name": NAME}, content=samples.pdf(), headers=owner
+    )
+    assert made.status_code == 201, made.text
+    file_id = made.json()["id"]
+    assert (
+        world.client.get(purge_url(file_id, "purge-preview"), headers=owner).json()["can_delete"]
+        is False
+    )
+    asked = world.client.post(purge_url(file_id), json={"confirm_name": NAME}, headers=owner)
+    assert asked.status_code == 409
+    assert asked.json()["error"]["code"] == "INGEST_PURGE_BUSY"
+    missing = world.client.post(purge_url(file_id), json={}, headers=owner)
+    assert missing.status_code == 400

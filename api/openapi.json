@@ -21171,6 +21171,205 @@
         }
       }
     },
+    "/api/v1/ingest/files/{file_id}/purge-preview": {
+      "get": {
+        "tags": [
+          "ingestion"
+        ],
+        "summary": "What deleting an original would remove and keep (G-10)",
+        "description": "Owner and admins. Counts only; nothing is changed. Answers 404 while the feature is off (`GET /api/v1/features` lists it as `original_deletion`).",
+        "operationId": "purge_preview_api_v1_ingest_files__file_id__purge_preview_get",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurgePreviewOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not do this (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such document of yours in this coaching (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingest/files/{file_id}/purge": {
+      "post": {
+        "tags": [
+          "ingestion"
+        ],
+        "summary": "Delete an original for good (G-10)",
+        "description": "Owner and admins. The person types the file's name; the server checks it. The deletion runs in the background: the file, every stored version of it, its page pictures and its page text go. Questions made from it, accepted candidates and the audit log stay. Wrong name: `INGEST_PURGE_NAME_MISMATCH`. Already deleted: `INGEST_ALREADY_PURGED`. Still being made: `INGEST_PURGE_BUSY`. Answers 404 while the feature is off.",
+        "operationId": "purge_file_api_v1_ingest_files__file_id__purge_post",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurgeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestFileOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not do this (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such document of yours in this coaching (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already deleted, or still being made",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ingest/settings": {
       "get": {
         "tags": [
@@ -26970,6 +27169,32 @@
             "title": "Duplicate Of",
             "description": "Only on upload: an earlier file of this coaching with exactly the same bytes. The new upload is kept anyway."
           },
+          "purge_requested_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purge Requested At",
+            "description": "When an Owner or admin asked to delete the original for good (G-10). Null when nobody did. While `purged_at` is still null the deletion is in progress."
+          },
+          "purged_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purged At",
+            "description": "When the original and its page pictures and text were deleted for good. The questions made from the file stay. Null when it has not been deleted."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -30533,6 +30758,85 @@
           "last_error"
         ],
         "title": "ProviderStateOut"
+      },
+      "PurgeIn": {
+        "properties": {
+          "confirm_name": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Confirm Name",
+            "description": "The file's name, typed by the person. The server compares it with the name it holds; a different name is refused (`INGEST_PURGE_NAME_MISMATCH`)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "confirm_name"
+        ],
+        "title": "PurgeIn"
+      },
+      "PurgePreviewOut": {
+        "properties": {
+          "file_name": {
+            "type": "string",
+            "title": "File Name",
+            "description": "The name the person must type to confirm."
+          },
+          "can_delete": {
+            "type": "boolean",
+            "title": "Can Delete",
+            "description": "False while the document is still being made (asking is then refused, 409), after deletion was asked for (it is in progress; asking again is safe) and after it is done (asking is refused, 409)."
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages",
+            "description": "Pages whose pictures and text will go."
+          },
+          "picture_files": {
+            "type": "integer",
+            "title": "Picture Files",
+            "description": "Stored page pictures, thumbnails and figure crops."
+          },
+          "text_pages": {
+            "type": "integer",
+            "title": "Text Pages",
+            "description": "Pages whose text will go."
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes",
+            "description": "The original plus its counted page pictures."
+          },
+          "open_candidates": {
+            "type": "integer",
+            "title": "Open Candidates",
+            "description": "Candidate questions still waiting for a decision. They are closed as 'The source file was deleted.'"
+          },
+          "questions_kept": {
+            "type": "integer",
+            "title": "Questions Kept",
+            "description": "Questions made from this file. All of them stay."
+          },
+          "backups_note": {
+            "type": "string",
+            "title": "Backups Note",
+            "description": "Words for the screen: backups keep the file until they expire."
+          }
+        },
+        "type": "object",
+        "required": [
+          "file_name",
+          "can_delete",
+          "pages",
+          "picture_files",
+          "text_pages",
+          "bytes",
+          "open_candidates",
+          "questions_kept",
+          "backups_note"
+        ],
+        "title": "PurgePreviewOut",
+        "description": "What deleting an original would remove and keep (G-10, M13-D4): shown before it is asked."
       },
       "QualityOut": {
         "properties": {
