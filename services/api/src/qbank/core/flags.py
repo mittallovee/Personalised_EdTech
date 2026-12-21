@@ -32,8 +32,9 @@ KNOWN: dict[str, str] = {
     ),
     "original_deletion": (
         "Let an Owner or admin delete an uploaded original for good: the file, every version of it,"
-        " its page pictures and its page text (M13, G-10, M13-D3). Off until the privacy review is"
-        " confirmed (K-15) and infra/aws/purge-rights.tf is applied."
+        " its page pictures and its page text (M13, G-10, M13-D3). Off until"
+        " infra/aws/purge-rights.tf is applied and the owner switches it on (the K-15 lawyer check"
+        " was waived on 2026-12-21)."
     ),
 }
 

@@ -1,5 +1,7 @@
 # Two outside steps for the owner: DLT (SMS OTP) and the lawyer's privacy opinion
 
+> **Set aside by the owner on 2026-12-21 (M13-D16): neither step is needed now.** Kept in case student accounts or SMS come back.
+>
 > Status: **research done 2026-12-21** by a second AI (Codex, `gpt-6.3-astra`, live web search), then spot-checked by Claude
 > against two official pages (marked ✔). Everything else is **not verified**: fees and rules change, so confirm on the portal
 > before paying. Not legal advice. Related: M13 note (M13-D10, 13k), [privacy-review-dpdp.md](../product/privacy-review-dpdp.md) (K-15), B-03.

@@ -55,10 +55,10 @@ Admins/Owner hold all grants implicitly.
 |---|---|---|---|
 | B-01 | Email + password login (Argon2id hashing, rate limiting, lockout delays) | P1 | S |
 | B-02 | Google login (OIDC) | P1 | S |
-| B-03 | Mobile OTP login | P2 | S — moved to P2: needs SMS vendor and India **DLT** template registration |
+| B-03 | Mobile OTP login | P2 | S — moved to P2: needs SMS vendor and India **DLT** template registration. **Dropped by the owner on 2026-12-21: not planned** (M13-D16) |
 | B-04 | Several login methods linked to one account, only through verified linking (never auto-merge by matching email/phone) | P1 | S |
 | B-05 | Admin invites faculty → one-time activation link (24 h) shown in the app to copy/share; no emails sent | P1 | S |
-| B-06 | Password reset in P1 = admin generates a reset link; self-service reset (email/OTP) in P2 | P1/P2 | R — gap: spec forbids notification emails but self-reset needs a channel |
+| B-06 | Password reset in P1 = admin generates a reset link; self-service reset (email/OTP) in P2 | P1/P2 | R — gap: spec forbids notification emails but self-reset needs a channel. **Self-service part dropped by the owner on 2026-12-21** (admin reset links stay; M13-D16) |
 | B-07 | Each faculty belongs to exactly one coaching (no switcher) | P1 | S |
 | B-08 | Owner appoints/removes admins (removal → demote to faculty or remove from app); transfers ownership to another admin | P1 | S |
 | B-09 | Any admin invites/removes ordinary faculty and sets their grants | P1 | S |
@@ -245,7 +245,7 @@ requirements N-02, N-03, N-06, N-07, N-10 and N-12 into practice.
 | K-12 | Feature flags: ship a feature switched off | P1 | R |
 | K-13 | Written service targets (uptime, speed) and alerts (SLOs) | P1 | R |
 | K-14 | AI evaluation harness: known-good examples scored on a fake provider on every PR; any change to a prompt or model must show a real-provider score on the same examples before merge; cost tracking; prompt-injection tests | P1 | R |
-| K-15 | Privacy review of data export and deletion for India's DPDP Act (N-12): drafted by M4, confirmed by a lawyer before the first feature that deletes originals (P2) or exports a coaching's data (P3), and before any student data (P4) | P1 | R |
+| K-15 | Privacy review of data export and deletion for India's DPDP Act (N-12): drafted by M4, confirmed by a lawyer before the first feature that deletes originals (P2) or exports a coaching's data (P3), and before any student data (P4) | P1 | R. **Waived by the owner on 2026-12-21** (M13-D16): no lawyer step gates any feature; the draft review stays as reference |
 | K-16 | Daily database and file backups to an off-machine destination chosen by the owner, with a real restore of real data tested, before the first real coaching uses the app (N-06; M4 "first real use") | P1 | R |
 | K-17 | Threat model for document uploads and parsing of untrusted documents in a separate low-resource worker, before M6 | P1 | R |
 | K-18 | Property-based tests (Hypothesis) for the answer checker and the question validators, built with the validators (M3 PR 3a) | P1 | R |
