@@ -76,6 +76,12 @@ class BankEntry:
     preview: str = ""  # the beginning of the stem, for the list
     duplicate_key: str | None = None  # the same for two exact duplicates (D-16)
     match_text: str = ""  # what a near-duplicate check compares: stem and options, no solution
+    option_count: int | None = None
+    statement_count: int | None = None
+    list_rows: int | None = None
+    list_cols: int | None = None
+    has_picture: bool = False
+    char_count: int = 0
 
 
 _KEYS = ("organization_id", "master_id")

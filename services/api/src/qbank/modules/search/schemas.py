@@ -36,6 +36,12 @@ class BankItem(BaseModel):
     exam_year: int | None
     has_solution: bool
     has_video: bool
+    option_count: int | None = Field(default=None, ge=0, description="Choice options.")
+    statement_count: int | None = Field(default=None, ge=0, description="Multiple statements.")
+    list_rows: int | None = Field(default=None, ge=0, description="Left matching items.")
+    list_cols: int | None = Field(default=None, ge=0, description="Right matching items.")
+    has_picture: bool = Field(default=False, description="Any image block in this revision.")
+    char_count: int = Field(default=0, ge=0, description="Characters in the bank search text.")
     preview: str = Field(
         description="The beginning of the question's text (about 200 characters, plain text, with"
         " equations as their LaTeX). Empty until `qbank reindex-bank` has run once after 4f."

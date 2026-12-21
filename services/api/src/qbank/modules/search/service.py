@@ -60,6 +60,13 @@ class BankFilters:
     has_solution: bool | None = None
     has_video: bool | None = None
     archived: bool = False
+    option_counts: tuple[int, ...] = ()
+    statement_counts: tuple[int, ...] = ()
+    list_rows: tuple[int, ...] = ()
+    list_cols: tuple[int, ...] = ()
+    has_picture: bool | None = None
+    char_count_min: int | None = None
+    char_count_max: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,6 +108,10 @@ def _conditions(principal: Principal, filters: BankFilters) -> list[ColumnElemen
         (BankRow.chapter_id, filters.chapter_ids),
         (BankRow.topic_id, filters.topic_ids),
         (BankRow.difficulty, filters.difficulties),
+        (BankRow.option_count, filters.option_counts),
+        (BankRow.statement_count, filters.statement_counts),
+        (BankRow.list_rows, filters.list_rows),
+        (BankRow.list_cols, filters.list_cols),
         (BankRow.bloom_level, filters.bloom_levels),
         (BankRow.question_type, filters.question_types),
         (BankRow.language, tuple(value.lower() for value in filters.languages)),
@@ -116,8 +127,13 @@ def _conditions(principal: Principal, filters: BankFilters) -> list[ColumnElemen
         (BankRow.is_pyq, filters.is_pyq),
         (BankRow.has_solution, filters.has_solution),
         (BankRow.has_video, filters.has_video),
+        (BankRow.has_picture, filters.has_picture),
     )
     found += [column.is_(wanted) for column, wanted in flags if wanted is not None]
+    if filters.char_count_min is not None:
+        found.append(BankRow.char_count >= filters.char_count_min)
+    if filters.char_count_max is not None:
+        found.append(BankRow.char_count <= filters.char_count_max)
     return found
 
 

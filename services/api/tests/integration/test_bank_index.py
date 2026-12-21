@@ -220,6 +220,12 @@ def test_a_new_question_is_in_the_bank_with_its_labels(
         "exam_year": None,
         "has_solution": row["has_solution"],
         "has_video": False,
+        "option_count": 4,
+        "statement_count": None,
+        "list_rows": None,
+        "list_cols": None,
+        "has_picture": False,
+        "char_count": len("What is 2 + 3? 4 5 6 7"),
         "preview": "What is 2 + 3?",
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
@@ -428,6 +434,10 @@ def test_another_coaching_sees_nothing_and_a_code_from_elsewhere_is_not_found(
     page = client.get(BANK, headers=headers).json()
     assert (page["total"], page["data"]) == (0, [])
     assert client.get(f"{BANK}/by-code/{question['code']}", headers=headers).status_code == 404
+    filters = {"option_count": "4", "has_picture": "false", "char_count_min": "1"}
+    filtered = ok(client.get(BANK, params=filters, headers=headers))
+    assert (filtered["total"], filtered["data"]) == (0, [])
+    assert codes(bank(client, team, "other", **filters)) == [question["code"]]
     mine = bank(client, team, "other")
     assert codes(mine) == [question["code"]]
 
@@ -519,6 +529,44 @@ def test_each_filter_narrows_and_the_total_counts_every_match(
     assert found(has_solution="false") == set(ids.values()) - {ids["with_video"]}
 
 
+def test_structure_filters_on_the_list_and_search(
+    client: TestClient, team: dict[str, Member], catalogue: Catalogue
+) -> None:
+    matching = start(client, team, ready_for(catalogue, "MATCHING"))
+    statements = start(client, team, ready_for(catalogue, "MULTIPLE_STATEMENT"))
+    short = ready_for(catalogue, "INTEGER")
+    short["stem"] = [{"kind": "paragraph", "text": "orbit"}]
+    plain = start(client, team, short)
+    pictured = start(client, team, {**short, "solution": [{"kind": "image", "caption": "ring"}]})
+
+    page = bank(client, team, "author")
+    row = row_of(page, matching)
+    assert (row["list_rows"], row["list_cols"]) == (2, 4)
+    assert row_of(page, statements)["statement_count"] == 3
+    assert row_of(page, pictured)["has_picture"] is True
+
+    def found(**params: Any) -> set[str]:
+        page = bank(client, team, "author", **params)
+        assert page["total"] == len(page["data"])
+        return {row["question_id"] for row in page["data"]}
+
+    assert found(option_count=4) == {matching["id"], statements["id"]}
+    assert found(option_count=[3, 4], statement_count=3) == {statements["id"]}
+    assert found(list_rows=2, list_cols=4) == {matching["id"]}
+    assert not found(list_rows=2, list_cols=5)
+    assert not found(list_rows=3, list_cols=4)
+    assert found(has_picture=True) == {pictured["id"]}
+    assert found(q="orbit", has_picture=False) == {plain["id"]}
+    assert found(char_count_min=5, char_count_max=5) == {plain["id"]}
+    assert found(q="orbit", char_count_min=6) == {pictured["id"]}
+    assert not found(char_count_max=0)
+    assert bank(client, team, "other", has_picture=True)["total"] == 0
+
+    edit(client, team, pictured, solution=[])
+    assert not found(has_picture=True)
+    assert found(char_count_max=5) == {plain["id"], pictured["id"]}
+
+
 def test_several_values_of_one_filter_match_any_and_different_filters_must_all_match(
     client: TestClient, owner_db: Database, team: dict[str, Member], catalogue: Catalogue
 ) -> None:
@@ -582,6 +630,15 @@ def test_the_list_is_newest_change_first_and_pages_do_not_repeat_or_skip(
         {"cursor": "garbage"},
         {"is_pyq": "maybe"},
         {"exam_year": 1800},
+        {"option_count": -1},
+        {"option_count": [4] * 51},
+        {"statement_count": "two"},
+        {"list_rows": -1},
+        {"list_cols": 2_147_483_648},
+        {"has_picture": "maybe"},
+        {"char_count_min": -1},
+        {"char_count_max": -1},
+        {"char_count_min": 2, "char_count_max": 1},
     ],
 )
 def test_a_malformed_filter_is_a_400_not_a_500(
@@ -745,7 +802,11 @@ def worked_bank(
     restored = start(client, team, distinct(catalogue))
     for path in ("archive", "restore"):
         ok(client.post(f"{QUESTIONS}/{restored['id']}/{path}", headers=as_(client, team, "author")))
+    matching = ready_for(catalogue, "MATCHING")
+    matching["solution"] = [{"kind": "image", "alt_text": "square"}]
     return [
+        start(client, team, matching),
+        start(client, team, ready_for(catalogue, "MULTIPLE_STATEMENT")),
         saved,
         checkpointed,
         in_review,
@@ -768,6 +829,12 @@ def test_every_kind_of_change_leaves_the_row_a_rebuild_would_write(
     org = team["owner"].org_id
     written = snapshot(owner_db, org)
     assert len(written) == len(worked_bank)
+    by_type = {row["question_type"]: row for row in written}
+    matching = by_type["MATCHING"]
+    assert (matching["option_count"], matching["list_rows"], matching["list_cols"]) == (4, 2, 4)
+    assert matching["has_picture"] is True
+    assert by_type["MULTIPLE_STATEMENT"]["statement_count"] == 3
+    assert all(row["char_count"] == len(row["stem_text"]) > 0 for row in written)
 
     monkeypatch.setenv("MIGRATION_DATABASE_URL", migrated_database.owner_url)
     assert cli.main(["reindex-bank", "--organization", str(org)]) == 0
@@ -788,8 +855,12 @@ def test_the_reindex_repairs_rows_that_are_missing_or_wrong(
     with owner_db.transaction(TenantContext(organization_id=org)) as session:
         session.execute(
             text(
-                "UPDATE bank_index SET state = 'WRONG', difficulty = 10, is_private = false"
-                " WHERE organization_id = :org"
+                """
+                UPDATE bank_index SET state = 'WRONG', difficulty = 10, is_private = false,
+                    option_count = NULL, statement_count = NULL, list_rows = NULL, list_cols = NULL,
+                    has_picture = false, char_count = 0
+                WHERE organization_id = :org
+                """
             ),
             {"org": org},
         )
