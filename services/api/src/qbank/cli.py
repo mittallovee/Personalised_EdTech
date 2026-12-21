@@ -93,6 +93,8 @@ def _create_platform_admin(args: argparse.Namespace) -> int:
     finally:
         database.dispose()
     print(f"Platform admin created: {email} (user id {user_id})")
+    if args.no_master:
+        return 0
     return _make_master(owner_url, user_id, email)
 
 
@@ -540,6 +542,11 @@ def main(argv: list[str] | None = None) -> int:
     admin = commands.add_parser("create-platform-admin", help="Create a platform admin account")
     admin.add_argument("--email", required=True)
     admin.add_argument("--name", help="Display name (asked if omitted)")
+    admin.add_argument(
+        "--no-master",
+        action="store_true",
+        help="Do not also make the Master coaching (for test setups; run ensure-master later)",
+    )
     admin.set_defaults(handler=_create_platform_admin)
 
     master = commands.add_parser(

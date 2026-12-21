@@ -9,7 +9,8 @@ never uses it. **Idempotent** means running a command twice has the same effect 
 
 ## Making it
 
-- **New install:** `qbank create-platform-admin` creates your admin account **and** the Master with you as Owner.
+- **New install:** `qbank create-platform-admin` creates your admin account **and** the Master with you as Owner. A second platform admin
+  does not become a second Owner (a coaching has one); with `--no-master` (used by the browser tests) no Master is made at all.
 - **An install that already has its admin (yours today):** run once, in the stack:
 
 ```powershell
