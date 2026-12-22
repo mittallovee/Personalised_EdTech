@@ -8,10 +8,38 @@ from sqlalchemy.orm import Session
 
 from qbank.core.errors import NotFound
 from qbank.core.storage import Missing, Storage
-from qbank.modules.assets.images import MAX_BYTES, MAX_PIXELS
+from qbank.modules.assets.images import (
+    MAX_BYTES,
+    MAX_PIXELS,
+    CleanImage,
+    ImageInvalid,
+    ImageTooLarge,
+    clean_image,
+)
 from qbank.modules.assets.models import Asset
+from qbank.modules.assets.service import create_image
 
-__all__ = ["MAX_BYTES", "MAX_PIXELS", "existing_image_ids", "picture_usage", "read_image"]
+__all__ = [
+    "MAX_BYTES",
+    "MAX_PIXELS",
+    "CleanImage",
+    "ImageInvalid",
+    "ImageTooLarge",
+    "clean_image",
+    "create_image",
+    "existing_image_ids",
+    "image_digests",
+    "picture_usage",
+    "read_image",
+]
+
+
+def image_digests(session: Session, org: UUID) -> dict[UUID, str]:
+    """Checksums of cleaned pictures for resuming an import."""
+    rows = session.execute(
+        select(Asset.id, Asset.sha256).where(Asset.organization_id == org, Asset.kind == "IMAGE")
+    )
+    return {key: digest for key, digest in rows}
 
 
 def existing_image_ids(session: Session, ids: Collection[UUID]) -> set[UUID]:
