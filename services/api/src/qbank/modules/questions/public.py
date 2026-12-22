@@ -15,7 +15,7 @@ from qbank.modules.questions.ai_access import (
 from qbank.modules.questions.bank_sync import reindex_bank
 from qbank.modules.questions.domain.workflow import State
 from qbank.modules.questions.duplicate_key import duplicate_key
-from qbank.modules.questions.extras import put_extra
+from qbank.modules.questions.extras import list_extras, put_extra
 from qbank.modules.questions.extras_registry import check_key, check_value
 from qbank.modules.questions.findings import Finding, Level
 from qbank.modules.questions.passage_content import validate_passage
@@ -29,6 +29,7 @@ from qbank.modules.questions.queue import (
     list_queue,
     queue_counts,
 )
+from qbank.modules.questions.quick_publish import publish_ready_draft
 from qbank.modules.questions.routing import Reviewer, list_reviewers, my_subjects, set_subjects
 from qbank.modules.questions.rules import DEFAULT_RULES, Rules
 from qbank.modules.questions.service import check_storable, create_question
@@ -65,9 +66,11 @@ __all__ = [
     "duplicate_key",
     "duplicates_of_content",
     "get_passage",
+    "list_extras",
     "list_queue",
     "list_reviewers",
     "my_subjects",
+    "publish_ready_draft",
     "put_extra",
     "queue_counts",
     "read_for_ai",
