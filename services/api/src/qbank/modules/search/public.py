@@ -8,6 +8,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from qbank.modules.search.draw import Draw, Drawn, DrawSpec, draw_questions
 from qbank.modules.search.duplicates import (
     MAX_CANDIDATES,
     NEAR_SIMILARITY,
@@ -26,11 +27,15 @@ __all__ = [
     "MAX_CANDIDATES",
     "NEAR_SIMILARITY",
     "BankEntry",
+    "Draw",
+    "DrawSpec",
+    "Drawn",
     "DuplicateCandidate",
     "FamilyRow",
     "Progress",
     "count_tagged_with",
     "delete_all_embeddings",
+    "draw_questions",
     "embedding_progress",
     "family_rows",
     "find_duplicates",

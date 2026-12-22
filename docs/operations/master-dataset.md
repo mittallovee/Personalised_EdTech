@@ -82,3 +82,22 @@ readable text are tagged; questions that are only a picture keep the dataset's o
 The four `question_pictures.tar*.bin` files are one tar cut into pieces; the loader joins them in
 name order (`.tar.bin`, `(1)`, `(2)`, `(3)`) and indexes about 158,000 pictures in about 10 seconds
 without unpacking them. Keep all seven picture files in the folder given to `--pictures`.
+
+## Publish what is ready, then make a test (M14 14f-3, 14i)
+
+1. `qbank publish-loaded [--limit N]` publishes every loaded draft that has no error, no gap, no
+   open blocking flag and was not held back by the dataset's own checker. It takes the same four
+   steps the screens take (send for review, pass QC, approve, publish), as the Master's Owner, so
+   every rule and audit event applies. Run it again after fixing more questions; it skips what is
+   already published. It prints a count per outcome (`published`, `not_ready`, `held`, ...).
+2. Switch on the quick test builder: set `FEATURE_FLAGS=test_builder` for the API (it is off by
+   default and every `/api/v1/quick-tests` route answers 404 until then).
+3. `POST /api/v1/quick-tests/draw` previews a paper without saving; `POST /api/v1/quick-tests`
+   saves it. Body: `name`, `per_type` (for example `{"SCQ": 10, "INTEGER": 5}`), optional
+   `subject_ids`, `chapter_ids`, `difficulty_min`, `difficulty_max`, `language`, `marks` per type
+   (default +4 and -1), `total_minutes` (default 3 a question) and `seed` (the same seed gives the
+   same paper). The draw takes published questions only, at most one per question family. A bank
+   that is too small answers `BANK_TOO_SMALL` and says which type is short and by how many.
+4. `GET /api/v1/quick-tests/{id}/print[?solutions=true]` opens the paper and then the answer key as
+   a page; use the browser's "Save as PDF". A saved test points at the exact published version of
+   each question, so later edits never change it.
