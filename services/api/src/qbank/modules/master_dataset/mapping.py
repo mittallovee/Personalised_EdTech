@@ -19,7 +19,12 @@ TYPES = {
     "STMT": "MULTIPLE_STATEMENT",
     "AR": "ASSERTION_REASON",
 }
-_LABELS = {"1": "A", "2": "B", "3": "C", "4": "D"}
+# The dataset numbers options 1 to 4 or letters them A to D (either case); the app uses A to D.
+_LABELS = {
+    **{str(i): "ABCD"[i - 1] for i in range(1, 5)},
+    **{c: c for c in "ABCD"},
+    **{c.lower(): c for c in "ABCD"},
+}
 _BLOCKING = {
     "no_answer",
     "options_issue",

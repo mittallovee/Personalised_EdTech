@@ -219,3 +219,14 @@ def test_printed_questions_keep_the_key_pointing_at_real_options() -> None:
     typed = map_question(EXAMPLES[8], lambda _: IMAGE_ID)  # four good typed options stay
     assert "options_in_picture" not in typed.rules
     assert typed.content["options"][1]["content"][0]["text"] == "blue"
+
+
+def test_lettered_options_and_keys_are_read_like_numbered_ones() -> None:
+    lettered = json.dumps([{"label": c, "text_md": t} for c, t in zip("ABCD", "pqrs", strict=True)])
+    for key, expect in (("2", "B"), ("B", "B"), ("b", "B")):
+        src = SourceQuestion("x", "SCQ", "Choose", key, lettered)
+        mapped = map_question(src, str)
+        assert mapped.content["answer"] == {"option_id": expect}
+        assert "options_issue" not in mapped.flags and "answer_out_of_limits" not in mapped.flags
+    multi = map_question(SourceQuestion("y", "MCQ", "Choose", "A,C", lettered), str)
+    assert multi.content["answer"] == {"option_ids": ["A", "C"]}
