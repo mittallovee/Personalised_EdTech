@@ -26,6 +26,7 @@ from qbank.modules.questions.extras_registry import (
     Kind,
     check_key,
     check_value,
+    is_copied,
 )
 from qbank.modules.questions.models import QuestionExtra, QuestionMaster
 
@@ -78,6 +79,45 @@ def put_extra(
     """Set one extra, replacing the old value. Refuses an unknown key or a value of the wrong
     shape (``EXTRA_KEY_UNKNOWN``, ``EXTRA_VALUE_INVALID``) before anything is written."""
     master = _master(session, principal, question_id)
+    return _write_extra(session, principal, master, key, value, source, batch_id, request_id)
+
+
+def copy_variant_labels(
+    session: Session,
+    principal: Principal,
+    source: QuestionMaster,
+    target: QuestionMaster,
+    request_id: str | None,
+) -> None:
+    """Carry registered labels from an opened source to the caller's new draft (M14-D8)."""
+    require(principal, Action.CREATE_QUESTIONS)
+    org = principal.tenant_context.organization_id
+    if source.organization_id != org or target.organization_id != org:
+        raise NotFound("No such question.")
+    if target.created_by != principal.user_id or source.id == target.id:
+        raise NotFound("No such question.")
+    keys = [key for key in LABELS if is_copied(key)]
+    rows = session.execute(
+        select(QuestionExtra.key, QuestionExtra.value).where(
+            QuestionExtra.organization_id == org,
+            QuestionExtra.master_id == source.id,
+            QuestionExtra.key.in_(keys),
+        )
+    )
+    for key, value in rows:
+        _write_extra(session, principal, target, key, value, "PERSON", None, request_id)
+
+
+def _write_extra(
+    session: Session,
+    principal: Principal,
+    master: QuestionMaster,
+    key: str,
+    value: Any,
+    source: str,
+    batch_id: UUID | None,
+    request_id: str | None,
+) -> Extra:
     check_key(key)
     stored = check_value(key, value)
     if source not in SOURCES:
