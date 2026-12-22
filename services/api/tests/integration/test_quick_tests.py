@@ -142,3 +142,17 @@ def test_the_whole_group_is_404_while_the_flag_is_off(
         headers = sign_in(client_off, member.email)
         assert client_off.get(TESTS, headers=headers).status_code == 404
         assert client_off.post(f"{TESTS}/draw", json=ask(1), headers=headers).status_code == 404
+
+
+def test_a_question_that_cannot_be_printed_is_passed_over_not_a_reason_to_fail(
+    client: TestClient, team: dict[str, Member], catalogue: Catalogue
+) -> None:
+    publish(client, team, catalogue, r"Odd equation \(\frobnicate{x}\) in an invented question.")
+    good = publish(client, team, catalogue, "A plain invented question about marbles.")
+    admin = as_(client, team, "admin")
+
+    one = ok(client.post(f"{TESTS}/draw", json=ask(1), headers=admin))
+    assert [p["master_id"] for p in one["picks"]] == [good["id"]]
+    two = client.post(f"{TESTS}/draw", json=ask(2), headers=admin)
+    assert two.status_code == 422
+    assert two.json()["error"]["details"]["short"] == {"SCQ": 1}

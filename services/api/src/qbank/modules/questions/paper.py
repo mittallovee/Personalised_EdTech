@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from qbank.core.auth import Principal
 from qbank.core.errors import NotFound
+from qbank.core.latexmathml import UnsupportedLatex
 from qbank.core.permissions import Action, require
 from qbank.core.storage import Storage
 from qbank.modules.assets.public import read_image
@@ -45,6 +46,28 @@ def published_refs(
         .where(QuestionMaster.id.in_(master_ids), QuestionMaster.archived_at.is_(None))
     ).all()
     return {row[0]: PublishedRef(row[1], row[2]) for row in rows}
+
+
+def printable(session: Session, principal: Principal, revision_ids: list[UUID]) -> set[UUID]:
+    """The revisions whose paper text can be written (an equation can be one we cannot convert)."""
+    require(principal, Action.CREATE_QUESTIONS)
+    usable: set[UUID] = set()
+
+    def no_picture(_: UUID) -> tuple[str, bytes]:
+        return "image/png", b""
+
+    for revision_id in revision_ids:
+        revision = session.get(QuestionRevision, revision_id)
+        if revision is None:
+            continue
+        try:
+            _question(1, revision.content, PaperItem(revision_id, 0, 0), no_picture)
+            answer_text(revision.content.get("answer"))
+            blocks_html(revision.content.get("solution"), no_picture)
+        except UnsupportedLatex:
+            continue
+        usable.add(revision_id)
+    return usable
 
 
 def _question(number: int, content: dict[str, Any], marks: PaperItem, picture: Any) -> str:

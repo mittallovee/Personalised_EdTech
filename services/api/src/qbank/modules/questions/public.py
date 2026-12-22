@@ -18,7 +18,13 @@ from qbank.modules.questions.duplicate_key import duplicate_key
 from qbank.modules.questions.extras import list_extras, put_extra
 from qbank.modules.questions.extras_registry import check_key, check_value
 from qbank.modules.questions.findings import Finding, Level
-from qbank.modules.questions.paper import PaperItem, PublishedRef, paper_html, published_refs
+from qbank.modules.questions.paper import (
+    PaperItem,
+    PublishedRef,
+    paper_html,
+    printable,
+    published_refs,
+)
 from qbank.modules.questions.passage_content import validate_passage
 from qbank.modules.questions.passage_service import checkpoint as checkpoint_passage
 from qbank.modules.questions.passage_service import create_passage, get_passage
@@ -74,6 +80,7 @@ __all__ = [
     "list_reviewers",
     "my_subjects",
     "paper_html",
+    "printable",
     "publish_ready_draft",
     "published_refs",
     "put_extra",

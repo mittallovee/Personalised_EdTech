@@ -32,6 +32,15 @@ def inner(source: str) -> str:
         (r"\sqrt[3]{x}", "<mroot><mi>x</mi><mn>3</mn></mroot>"),
         (r"\sum_{1}^{n}", "<munderover><mo>∑</mo><mn>1</mn><mi>n</mi></munderover>"),
         (r"\vec{F}", '<mover accent="true"><mi>F</mi><mo>→</mo></mover>'),
+        (
+            r"A \xrightarrow{\Delta} B",
+            '<mi>A</mi><mover><mo stretchy="true">→</mo><mi>Δ</mi></mover><mi>B</mi>',
+        ),
+        (
+            r"\xrightarrow[cat]{heat}",
+            '<munderover><mo stretchy="true">→</mo><mrow><mi>c</mi><mi>a</mi><mi>t</mi></mrow>'
+            "<mrow><mi>h</mi><mi>e</mi><mi>a</mi><mi>t</mi></mrow></munderover>",
+        ),
         ("9.8 - 1", "<mn>9.8</mn><mo>−</mo><mn>1</mn>"),
         (r"a < b", "<mi>a</mi><mo>&lt;</mo><mi>b</mi>"),
         (r"\text{a & <b>}", "<mtext>a &amp; &lt;b&gt;</mtext>"),

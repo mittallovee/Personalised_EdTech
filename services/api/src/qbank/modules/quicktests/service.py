@@ -16,7 +16,7 @@ from qbank.core.errors import NotFound, ValidationFailed
 from qbank.core.permissions import Action, require
 from qbank.core.storage import Storage
 from qbank.modules.audit.public import record_event
-from qbank.modules.questions.public import PaperItem, paper_html, published_refs
+from qbank.modules.questions.public import PaperItem, paper_html, printable, published_refs
 from qbank.modules.quicktests.models import QuickTest, QuickTestItem
 from qbank.modules.search.public import DrawSpec, draw_questions
 
@@ -57,29 +57,26 @@ def draw(session: Session, principal: Principal, build: Build) -> list[Pick]:
     if sum(build.spec.per_type.values()) > MOST_QUESTIONS:
         raise ValidationFailed("Too many questions for one test.", code="TEST_TOO_LARGE")
     drawn = draw_questions(session, principal, build.spec)
-    if drawn.short:
+    every = [d.master_id for found in drawn.picks.values() for d in found]
+    refs = published_refs(session, principal, every)
+    usable = printable(session, principal, [r.revision_id for r in refs.values()])
+    picks: list[Pick] = []
+    short: dict[str, int] = {}
+    for question_type, wanted in build.spec.per_type.items():
+        right, wrong = build.marks.get(question_type, DEFAULT_MARKS)
+        chosen = [
+            Pick(d.master_id, ref.version_id, ref.revision_id, d.code, question_type, right, wrong)
+            for d in drawn.picks.get(question_type, [])
+            if (ref := refs.get(d.master_id)) is not None and ref.revision_id in usable
+        ][:wanted]
+        picks += chosen
+        if len(chosen) < wanted:
+            short[question_type] = wanted - len(chosen)
+    if short:
         raise ValidationFailed(
             "The bank does not have enough published questions for this test.",
             code="BANK_TOO_SMALL",
-            details={"short": drawn.short},
-        )
-    refs = published_refs(session, principal, [d.master_id for d in drawn.picks])
-    picks: list[Pick] = []
-    for item in drawn.picks:
-        ref = refs.get(item.master_id)
-        if ref is None:  # unpublished or archived between the two reads
-            raise ValidationFailed("A question changed while drawing. Try again.", code="TEST_RACE")
-        right, wrong = build.marks.get(item.question_type, DEFAULT_MARKS)
-        picks.append(
-            Pick(
-                item.master_id,
-                ref.version_id,
-                ref.revision_id,
-                item.code,
-                item.question_type,
-                right,
-                wrong,
-            )
+            details={"short": short},
         )
     return picks
 

@@ -33,8 +33,10 @@ class Drawn:
 
 @dataclass(slots=True)
 class Draw:
-    picks: list[Drawn] = field(default_factory=list)
-    short: dict[str, int] = field(default_factory=dict)  # type -> how many are missing
+    """Per type, the wanted number and some spare, in drawing order. The caller keeps the first
+    ones it can use (for example, that print), so one unusable question never sinks a paper."""
+
+    picks: dict[str, list[Drawn]] = field(default_factory=dict)
 
 
 def _conditions(
@@ -87,9 +89,7 @@ def draw_questions(session: Session, principal: Principal, spec: DrawSpec) -> Dr
             select(ranked.c.master_id, ranked.c.code)
             .where(ranked.c.rank == 1)
             .order_by(across, ranked.c.master_id)
-            .limit(wanted)
+            .limit(wanted * 3 + 10)
         ).all()
-        result.picks += [Drawn(row.master_id, row.code, question_type) for row in rows]
-        if len(rows) < wanted:
-            result.short[question_type] = wanted - len(rows)
+        result.picks[question_type] = [Drawn(r.master_id, r.code, question_type) for r in rows]
     return result
