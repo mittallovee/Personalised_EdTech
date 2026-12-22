@@ -278,7 +278,11 @@ def test_delete_by_filter_counts_first_and_needs_the_count_back(
                 AuditEvent.organization_id == admin.org_id,
             )
         ).all()
-    assert len(events) == 1 and events[0].before == {"key": "calc.use", "count": 1}
+    assert len(events) == 1 and events[0].before == {
+        "key": "calc.use",
+        "count": 1,
+        "sample": [three[0]["code"]],
+    }
 
 
 def test_delete_by_filter_needs_a_filter_and_an_admin(
@@ -321,3 +325,70 @@ def test_an_open_blocking_flag_is_a_finding_and_stops_submit(
     )
     # The made-up content has catalogue mistakes, so Submit still says no: not for the flag.
     assert sent.json()["error"]["code"] == "QUESTION_HAS_ERRORS"
+
+
+def test_the_registry_tells_the_screen_how_to_draw_each_label(
+    client: TestClient, team: dict[str, Member]
+) -> None:
+    denied = client.get(
+        "/api/v1/question-extras/registry", headers=sign_in(client, team["faculty"].email)
+    )
+    assert denied.status_code == 403
+
+    body = client.get(
+        "/api/v1/question-extras/registry", headers=sign_in(client, team["admin"].email)
+    ).json()
+    labels = {item["key"]: item for item in body["labels"]}
+    assert (labels["time.est_s"]["kind"], labels["time.est_s"]["low"]) == ("INT", 10)
+    assert labels["time.est_s"]["high"] == 3600
+    assert labels["calc.use"]["allowed"] == ["LOW", "MEDIUM", "HIGH"]
+    assert (labels["skills"]["kind"], labels["skills"]["high"]) == ("TAGS", 5)
+    assert labels["calc.use"]["low"] is None and labels["calc.use"]["high"] is None
+    assert body["flag_prefix"] == "flag." and body["free_namespaces"] == ["src.", "qc.", "tmp."]
+
+
+def test_tag_hints_list_the_tags_already_used_in_this_coaching_only(
+    client: TestClient, team: dict[str, Member]
+) -> None:
+    first = start(client, team["faculty"])["question"]
+    second = start(client, team["faculty"])["question"]
+    theirs = start(client, team["stranger"])["question"]
+    put(client, team["admin"], first, "skills", ["vectors", "graphs"])
+    put(client, team["admin"], second, "skills", ["vectors"])
+    put(client, team["stranger"], theirs, "skills", ["secret-tag"])
+
+    mine = client.get(
+        "/api/v1/question-extras/tags",
+        params={"key": "skills"},
+        headers=sign_in(client, team["admin"].email),
+    )
+    assert mine.status_code == 200, mine.text
+    assert mine.json()["data"] == ["vectors", "graphs"]  # most used first, nothing of theirs
+
+    wrong = client.get(
+        "/api/v1/question-extras/tags",
+        params={"key": "calc.use"},
+        headers=sign_in(client, team["admin"].email),
+    )
+    assert (wrong.status_code, wrong.json()["error"]["code"]) == (422, "EXTRA_KEY_UNKNOWN")
+    faculty = client.get(
+        "/api/v1/question-extras/tags",
+        params={"key": "skills"},
+        headers=sign_in(client, team["faculty"].email),
+    )
+    assert faculty.status_code == 403
+
+
+def test_filters_do_not_leak_before_the_permission_check_and_refuse_odd_values(
+    client: TestClient, team: dict[str, Member], three: list[dict[str, Any]]
+) -> None:
+    faculty = team["faculty"]
+    # a faculty member gets 403 whether or not the key exists: the answer reveals nothing
+    assert listed(client, faculty, "has_extra=calc.usage").status_code == 403
+    assert delete_call(client, faculty, key="tmp.x", has_extra=["calc.usagee"]).status_code == 403
+
+    nul = listed(client, team["admin"], "extra=calc.use:HIGH%00")
+    assert (nul.status_code, nul.json()["error"]["code"]) == (422, "EXTRA_FILTER_INVALID")
+
+    # a list is matched by its items, not by its own text
+    assert codes(listed(client, team["admin"], 'extra=skills:["vectors"]')) == set()

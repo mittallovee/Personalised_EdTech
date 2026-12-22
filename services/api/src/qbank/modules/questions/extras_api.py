@@ -9,7 +9,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from qbank.core.auth import CurrentPrincipal
 from qbank.core.db import Database, get_database
+from qbank.core.permissions import Action, require
 from qbank.modules.questions import extras, extras_filter
+from qbank.modules.questions.extras_registry import (
+    FLAG_PREFIX,
+    FREE_NAMESPACES,
+    LABELS,
+    MAX_VALUE_BYTES,
+)
 
 router = APIRouter(prefix="/api/v1/questions", tags=["questions"])
 
@@ -63,7 +70,7 @@ def _out(extra: extras.Extra) -> ExtraOut:
     "/{question_id}/extras",
     summary="The extras of a question (L-02)",
     description="Registered labels, flags (`flag.*`) and working notes (`src.*`, `qc.*`, `tmp.*`),"
-    " oldest key first. They sit outside the question's text.",
+    " in key order. They sit outside the question's text.",
     responses=_ERRORS,
 )
 def list_extras(
@@ -165,6 +172,7 @@ def delete_by_filter(
     request: Request,
     database: Annotated[Database, Depends(get_database)],
 ) -> DeleteByFilterOut:
+    require(principal, Action.MANAGE_QUESTION_EXTRAS)  # before the filter, so a 403 says nothing
     filter_ = extras_filter.parse(body.extra, body.has_extra, body.flag, body.no_flag)
     with database.transaction(principal.tenant_context) as session:
         result = extras.delete_where(
@@ -179,3 +187,70 @@ def delete_by_filter(
     return DeleteByFilterOut(
         key=result.key, count=result.count, sample=result.sample, deleted=result.deleted
     )
+
+
+class LabelOut(BaseModel):
+    key: str
+    kind: str = Field(description="`INT`, `ENUM`, `TEXT` or `TAGS`")
+    meaning: str
+    low: int | None = Field(default=None, description="`INT`: the smallest whole number allowed")
+    high: int | None = Field(
+        default=None,
+        description="`INT`: the largest; `TEXT`: most characters; `TAGS`: most tags",
+    )
+    allowed: list[str] = Field(default_factory=list, description="`ENUM`: the allowed values")
+    copied: bool = Field(description="Travels with the question when it is copied")
+
+
+class RegistryOut(BaseModel):
+    labels: list[LabelOut]
+    flag_prefix: str = Field(description="Keys that start with this are flags")
+    free_namespaces: list[str] = Field(description="Prefixes for free working notes")
+    max_value_bytes: int
+
+
+@bulk_router.get(
+    "/registry",
+    summary="The registered labels and the key rules (L-02)",
+    description="What the Extras panel needs to draw a proper field for each label.",
+    responses={403: _ERRORS[403]},
+)
+def registry(principal: CurrentPrincipal) -> RegistryOut:
+    require(principal, Action.MANAGE_QUESTION_EXTRAS)
+    return RegistryOut(
+        labels=[
+            LabelOut(
+                key=label.key,
+                kind=label.kind.value,
+                meaning=label.meaning,
+                low=label.low if label.kind.value == "INT" else None,
+                high=label.high if label.kind.value != "ENUM" else None,
+                allowed=list(label.allowed),
+                copied=label.copied,
+            )
+            for label in LABELS.values()
+        ],
+        flag_prefix=FLAG_PREFIX,
+        free_namespaces=list(FREE_NAMESPACES),
+        max_value_bytes=MAX_VALUE_BYTES,
+    )
+
+
+class TagsOut(BaseModel):
+    data: list[str] = Field(description="Tags already used in this coaching, most used first")
+
+
+@bulk_router.get(
+    "/tags",
+    summary="Tags already used under a tags label (L-02)",
+    description="For the suggestions on the Extras panel. 422 `EXTRA_KEY_UNKNOWN` if the key is"
+    " not a registered label that holds tags.",
+    responses=_ERRORS,
+)
+def used_tags(
+    key: str,
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+) -> TagsOut:
+    with database.transaction(principal.tenant_context) as session:
+        return TagsOut(data=extras.used_tags(session, principal, key))

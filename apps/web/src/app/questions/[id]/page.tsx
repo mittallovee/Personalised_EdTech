@@ -12,6 +12,7 @@ import { ExportButton } from "@/components/export-button";
 import { BlocksField } from "@/components/blocks-field";
 import { ConfirmPanel } from "@/components/confirm-panel";
 import { DuplicatesPanel } from "@/components/duplicates-panel";
+import { ExtrasPanel } from "@/components/extras-panel";
 import { FindingsPanel } from "@/components/findings-panel";
 import { ComparePanel, HistoryPanel } from "@/components/history-panel";
 import { ItemsField } from "@/components/items-field";
@@ -139,6 +140,7 @@ function QuestionScreen() {
     );
   }
   if (!me) return <main className="p-8">Loading…</main>;
+  const role = me.organization?.role;
 
   return (
     <AppShell me={me} current="questions" onSignOut={signOut} onStopActing={stopActing}>
@@ -147,13 +149,13 @@ function QuestionScreen() {
           {shellError}
         </p>
       )}
-      <Loader id={id} myId={me.id} />
+      <Loader id={id} myId={me.id} showExtras={role === "ADMIN" || role === "OWNER"} />
     </AppShell>
   );
 }
 
 /** Reads the question, then hands it to the editor (which owns it from then on). */
-function Loader({ id, myId }: { id: string; myId: string }) {
+function Loader({ id, myId, showExtras }: { id: string; myId: string; showExtras: boolean }) {
   const [question, setQuestion] = useState<Question | null>(null);
   const [problem, setProblem] = useState<"missing" | "failed" | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -212,7 +214,7 @@ function Loader({ id, myId }: { id: string; myId: string }) {
     );
   }
   if (!question) return <p>Loading…</p>;
-  return <Editor key={question.id} initial={question} myId={myId} />;
+  return <Editor key={question.id} initial={question} myId={myId} showExtras={showExtras} />;
 }
 
 type Tab = "edit" | "preview" | "ai" | "compare" | "history";
@@ -234,7 +236,15 @@ const STATE_TEXT: Record<SaveState, string> = {
   archived: "Archived",
 };
 
-function Editor({ initial, myId }: { initial: Question; myId: string }) {
+function Editor({
+  initial,
+  myId,
+  showExtras,
+}: {
+  initial: Question;
+  myId: string;
+  showExtras: boolean;
+}) {
   const save = useAutosave(initial);
   const passage = usePinnedPassage(pinOf(save.content));
   const [tab, setTab] = useState<Tab>("edit");
@@ -688,6 +698,7 @@ function Editor({ initial, myId }: { initial: Question; myId: string }) {
           {editable && !archived && NUMERIC_TYPES.includes(String(save.content.question_type)) && (
             <TemplatePanel questionId={initial.id} content={save.content} prepare={save.flush} />
           )}
+          {showExtras && <ExtrasPanel questionId={initial.id} />}
         </div>
       </div>
     </div>

@@ -12024,7 +12024,7 @@
           "questions"
         ],
         "summary": "The extras of a question (L-02)",
-        "description": "Registered labels, flags (`flag.*`) and working notes (`src.*`, `qc.*`, `tmp.*`), oldest key first. They sit outside the question's text.",
+        "description": "Registered labels, flags (`flag.*`) and working notes (`src.*`, `qc.*`, `tmp.*`), in key order. They sit outside the question's text.",
         "operationId": "list_extras_api_v1_questions__question_id__extras_get",
         "security": [
           {
@@ -12402,6 +12402,151 @@
             "csrfHeader": []
           }
         ]
+      }
+    },
+    "/api/v1/question-extras/registry": {
+      "get": {
+        "tags": [
+          "questions"
+        ],
+        "summary": "The registered labels and the key rules (L-02)",
+        "description": "What the Extras panel needs to draw a proper field for each label.",
+        "operationId": "registry_api_v1_question_extras_registry_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistryOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only admins and the Owner may read or change extras (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/question-extras/tags": {
+      "get": {
+        "tags": [
+          "questions"
+        ],
+        "summary": "Tags already used under a tags label (L-02)",
+        "description": "For the suggestions on the Extras panel. 422 `EXTRA_KEY_UNKNOWN` if the key is not a registered label that holds tags.",
+        "operationId": "used_tags_api_v1_question_extras_tags_get",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only admins and the Owner may read or change extras (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such question in this coaching, or no such extra (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "An unknown key (`EXTRA_KEY_UNKNOWN`), a malformed key (`EXTRA_KEY_INVALID`), a value of the wrong shape (`EXTRA_VALUE_INVALID`) or one over 4 KB (`EXTRA_VALUE_TOO_LARGE`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/questions/{question_id}/duplicates": {
@@ -28806,6 +28951,68 @@
         ],
         "title": "KeysOut"
       },
+      "LabelOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "`INT`, `ENUM`, `TEXT` or `TAGS`"
+          },
+          "meaning": {
+            "type": "string",
+            "title": "Meaning"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low",
+            "description": "`INT`: the smallest whole number allowed"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High",
+            "description": "`INT`: the largest; `TEXT`: most characters; `TAGS`: most tags"
+          },
+          "allowed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed",
+            "description": "`ENUM`: the allowed values"
+          },
+          "copied": {
+            "type": "boolean",
+            "title": "Copied",
+            "description": "Travels with the question when it is copied"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "meaning",
+          "copied"
+        ],
+        "title": "LabelOut"
+      },
       "LabelPatchIn": {
         "properties": {
           "class_id": {
@@ -32687,6 +32894,42 @@
         ],
         "title": "RefreshOut"
       },
+      "RegistryOut": {
+        "properties": {
+          "labels": {
+            "items": {
+              "$ref": "#/components/schemas/LabelOut"
+            },
+            "type": "array",
+            "title": "Labels"
+          },
+          "flag_prefix": {
+            "type": "string",
+            "title": "Flag Prefix",
+            "description": "Keys that start with this are flags"
+          },
+          "free_namespaces": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Free Namespaces",
+            "description": "Prefixes for free working notes"
+          },
+          "max_value_bytes": {
+            "type": "integer",
+            "title": "Max Value Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "labels",
+          "flag_prefix",
+          "free_namespaces",
+          "max_value_bytes"
+        ],
+        "title": "RegistryOut"
+      },
       "RejectCandidate": {
         "properties": {
           "reason": {
@@ -34492,6 +34735,23 @@
           "note"
         ],
         "title": "StorageOut"
+      },
+      "TagsOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Data",
+            "description": "Tags already used in this coaching, most used first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "TagsOut"
       },
       "TemplateOut": {
         "properties": {
