@@ -35,7 +35,10 @@ jobs:
       # Exactly the versions in uv.lock (with their hashes), checked against the PyPI/OSV
       # advisory databases. --strict: a package that cannot be checked is a failure too.
       - run: uv export --frozen --no-emit-project --format requirements-txt --quiet -o "$RUNNER_TEMP/requirements.txt"
-      - run: uvx pip-audit==2.10.1 --strict --disable-pip --require-hashes -r "$RUNNER_TEMP/requirements.txt"
+      # One advisory is set aside on purpose (owner's decision, 2026-12-22): GHSA-rr9w-vmjp-9cg9 /
+      # CVE-2026-137940, Pillow ImageMath integer division. No fixed Pillow exists (13.0.0 is the
+      # newest) and the app never calls ImageMath. REMOVE this flag as soon as Pillow ships a fix.
+      - run: uvx pip-audit==2.10.1 --strict --disable-pip --require-hashes --ignore-vuln GHSA-rr9w-vmjp-9cg9 -r "$RUNNER_TEMP/requirements.txt"
 
   web-deps:
     name: Web dependencies (pnpm audit)
