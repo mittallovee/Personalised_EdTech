@@ -50,6 +50,8 @@ class BankRow(Base):
     list_cols: Mapped[int | None]
     has_picture: Mapped[bool] = mapped_column(server_default="false")
     char_count: Mapped[int] = mapped_column(server_default="0")
+    family_root_id: Mapped[UUID | None]
+    origin: Mapped[str] = mapped_column(server_default="ORIGINAL")
 
     # What a free-text search reads (migration 0030). The text and its word index are left out of
     # a plain list query; only ``preview`` is shown, and the search compares against the other two.

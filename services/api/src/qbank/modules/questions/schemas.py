@@ -66,6 +66,20 @@ class VariantOfOut(BaseModel):
     )
 
 
+class FamilyMember(BaseModel):
+    id: UUID
+    code: str
+    origin: str
+    language: str | None
+    state: str
+    source_id: UUID | None
+
+
+class FamilyOut(BaseModel):
+    members: list[FamilyMember]
+    truncated: bool
+
+
 class VariantItemOut(BaseModel):
     """A question made as a variant of the one asked about."""
 

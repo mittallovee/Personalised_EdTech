@@ -1,17 +1,19 @@
 import math
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path, Query, Request
 from pydantic import Field
+from sqlalchemy.orm import Session
 
-from qbank.core.auth import CurrentPrincipal
+from qbank.core.auth import CurrentPrincipal, Principal
 from qbank.core.db import Database, get_database
 from qbank.core.errors import MalformedRequest, TooManyRequests
 from qbank.core.metrics import RATE_LIMITED
 from qbank.core.pagination import DEFAULT_LIMIT, MAX_LIMIT, PageInfo, decode_cursor, encode_cursor
 from qbank.core.ratelimit import SlidingWindowLimiter
 from qbank.modules.search import coverage, service, similar, trends
+from qbank.modules.search.families import FamilyStats, family_stats
 from qbank.modules.search.models import BankRow
 from qbank.modules.search.schemas import (
     BankItem,
@@ -41,11 +43,22 @@ _MAX_SEARCH_LENGTH = 200
 _Several = Query(max_length=_MAX_VALUES)
 _MAX_COUNT = 2_147_483_647  # PostgreSQL integer, including counts on incomplete drafts
 _Count = Annotated[int, Field(ge=0, le=_MAX_COUNT)]
+_Origin = Literal["ORIGINAL", "MODIFIED", "VARIANT", "TRANSLATION"]
 
 
-def _item(row: BankRow) -> BankItem:
+def _items(session: Session, principal: Principal, rows: list[BankRow]) -> list[BankItem]:
+    stats = family_stats(session, principal, rows)
+    return [_item(row, stats[row.master_id]) for row in rows]
+
+
+def _item(row: BankRow, family: FamilyStats) -> BankItem:
     return BankItem(
         question_id=row.master_id,
+        origin=row.origin,
+        family_size=family.size,
+        translation_count=family.translations,
+        variant_count=family.variants,
+        languages=family.languages,
         code=row.code,
         author_id=row.created_by,
         state=row.state,
@@ -91,6 +104,11 @@ def _item(row: BankRow) -> BankItem:
     " These counts accept repeated exact values. Unknown or inapplicable counts are null."
     " `has_picture` includes images in options and solutions. `char_count_min` and"
     " `char_count_max` are inclusive bounds on normalized search text (up to 20,000 characters)."
+    " Family counts include readable members across the live bank and archive. Translation and"
+    " variant counts exclude the row itself. Use `has_variants` for a nonzero variant count,"
+    " `has_translation=hi` for a published Hindi translation anywhere in the family (including"
+    " this row), and `family_size_min` for a minimum including this row. Repeat `origin` to match"
+    " ORIGINAL, MODIFIED, VARIANT or TRANSLATION. Languages are distinct and published only."
     " A draft, or a returned question, is listed only to its author, admins and holders of the"
     " edit-others grant; to everyone else it does not exist. `archived=true` lists the archive.",
     responses={
@@ -139,6 +157,12 @@ def list_bank(
     has_picture: bool | None = None,
     char_count_min: Annotated[int | None, Query(ge=0, le=_MAX_COUNT)] = None,
     char_count_max: Annotated[int | None, Query(ge=0, le=_MAX_COUNT)] = None,
+    has_variants: bool | None = None,
+    has_translation: Annotated[
+        str | None, Query(pattern=r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$", max_length=20)
+    ] = None,
+    family_size_min: Annotated[int | None, Query(ge=1, le=_MAX_COUNT)] = None,
+    origin: Annotated[list[_Origin] | None, _Several] = None,
     archived: Annotated[bool, Query(description="List the archive instead.")] = False,
     q: Annotated[
         str | None,
@@ -184,6 +208,10 @@ def list_bank(
         has_picture=has_picture,
         char_count_min=char_count_min,
         char_count_max=char_count_max,
+        has_variants=has_variants,
+        has_translation=has_translation,
+        family_size_min=family_size_min,
+        origins=tuple(origin or ()),
         archived=archived,
     )
     if q is not None:
@@ -198,7 +226,7 @@ def list_bank(
         principal.tenant_context, isolation_level="REPEATABLE READ"
     ) as session:
         found = service.list_bank(session, principal, filters, limit=limit, after=after)
-        data = [_item(row) for row in found.rows]
+        data = _items(session, principal, found.rows)
     next_cursor = (
         encode_cursor(found.rows[-1].updated_at, found.rows[-1].master_id)
         if found.has_more and found.rows
@@ -235,7 +263,7 @@ def _search(
         found = service.search_bank(
             session, principal, filters, q, limit=limit, timeout_ms=timeout_ms
         )
-        data = [_item(row) for row in found.rows]
+        data = _items(session, principal, found.rows)
     return BankPage(
         data=data,
         page=PageInfo(next_cursor=None, has_more=False),
@@ -271,14 +299,15 @@ def find_similar(
         found = similar.find_similar(
             session, principal, master_id=master_id, limit=limit, timeout_ms=timeout_ms
         )
+        items = _items(session, principal, [n.row for n in found.neighbours])
         data = [
             SimilarQuestion(
-                question=_item(n.row),
+                question=item,
                 closeness=n.closeness,
                 exact_duplicate=n.exact_duplicate,
                 distance=format(n.distance, "f") if found.show_distance else None,
             )
-            for n in found.neighbours
+            for n, item in zip(found.neighbours, items, strict=True)
         ]
     return SimilarOut(data=data, other_model=found.other_model)
 
@@ -297,7 +326,8 @@ def get_by_code(
     database: Annotated[Database, Depends(get_database)],
 ) -> BankItem:
     with database.transaction(principal.tenant_context) as session:
-        return _item(service.find_by_code(session, principal, code))
+        row = service.find_by_code(session, principal, code)
+        return _items(session, principal, [row])[0]
 
 
 def _weight(weight: trends.Weight) -> TrendWeight:
