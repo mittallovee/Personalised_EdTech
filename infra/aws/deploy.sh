@@ -7,6 +7,10 @@
 # New database migrations are first rehearsed on a copy of the live database (K-19, ADR-0026);
 # `deploy.sh --skip-rehearsal` skips that, for an emergency only.
 set -euo pipefail
+# The same lock covers manual and timer starts, including the Git reset.
+exec 9>/run/qbank-deploy.lock
+flock -n 9 || { echo "Another deploy is running." >&2; exit 1; }
+rehearsal_args=()
 skip_rehearsal=0
 if [ "${1:-}" = "--skip-rehearsal" ]; then skip_rehearsal=1; fi
 # shellcheck disable=SC1091
@@ -15,6 +19,26 @@ export AWS_DEFAULT_REGION="$REGION"
 APP=/opt/qbank/app
 
 param() { aws ssm get-parameter --with-decryption --name "/qbank/$1" --query Parameter.Value --output text 2>/dev/null || true; }
+
+# Only an existing checkout can update unattended. Use the full branch
+# reference so a tag called main cannot select the release.
+if [ "${1:-}" = "--nightly" ]; then
+  [ "$REPO_BRANCH" = main ] && [ -d "$APP/.git" ] || exit 1
+  [ "$(git -C "$APP" remote get-url origin)" = "$REPO_URL" ] || exit 1
+  REPO_BRANCH=refs/heads/main
+  rehearsal_args=(--no-deps) # Do not recreate the running database gate during preflight.
+
+  # A persistent timer can fire at morning boot. Accept at most ten minutes
+  # after today's configured UTC start, including up to five minutes of jitter.
+  when="$(param auto_update_utc)"
+  [[ "$when" =~ ^22:[0-4][0-9]$ ]] || exit 1
+  start="$(date -u -d "$when" +%s)"
+  now="$(date -u +%s)"
+  if (( now < start || now >= start + 600 )); then
+    logger -t qbank-update "Skipped outside the nightly window"
+    exit 0
+  fi
+fi
 
 need() {
   local value
@@ -114,10 +138,10 @@ if [ "$skip_rehearsal" = 1 ]; then
   echo "Migration rehearsal SKIPPED (--skip-rehearsal)."
 else
   waiting=0
-  "${compose[@]}" run --rm -T migrate qbank rehearse-migrations --check || waiting=$?
+  "${compose[@]}" run --rm -T "${rehearsal_args[@]}" migrate qbank rehearse-migrations --check || waiting=$?
   if [ "$waiting" = 0 ]; then
     "${compose[@]}" stop api worker ingest-worker
-    if ! "${compose[@]}" run --rm -T migrate qbank rehearse-migrations; then
+    if ! "${compose[@]}" run --rm -T "${rehearsal_args[@]}" migrate qbank rehearse-migrations; then
       "${compose[@]}" start api worker ingest-worker
       echo "Deploy stopped: the migration rehearsal failed (see above). The live database is unchanged and the previous version is running again." >&2
       exit 1
