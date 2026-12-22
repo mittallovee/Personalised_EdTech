@@ -6,7 +6,7 @@ when a question is read, and is never stored.
 """
 
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, Self
 from uuid import UUID
 
 from sqlalchemy import select
@@ -67,6 +67,15 @@ class NewLink:
     version: int
     language: str
     kind: Literal["TRANSLATION", "VARIANT"]
+
+    @classmethod
+    def variant(cls, source_id: UUID, version: int, content: dict[str, Any]) -> Self:
+        # The link holds a lowercase primary language code. Keep the full tag in the draft.
+        language = content.get("language")
+        code = language.partition("-")[0] if isinstance(language, str) else ""
+        if not (code.isascii() and code.isalpha() and 2 <= len(code) <= 3):
+            code = "en"
+        return cls(source_id, version, code.lower(), "VARIANT")
 
 
 def family_sources(session: Session, principal: Principal, targets: list[UUID]) -> dict[UUID, UUID]:
