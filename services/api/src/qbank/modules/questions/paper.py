@@ -86,8 +86,11 @@ def _question(number: int, content: dict[str, Any], marks: PaperItem, picture: A
 
 
 _STYLE = (
-    "body{font-family:sans-serif;max-width:48rem;margin:1.5rem auto;line-height:1.4}"
+    "html{color-scheme:light}"
+    "body{font-family:sans-serif;max-width:48rem;margin:1.5rem auto;line-height:1.4;"
+    "background:#fff;color:#000}"
     ".q{break-inside:avoid;margin:1rem 0}h2{font-size:1rem}.m{font-weight:normal;color:#444}"
+    ".q>div{display:flex;gap:.6rem;align-items:baseline}.q>div p{margin:.25rem 0}"
     "img{max-width:100%}table{border-collapse:collapse}td{padding:.2rem .5rem}"
     "@media print{.key{break-before:page}}"
 )
