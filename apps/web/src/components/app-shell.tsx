@@ -47,6 +47,7 @@ export type Page =
   | "questions"
   | "trends"
   | "coverage"
+  | "tests"
   | "review"
   | "notifications"
   | "passages"
@@ -172,6 +173,17 @@ export function AppShell({
                   className={`${ITEM} ${current === "coverage" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
                 >
                   Coverage
+                </Link>
+              </li>
+            )}
+            {showsSyllabus(me) && (
+              <li>
+                <Link
+                  href="/tests"
+                  aria-current={current === "tests" ? "page" : undefined}
+                  className={`${ITEM} ${current === "tests" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
+                >
+                  Tests
                 </Link>
               </li>
             )}
