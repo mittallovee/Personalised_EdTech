@@ -49,6 +49,7 @@ from qbank.modules.questions.domain.workflow import (
 )
 from qbank.modules.questions.domain.workflow_access import is_barred_reviewer, may_take_step
 from qbank.modules.questions.duplicates import require_no_duplicate_blockers
+from qbank.modules.questions.extras import copy_variant_labels
 from qbank.modules.questions.extras_filter import ExtraFilter
 from qbank.modules.questions.extras_filter import conditions as extras_conditions
 from qbank.modules.questions.extras_flags import CODE as OPEN_BLOCKING_FLAG
@@ -157,6 +158,65 @@ def create_question(
         if existing is not None:
             return _load(session, existing, rules)
 
+    return _insert_question(session, principal, master_id, content, request_id, rules, link)
+
+
+def save_as_variant(
+    session: Session,
+    principal: Principal,
+    question_id: UUID,
+    content: dict[str, Any] | None,
+    *,
+    idempotency_key: str | None,
+    request_id: str | None,
+) -> QuestionView:
+    """Start a private variant of the version this person can open (L-06, D-12)."""
+    require(principal, Action.CREATE_QUESTIONS)
+    source = get_question(session, principal, question_id)
+    if content is not None:
+        check_storable(content, DEFAULT_RULES)
+
+    master_id = new_id()
+    if idempotency_key is not None:
+        # Fingerprint the request. The source text and its labels can change between retries.
+        claimed = claim(
+            session,
+            actor_user_id=principal.user_id,
+            operation="save_as_variant",
+            key=idempotency_key,
+            body={
+                "organization_id": str(_organization_id(principal)),
+                "source_id": str(source.master.id),
+                "content": content,
+            },
+            new_resource_id=master_id,
+        )
+        if claimed != master_id:
+            return get_question(session, principal, claimed)
+
+    shown = source.shown.content
+    draft = dict(shown if content is None else content)
+    if "language" in shown:
+        draft["language"] = shown["language"]
+    else:
+        draft.pop("language", None)
+    check_storable(draft, DEFAULT_RULES)
+    link = NewLink.variant(source.master.id, source.version.number, shown)
+    view = _insert_question(session, principal, master_id, draft, request_id, DEFAULT_RULES, link)
+    copy_variant_labels(session, principal, source.master, view.master, request_id)
+    return view
+
+
+def _insert_question(
+    session: Session,
+    principal: Principal,
+    master_id: UUID,
+    content: dict[str, Any],
+    request_id: str | None,
+    rules: Rules,
+    link: NewLink | None,
+) -> QuestionView:
+    organization_id = _organization_id(principal)
     master = QuestionMaster(
         id=master_id,
         organization_id=organization_id,
@@ -205,6 +265,18 @@ def create_question(
             "question_type": question_type if isinstance(question_type, str) else None,
         },
     )
+    if link is not None and link.kind == "VARIANT":
+        record_event(
+            session,
+            action="QUESTION_VARIANT_LINKED",
+            entity_type=ENTITY_TYPE,
+            entity_id=master.id,
+            organization_id=organization_id,
+            actor_user_id=principal.user_id,
+            actor_is_platform=principal.acting_organization_id is not None,
+            request_id=request_id,
+            after={"source_id": str(link.source_id), "source_version": link.version},
+        )
     return _load(session, master, rules)
 
 
