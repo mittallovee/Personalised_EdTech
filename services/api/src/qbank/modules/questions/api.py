@@ -19,6 +19,8 @@ from qbank.modules.questions.extras_filter import parse as parse_extras_filter
 from qbank.modules.questions.findings import Level
 from qbank.modules.questions.schemas import (
     CreateQuestion,
+    FamilyMember,
+    FamilyOut,
     FindingCounts,
     FindingOut,
     QuestionOut,
@@ -33,9 +35,11 @@ from qbank.modules.questions.schemas import (
     VariantItemOut,
     VariantOfOut,
 )
-from qbank.modules.questions.translation import variants_made
+from qbank.modules.questions.translation import family_sources, variants_made
+from qbank.modules.search.public import family_rows
 
 router = APIRouter(prefix="/api/v1/questions", tags=["questions"])
+_FAMILY_LIMIT = 200
 
 _DENIED: dict[int | str, dict[str, Any]] = {
     403: {"description": "Your role may not do this (`PERMISSION_DENIED`)"}
@@ -266,6 +270,41 @@ def get_question(
         result = _out(session, service.get_question(session, principal, question_id), principal)
     response.headers["ETag"] = etag(result.revision)
     return result
+
+
+@router.get(
+    "/{question_id}/family",
+    summary="Translations and variants in this question's family (L-06)",
+    description="Up to 200 readable members, root first then by code. A hidden source has a null"
+    " source_id. Truncated means there are more readable members.",
+    responses={**_DENIED, **_NOT_FOUND},
+)
+def get_family(
+    question_id: UUID,
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+) -> FamilyOut:
+    with database.transaction(
+        principal.tenant_context, isolation_level="REPEATABLE READ"
+    ) as session:
+        service.get_question(session, principal, question_id)
+        rows = family_rows(session, principal, question_id, limit=_FAMILY_LIMIT + 1)
+        shown = rows[:_FAMILY_LIMIT]
+        sources = family_sources(session, principal, [row.id for row in shown])
+        return FamilyOut(
+            members=[
+                FamilyMember(
+                    id=row.id,
+                    code=row.code,
+                    origin=row.origin,
+                    language=row.language,
+                    state=row.state,
+                    source_id=sources.get(row.id),
+                )
+                for row in shown
+            ],
+            truncated=len(rows) > _FAMILY_LIMIT,
+        )
 
 
 @router.get(

@@ -71,7 +71,7 @@ from qbank.modules.questions.picture_records import record_pictures
 from qbank.modules.questions.review_settings import barred_reviewer
 from qbank.modules.questions.rules import DEFAULT_RULES, Rules
 from qbank.modules.questions.settings_service import load_overrides
-from qbank.modules.questions.translation import TranslationOf, translation_of
+from qbank.modules.questions.translation import NewLink, TranslationOf, add_link, translation_of
 from qbank.modules.questions.validate import validate_content
 from qbank.modules.taxonomy.public import look_up, names_of
 
@@ -132,6 +132,7 @@ def create_question(
     idempotency_key: str | None,
     request_id: str | None,
     rules: Rules = DEFAULT_RULES,
+    link: NewLink | None = None,
 ) -> QuestionView:
     """Start a question: a new code, version 1 and a working revision holding ``content``.
 
@@ -177,6 +178,17 @@ def create_question(
         session.add(row)
         session.flush()
     _record_pictures(session, revision)
+    if link is not None:
+        add_link(
+            session,
+            principal,
+            organization_id=organization_id,
+            source_id=link.source_id,
+            source_version_number=link.version,
+            target_id=master.id,
+            language=link.language,
+            kind=link.kind,
+        )
     sync_bank(session, master)
     question_type = content.get("question_type")
     record_event(

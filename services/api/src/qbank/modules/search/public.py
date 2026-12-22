@@ -19,6 +19,7 @@ from qbank.modules.search.duplicates import (
 from qbank.modules.search.embeddings import Progress, queue_backfill, queue_embedding
 from qbank.modules.search.embeddings import delete_all as delete_all_embeddings
 from qbank.modules.search.embeddings import progress as embedding_progress
+from qbank.modules.search.families import FamilyRow, family_rows
 from qbank.modules.search.models import BankRow
 
 __all__ = [
@@ -26,10 +27,12 @@ __all__ = [
     "NEAR_SIMILARITY",
     "BankEntry",
     "DuplicateCandidate",
+    "FamilyRow",
     "Progress",
     "count_tagged_with",
     "delete_all_embeddings",
     "embedding_progress",
+    "family_rows",
     "find_duplicates",
     "queue_backfill",
     "save_entry",
@@ -82,6 +85,8 @@ class BankEntry:
     list_cols: int | None = None
     has_picture: bool = False
     char_count: int = 0
+    family_root_id: UUID | None = None
+    origin: str = "ORIGINAL"
 
 
 _KEYS = ("organization_id", "master_id")
