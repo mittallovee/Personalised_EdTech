@@ -101,6 +101,9 @@ without unpacking them. Keep all seven picture files in the folder given to `--p
 4. `GET /api/v1/quick-tests/{id}/print[?solutions=true]` opens the paper and then the answer key as
    a page; use the browser's "Save as PDF". A saved test points at the exact published version of
    each question, so later edits never change it.
+5. In the web app the same thing is the **Tests** menu item (shown while the flag is on): type of
+   question and how many, optional difficulty range and seed, **Preview**, **Save test**, then the
+   **Print paper and answer key** or **With solutions** links.
 
 ## Load the dataset on your AWS server: morning checklist (14k)
 
@@ -136,7 +139,7 @@ and the server has a 30 GB disk, so the copy there is removed at the end.
    at any time: it skips what is there. Watch it with `tail -f /tmp/load.log`.
 6. **Publish what is ready:** `... run --rm api qbank publish-loaded`.
 7. **Make a test:** switch on the builder (`FEATURE_FLAGS=test_builder` in `/etc/qbank/settings`, then
-   `sudo /opt/qbank/deploy.sh`), sign in as the Master's Owner and call the quick-test routes above.
+   `sudo /opt/qbank/deploy.sh`), sign in as the Master's Owner and open **Tests** (or call the quick-test routes above).
 8. **Clean up:** `sudo rm -rf /opt/qbank/dataset`, and in the console empty the `staging/dataset/`
    folder of the bucket.
 
