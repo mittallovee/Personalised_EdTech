@@ -25,6 +25,7 @@ from qbank.core.db import Database
 from qbank.core.ids import new_id
 from qbank.core.tenancy import TenantContext
 from qbank.main import create_app
+from qbank.modules.audit.public import entity_actions
 from qbank.modules.questions.public import (
     create_translation,
     create_variant,
@@ -578,6 +579,150 @@ def make_family(
         ok(client.get(f"{QUESTIONS}/{variant.id}", headers=headers)),
         ok(client.get(f"{QUESTIONS}/{translation.id}", headers=headers)),
     )
+
+
+def test_faculty_saves_the_visible_published_version_as_a_private_variant(
+    client: TestClient, team: dict[str, Member], catalogue: Catalogue
+) -> None:
+    published = publish_through(client, team, start(client, team, distinct(catalogue)))
+    correction = act(client, team, "author", published, "start-correction")
+    saved = edit(client, team, correction, language="ta")
+
+    path = f"{QUESTIONS}/{published['id']}"
+    headers = as_(client, team, "other")
+    before = client.get(path, headers=headers)
+    assert ok(before)["version_number"] == 1
+    response = client.post(f"{path}/variant", headers=headers)
+    assert response.status_code == 201, response.text
+    made = response.json()
+    target = f"{QUESTIONS}/{made['id']}"
+    assert response.headers["Location"] == target
+    assert response.headers["ETag"] == '"rev-1"'
+    assert made["id"] != published["id"] and made["code"] != published["code"]
+    assert made["state"] == "DRAFT"
+    assert made["created_by"] == str(team["other"].user_id)
+    assert made["content"] == published["content"]
+    assert made["variant_of"] == {
+        "source_id": published["id"],
+        "source_code": published["code"],
+        "source_version_number": 1,
+        "source_updated": False,
+    }
+    after = client.get(path, headers=headers)
+    assert after.headers["ETag"] == before.headers["ETag"]
+    assert ok(after) == before.json()
+
+    page = bank(client, team, "other")
+    row = row_of(page, made)
+    assert (row["origin"], row["family_size"], row["variant_count"]) == ("VARIANT", 2, 0)
+    assert row_of(page, published)["variant_count"] == 1
+    author = as_(client, team, "author")
+    assert client.get(target, headers=author).status_code == 404
+    assert client.post(f"{target}/variant", headers=author).status_code == 404
+    assert row_of(bank(client, team, "author"), published)["family_size"] == 1
+
+    # The source author can open the private correction and gets that version instead.
+    mine = ok(client.post(f"{path}/variant", headers=as_(client, team, "author")))
+    assert mine["variant_of"]["source_version_number"] == 2
+    assert mine["content"] == saved["content"]
+
+
+def test_edited_variant_of_translation_and_another_variant_keep_the_family(
+    client: TestClient, db: Database, team: dict[str, Member], catalogue: Catalogue
+) -> None:
+    root = start(client, team, distinct(catalogue))
+    _, hindi = make_family(client, db, team, catalogue, root)
+    path = f"{QUESTIONS}/{hindi['id']}"
+    headers = as_(client, team, "author")
+    before = client.get(path, headers=headers)
+    edited = {"language": "en", "stem": [{"kind": "paragraph", "text": "7 + 8?"}]}
+    made = ok(client.post(f"{path}/variant", json={"content": edited}, headers=headers))
+    assert made["variant_of"]["source_id"] == hindi["id"]
+    assert made["content"] == {**edited, "language": "hi"}
+    after = client.get(path, headers=headers)
+    assert after.headers["ETag"] == before.headers["ETag"]
+    assert ok(after) == before.json()
+
+    child = ok(client.post(f"{QUESTIONS}/{made['id']}/variant", headers=headers))
+    assert child["variant_of"]["source_id"] == made["id"]
+    page = bank(client, team, "author")
+    assert row_of(page, root)["family_size"] == 5
+    assert row_of(page, root)["variant_count"] == 3
+    assert row_of(page, child)["language"] == "hi"
+
+
+def test_variant_copies_only_labels_and_audits_once_even_on_retry(
+    client: TestClient, owner_db: Database, team: dict[str, Member], catalogue: Catalogue
+) -> None:
+    source = publish_through(client, team, start(client, team, distinct(catalogue)))
+    path = f"{QUESTIONS}/{source['id']}"
+    admin = as_(client, team, "admin")
+    extras = {
+        "time.est_s": 90,
+        "skills": ["addition"],
+        "flag.check": {"blocking": True},
+        "src.name": "sample",
+        "qc.note": "check",
+        "tmp.note": "working",
+    }
+    for key, value in extras.items():
+        ok(client.put(f"{path}/extras/{key}", json={"value": value}, headers=admin))
+
+    actor = team["other"]
+    headers = {**as_(client, team, "other"), "Idempotency-Key": "copy-once"}
+    made = ok(client.post(f"{path}/variant", headers=headers))
+    target = f"{QUESTIONS}/{made['id']}"
+    assert client.get(f"{target}/extras", headers=headers).status_code == 403
+    assert ok(client.post(f"{path}/variant", headers=headers))["id"] == made["id"]
+    for url, body in [(path, {"content": {}}), (target, None)]:
+        conflict = client.post(f"{url}/variant", json=body, headers=headers)
+        assert conflict.status_code == 409
+        assert conflict.json()["error"]["code"] == "IDEMPOTENCY_KEY_REUSED"
+
+    admin = as_(client, team, "admin")
+    rows = ok(client.get(f"{target}/extras", headers=admin))["data"]
+    labels = {"time.est_s": 90, "skills": ["addition"]}
+    assert {row["key"]: row["value"] for row in rows} == labels
+    for row in rows:
+        assert row["source"] == "PERSON" and row["set_by"] == str(actor.user_id)
+
+    with owner_db.transaction(TenantContext(organization_id=actor.org_id)) as session:
+        events = entity_actions(
+            session,
+            organization_id=actor.org_id,
+            entity_type="question",
+            entity_id=UUID(made["id"]),
+            actions=["QUESTION_CREATED", "QUESTION_VARIANT_LINKED", "QUESTION_EXTRA_SET"],
+        )
+    assert all(event.actor_user_id == actor.user_id for event in events)
+    assert sum(e.action == "QUESTION_CREATED" for e in events) == 1
+    assert [e.after for e in events if e.action == "QUESTION_VARIANT_LINKED"] == [
+        {"source_id": source["id"], "source_version": 1}
+    ]
+    copied = [e.after for e in events if e.action == "QUESTION_EXTRA_SET"]
+    assert len(copied) == 2
+    assert {item["key"]: item["value"] for item in copied if item} == labels
+
+
+def test_variant_checks_tenant_create_permission_and_content(
+    client: TestClient, owner_db: Database, team: dict[str, Member], catalogue: Catalogue
+) -> None:
+    source = publish_through(client, team, start(client, team, distinct(catalogue)))
+    path = f"{QUESTIONS}/{source['id']}/variant"
+    stranger = sign_in(client, make_member(owner_db, "OWNER").email)
+    missing = client.post(path, json={"content": {}}, headers=stranger)
+    assert (missing.status_code, missing.json()["error"]["code"]) == (404, "NOT_FOUND")
+
+    # Every coaching role can create. A platform admin outside a coaching cannot.
+    denied = client.post(path, headers=sign_in(client, platform_admin(owner_db)))
+    assert (denied.status_code, denied.json()["error"]["code"]) == (403, "PERMISSION_DENIED")
+
+    headers = as_(client, team, "other")
+    invalid = client.post(path, json={"content": {"stem": "x" * 270_000}}, headers=headers)
+    assert invalid.status_code == 422
+    assert invalid.json()["error"]["code"] == "CONTENT_TOO_LARGE"
+    assert client.post(path, json={"content": []}, headers=headers).status_code == 400
+    assert codes(bank(client, team, "admin")) == [source["code"]]
 
 
 def test_family_counts_filters_and_access(
