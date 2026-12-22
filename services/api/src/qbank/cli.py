@@ -525,8 +525,14 @@ def _load_dataset(args: argparse.Namespace) -> int:
 
     from sqlalchemy.exc import SQLAlchemyError
 
-    from qbank.modules.master_dataset.public import MasterRequired, dry_run, load_structure
+    from qbank.core.config import Settings
+    from qbank.core.storage import StorageError
+    from qbank.modules.master_dataset.public import MasterRequired, dry_run, load_dataset
 
+    full = args.pictures is not None
+    if (full and args.batch is None) or (args.only_chapter is not None and not full):
+        print("DATASET_OPTIONS_INVALID", file=sys.stderr)
+        return 2
     if args.batch is None and not args.dry_run:
         print("Writing requires --batch.", file=sys.stderr)
         return 2
@@ -540,18 +546,24 @@ def _load_dataset(args: argparse.Namespace) -> int:
         if args.batch is None:
             report = dry_run(args.source, args.limit)
         else:
-            url = os.environ.get("MIGRATION_DATABASE_URL")
+            # Question services rely on RLS, including when reading coaching settings.
+            settings = Settings() if full else None
+            url = settings.database_url if settings else os.environ.get("MIGRATION_DATABASE_URL")
             if not url:
-                print("Set MIGRATION_DATABASE_URL (table-owner connection).", file=sys.stderr)
+                print("DATASET_DATABASE_REQUIRED", file=sys.stderr)
                 return 2
             database = Database(url)
             try:
                 # The default structlog printer writes audit IDs to stdout before app setup.
                 with open(os.devnull, "w") as sink, redirect_stdout(sink):
-                    report = load_structure(
+                    report = load_dataset(
                         database,
                         args.source,
                         args.batch,
+                        pictures=args.pictures,
+                        tags=args.tags,
+                        storage=settings.storage() if settings and not args.dry_run else None,
+                        only_chapter=args.only_chapter,
                         limit=args.limit,
                         preview=args.dry_run,
                         progress=lambda line: print(line, file=sys.stderr, flush=True),
@@ -566,6 +578,13 @@ def _load_dataset(args: argparse.Namespace) -> int:
         return 1
     except sqlite3.Error, OSError, ValueError, IndexError:
         print("DATASET_READ_FAILED", file=sys.stderr)
+        return 1
+    except StorageError:
+        print("DATASET_STORAGE_FAILED", file=sys.stderr)
+        return 1
+    except Exception:
+        # A library traceback may include source text or bound parameters.
+        print("DATASET_LOAD_FAILED", file=sys.stderr)
         return 1
     if args.json:
         print(json.dumps(report))
@@ -596,9 +615,12 @@ def _export_openapi(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="qbank", description="Question bank admin commands")
     commands = parser.add_subparsers(dest="command")
-    dataset = commands.add_parser("load-dataset", help="Preview or load Master dataset structure")
+    dataset = commands.add_parser("load-dataset", help="Preview or load the Master dataset")
     dataset.add_argument("--source", type=Path, required=True)
-    dataset.add_argument("--batch", type=int, help="Batch number for a structure load or preview")
+    dataset.add_argument("--batch", type=int, help="Batch number for a load or preview")
+    dataset.add_argument("--pictures", type=Path, help="Include questions using these archives")
+    dataset.add_argument("--tags", type=Path, help="AI tags file (one JSON object per line)")
+    dataset.add_argument("--only-chapter", help="Dataset chapter ID for a question rehearsal")
     dataset.add_argument("--dry-run", action="store_true")
     dataset.add_argument("--limit", type=int)
     dataset.add_argument("--json", action="store_true")

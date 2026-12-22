@@ -15,10 +15,13 @@ from qbank.modules.questions.ai_access import (
 from qbank.modules.questions.bank_sync import reindex_bank
 from qbank.modules.questions.domain.workflow import State
 from qbank.modules.questions.duplicate_key import duplicate_key
+from qbank.modules.questions.extras import put_extra
 from qbank.modules.questions.extras_registry import check_key, check_value
 from qbank.modules.questions.findings import Finding, Level
 from qbank.modules.questions.passage_content import validate_passage
-from qbank.modules.questions.passage_service import create_passage
+from qbank.modules.questions.passage_service import checkpoint as checkpoint_passage
+from qbank.modules.questions.passage_service import create_passage, get_passage
+from qbank.modules.questions.passage_service import save_working_revision as save_passage
 from qbank.modules.questions.queue import (
     QueueCounts,
     QueueFilters,
@@ -28,6 +31,7 @@ from qbank.modules.questions.queue import (
 )
 from qbank.modules.questions.routing import Reviewer, list_reviewers, my_subjects, set_subjects
 from qbank.modules.questions.rules import DEFAULT_RULES, Rules
+from qbank.modules.questions.service import check_storable, create_question
 from qbank.modules.questions.translation import structure_matches
 from qbank.modules.questions.validate import QUESTION_TYPES, validate_content
 from qbank.modules.search.public import DuplicateCandidate
@@ -50,19 +54,25 @@ __all__ = [
     "apply_changes",
     "apply_labels",
     "check_key",
+    "check_storable",
     "check_value",
+    "checkpoint_passage",
     "create_passage",
+    "create_question",
     "create_question_from_content",
     "create_translation",
     "create_variant",
     "duplicate_key",
     "duplicates_of_content",
+    "get_passage",
     "list_queue",
     "list_reviewers",
     "my_subjects",
+    "put_extra",
     "queue_counts",
     "read_for_ai",
     "reindex_bank",
+    "save_passage",
     "set_subjects",
     "structure_matches",
     "validate_content",

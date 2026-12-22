@@ -5,7 +5,8 @@ import sqlite3
 from collections import defaultdict
 from collections.abc import Iterator
 from contextlib import closing
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
+from itertools import batched, islice
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,10 @@ class Asset:
     role: str
     alt_text: str | None = None
     file_path: str | None = None
+    sha256: str | None = None
+    mime: str | None = None
+    original_format: str | None = None
+    option_label: str | None = None
 
 
 def decoded(raw: str | None) -> Any:
@@ -60,6 +65,19 @@ class SourceQuestion:
     reasons_json: str | None = None
     assets: tuple[Asset, ...] = ()
     shared: frozenset[str] = frozenset()
+    chapter_id: str | None = None
+    source_id: str | None = None
+    section: str | None = None
+    has_diagram: int | None = None
+    prerequisites_json: str | None = None
+    marks_correct: str | None = None
+    marks_wrong: str | None = None
+    pyq_similar: int | None = None
+    ordinal: int | None = None
+    referenced: tuple[Asset, ...] = ()
+
+    def picture_ids(self) -> set[str]:
+        return set(self.references()) | {a.asset_id for a in self.assets if a.role == "PRINTED"}
 
     def references(self) -> list[str]:
         fields = [self.stem_md, self.solution_md, self.passage_text]
@@ -70,43 +88,83 @@ class SourceQuestion:
 
 
 _QUESTIONS = """
-SELECT q.question_id, q.question_type, coalesce(q.stem_md, '') AS stem_md,
-       q.correct_answer, q.options_json, q.answer_range, q.solution_md,
-       q.passage_id, p.text_md AS passage_text, q.paper_id, q.original_qno,
-       q.subject_id, q.class_level, q.difficulty, q.bloom_level, q.est_time_sec,
-       q.calc_intensity, q.skills_json, q.concepts_json, q.misconception,
-       q.ncert_based, q.exam_relevance, q.tag_source, q.tag_confidence,
-       q.duplicate_of, c.status, c.reasons_json
+SELECT c.status, c.reasons_json, p.text_md AS passage_text, r.ordinal, q.*
 FROM questions q
 LEFT JOIN quality c USING (question_id)
 LEFT JOIN passages p ON p.passage_id = q.passage_id
-ORDER BY q.question_id LIMIT ?
+LEFT JOIN (
+    SELECT question_id, row_number() OVER (
+        PARTITION BY passage_id ORDER BY original_qno, question_id
+    ) AS ordinal
+    FROM questions WHERE passage_id IS NOT NULL
+) r USING (question_id)
+ORDER BY q.question_id
 """
 _ASSETS = """
-SELECT question_id, asset_id, role, alt_text, file_path FROM assets
+SELECT * FROM assets
 WHERE question_id IN (SELECT value FROM json_each(?))
    OR asset_id IN (SELECT value FROM json_each(?))
 ORDER BY question_id, sort_order, asset_id
 """
 
 
-def read_questions(path: Path, limit: int | None = None) -> Iterator[SourceQuestion]:
+# Project known fields only. Older rehearsals omit the optional columns.
+_COLUMNS = {f.name for f in fields(SourceQuestion)} - {"assets", "shared", "referenced"}
+_ASSET_COLUMNS = {f.name for f in fields(Asset)}
+
+
+def _question(row: sqlite3.Row) -> SourceQuestion:
+    data = {k: v for k, v in dict(row).items() if k in _COLUMNS}
+    data["stem_md"] = data.get("stem_md") or ""
+    ids = ("question_id", "chapter_id", "passage_id", "source_id")
+    for key in (*ids, "marks_correct", "marks_wrong"):
+        if data.get(key) is not None:
+            data[key] = str(data[key])
+    return SourceQuestion(**data)
+
+
+def question_count(path: Path, chapter: str | None) -> int:
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        row = db.execute(
+            "SELECT count(*) FROM questions WHERE ? IS NULL OR CAST(chapter_id AS TEXT) = ?",
+            (chapter, chapter),
+        ).fetchone()
+        return int(row[0])
+
+
+def read_questions(
+    path: Path, limit: int | None = None, only_chapter: str | None = None
+) -> Iterator[SourceQuestion]:
     """Limit questions before joining pictures. A passage can refer to another row's asset."""
     if limit is not None and limit < 0:
         raise ValueError("Negative limit")
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
         db.row_factory = sqlite3.Row
-        cursor = db.execute(_QUESTIONS, (-1 if limit is None else limit,))
-        while rows := cursor.fetchmany(256):
-            batch = [SourceQuestion(**dict(row)) for row in rows]
+        # Rank passage children before filtering so a rehearsal cannot renumber them.
+        selected = (
+            row
+            for row in db.execute(_QUESTIONS)
+            if only_chapter is None
+            or (row["chapter_id"] is not None and str(row["chapter_id"]) == only_chapter)
+        )
+        for rows in batched(islice(selected, limit), 256, strict=False):
+            batch = [_question(row) for row in rows]
             refs = {s.question_id: s.references() for s in batch}
             ids = {key for keys in refs.values() for key in keys}
             params = json.dumps(list(refs)), json.dumps(sorted(ids))
             owned: dict[str, list[Asset]] = defaultdict(list)
-            found: set[str] = set()
-            for owner, key, role, alt, path_text in db.execute(_ASSETS, params):
-                owned[owner].append(Asset(key, role, alt, path_text))
-                found.add(key)
+            found: dict[str, Asset] = {}
+            for row in db.execute(_ASSETS, params):
+                data = {k: v for k, v in dict(row).items() if k in _ASSET_COLUMNS}
+                data["asset_id"] = str(data["asset_id"])
+                asset = Asset(**data)
+                owned[str(row["question_id"])].append(asset)
+                found[asset.asset_id] = asset
             for src in batch:
-                shared = frozenset(found.intersection(refs[src.question_id]))
-                yield replace(src, assets=tuple(owned[src.question_id]), shared=shared)
+                shared = frozenset(k for k in refs[src.question_id] if k in found)
+                yield replace(
+                    src,
+                    assets=tuple(owned[src.question_id]),
+                    shared=shared,
+                    referenced=tuple(found[k] for k in sorted(shared)),
+                )

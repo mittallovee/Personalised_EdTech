@@ -20,6 +20,39 @@ for review. Aliases can only name concepts within one subject, so `other_subject
 counts additional disciplines. Passage drafts keep unresolved image blocks.
 `picture_pending` counts those references. This step writes no questions or pictures.
 
+## Load Master drafts and pictures (14f-2)
+
+After migrations and Master setup, use the API's restricted `DATABASE_URL` and the same
+storage settings and volume or private bucket as the API. Run from `services/api`.
+Place the seven uncompressed `question_pictures*.bin` archives in one directory.
+Keep the SQLite file and archives unchanged throughout the load.
+
+    uv run qbank load-dataset --source /data/qbank.bin --pictures /data/images --batch 1 --limit 500 --dry-run --json
+    uv run qbank load-dataset --source /data/qbank.bin --pictures /data/images --batch 1 --only-chapter ID --limit 500
+    uv run qbank load-dataset --source /data/qbank.bin --pictures /data/images --batch 1
+
+With `--pictures`, every run processes the full structure first. Replace ID with a
+dataset chapter ID to rehearse its questions. The limit applies after that filter in
+question ID order, including previously mapped questions. Preview reads PostgreSQL,
+checks pending references against archive headers and decodes images without storing
+anything. Compare `ASSET.found` with `ASSET.referenced` (distinct pending asset IDs).
+A file can exist and still be refused. Check refusals and digest mismatches before
+writing. Preview uses virtual IDs and cannot predict all live service findings.
+
+Use one loader at a time. Progress goes to stderr after each group of 100 questions
+or the final partial group. Repeat the same command to resume, removing rehearsal
+limits to finish. Saved IDs retain their original batch. Correct flagged drafts in
+the app because replay skips them. A failed transaction can leave unreferenced files.
+Allow space for the archives (about 2.8 GB), SQLite, cleaned images and database
+growth including indexes, audits and WAL. Nothing is unpacked. Runtime and output
+size are unmeasured. Time a representative write and measure storage growth first.
+Image decoding, storage latency and database round trips all affect throughput.
+
+As Owner in Master, open the question bank and filter for drafts. Inspect the
+syllabus, picture blocks, passage and extras, especially blocking flags such as
+`flag.picture_refused`. Existing list and bank filters suffice. Topics stay blank.
+The loader checkpoints passages for child links and never submits or publishes.
+
 ## Offline question dry run
 
 From `services/api`, point `--source` at a local SQLite file.
@@ -37,3 +70,15 @@ findings. Language and catalogue IDs remain unset. The top ten codes count findi
 refused pictures and garbled text by source type. Rules can overlap.
 For this rehearsal PRINTED rows keep the key, use the pictures as the stem and keep the typed
 options (so the key points at real options); typed solutions are omitted. Rule name: `printed`.
+
+## AI tags and the split picture archive
+
+`--tags file.jsonl` adds topic, primary and secondary concepts, difficulty and Bloom made by an AI
+(one JSON object per line: `source_id` = the dataset question id, `topic`, `primary`, `secondary`,
+`difficulty`, `bloom`, `confidence`). Concept names that do not exist yet are created under the
+question's subject; the tag is recorded on the question as the note `qc.ai_tag`. Only questions with
+readable text are tagged; questions that are only a picture keep the dataset's own labels.
+
+The four `question_pictures.tar*.bin` files are one tar cut into pieces; the loader joins them in
+name order (`.tar.bin`, `(1)`, `(2)`, `(3)`) and indexes about 158,000 pictures in about 10 seconds
+without unpacking them. Keep all seven picture files in the folder given to `--pictures`.
