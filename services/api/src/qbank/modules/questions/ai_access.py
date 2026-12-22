@@ -213,26 +213,10 @@ def create_variant(
             content,
             idempotency_key=None,
             request_id=request_id,
-            link=NewLink(
-                source_id,
-                source.version_number,
-                str(source.content.get("language") or "en"),
-                "VARIANT",
-            ),
+            link=NewLink.variant(source_id, source.version_number, source.content),
         )
     except NotFound, PermissionDenied:
         return "NEEDS_REVIEW", None
-    record_event(
-        session,
-        action="QUESTION_VARIANT_LINKED",
-        entity_type="question",
-        entity_id=view.master.id,
-        organization_id=organization_id,
-        actor_user_id=principal.user_id,
-        actor_is_platform=principal.acting_organization_id is not None,
-        request_id=request_id,
-        after={"source_id": str(source_id), "source_version": source.version_number},
-    )
     return "APPLIED", CreatedQuestion(view.master.id, view.master.code)
 
 
