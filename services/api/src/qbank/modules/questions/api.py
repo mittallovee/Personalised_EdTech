@@ -188,6 +188,49 @@ def create_question(
     return result
 
 
+@router.post(
+    "/{question_id}/variant",
+    status_code=status.HTTP_201_CREATED,
+    summary="Save as variant (L-06)",
+    description="Start a private draft linked to the version you can open. Omit the body to"
+    " copy its content or supply edited content. The source language and registered labels"
+    " carry over. Retry with the same Idempotency-Key to recover the draft.",
+    responses={
+        **_DENIED,
+        **_NOT_FOUND,
+        400: {"description": "Invalid request shape (MALFORMED_REQUEST)"},
+        401: {"description": "Sign in first (UNAUTHENTICATED)"},
+        409: {"description": "Different source or body for this key (IDEMPOTENCY_KEY_REUSED)"},
+        422: {
+            "description": "Unstorable content (CONTENT_TOO_LARGE, CONTENT_NOT_JSON)"
+            " or invalid registered label (EXTRA_VALUE_INVALID)"
+        },
+    },
+)
+def save_as_variant(
+    question_id: UUID,
+    principal: CurrentPrincipal,
+    request: Request,
+    response: Response,
+    database: Annotated[Database, Depends(get_database)],
+    body: CreateQuestion | None = None,
+    idempotency_key: Annotated[str | None, IdempotencyKeyHeader] = None,
+) -> QuestionOut:
+    with database.transaction(principal.tenant_context) as session:
+        view = service.save_as_variant(
+            session,
+            principal,
+            question_id,
+            None if body is None else body.content,
+            idempotency_key=idempotency_key,
+            request_id=request.state.request_id,
+        )
+        result = _out(session, view, principal)
+    response.headers["Location"] = f"{router.prefix}/{result.id}"
+    response.headers["ETag"] = etag(result.revision)
+    return result
+
+
 @router.get(
     "",
     summary="Questions you may open, newest first",
