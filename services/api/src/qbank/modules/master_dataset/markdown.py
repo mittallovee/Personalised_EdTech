@@ -14,6 +14,7 @@ _TOKEN = re.compile(
     + r"|\$\$(?P<display>[\s\S]+?)\$\$|\$(?P<inline>[^$\n]+)\$"
     + r"|(?P<base>[a-zA-Z0-9)\]])(?P<mark>[\^~])(?P<power>[^~^$\n]+)(?P=mark)"
 )
+GENERIC_ALT = "Figure"  # the dataset has no picture descriptions; a person can improve it later
 _ESCAPE = re.compile(r"\\(.?)", re.DOTALL)
 _PUNCTUATION = "`*_{}[]()#+-.!|~^<>$"
 _EMPHASIS = re.compile(r"(\*{1,2})([^\s*](?:[^*\n]*[^\s*])?)\1")
@@ -74,7 +75,9 @@ def convert(text: str | None, resolve_asset: Resolver) -> tuple[Blocks, list[str
                     asset = None
                 if not asset:
                     notes.append("picture_refused")
-                result.append({"kind": "image", "asset_id": asset, "alt_text": match[1]})
+                result.append(
+                    {"kind": "image", "asset_id": asset, "alt_text": match[1] or GENERIC_ALT}
+                )
             elif r"\href" in match[0] or "<script" in match[0].lower():
                 parts.append(match[0])
             elif match["display"]:

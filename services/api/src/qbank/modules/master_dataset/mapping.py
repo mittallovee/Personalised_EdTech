@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from qbank.core.errors import ValidationFailed
-from qbank.modules.master_dataset.markdown import Blocks, Resolver, convert
+from qbank.modules.master_dataset.markdown import GENERIC_ALT, Blocks, Resolver, convert
 from qbank.modules.master_dataset.reader import SourceQuestion, decoded
 from qbank.modules.questions.public import Finding, Level, check_key, check_value, validate_content
 
@@ -303,7 +303,11 @@ def map_question(src: SourceQuestion, resolve_asset: Resolver) -> Mapped:
             asset = resolve_asset(picture.asset_id)
             if not asset:
                 m.flag("picture_refused")
-            image = {"kind": "image", "asset_id": asset, "alt_text": picture.alt_text}
+            image = {
+                "kind": "image",
+                "asset_id": asset,
+                "alt_text": picture.alt_text or GENERIC_ALT,
+            }
             m.content["stem"].append(image)
         if kind in ("SCQ", "MULTI_CORRECT", "ASSERTION_REASON"):
             # The picture is the question and shows the options. Typed options stay when they are
