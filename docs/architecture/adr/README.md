@@ -38,3 +38,4 @@ Status values: `Proposed` → `Accepted` (owner approved) → `Superseded by ADR
 | [0030](./0030-concept-graph-edges-cycle-rule-merge-by-redirect.md) | Concept graph: prerequisite links, a loop-free rule kept by the database, and merge by redirect (C-07, C-08, C-09) | **Accepted** |
 | [0031](./0031-embeddings-with-pgvector.md) | Embeddings: pgvector in the same database, the coaching's own key, and embedding models kept apart from the ones that answer (F-04, H-11) | **Accepted** |
 | [0035](./0035-question-extras-and-labels.md) | Labels, flags and working notes are "extras" kept outside the question's text (L-02, L-03) | **Accepted** |
+| [0036](./0036-dataset-staging-and-nightly-deploys.md) | Temporary dataset access and optional nightly deployments (L-07, K-16, K-19) | **Proposed** |

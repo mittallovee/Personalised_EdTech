@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly Qbank update
+
+[Timer]
+# deploy.sh rejects a persistent catch-up outside the nightly slot.
+OnCalendar=*-*-* ${utc}:00 UTC
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target
