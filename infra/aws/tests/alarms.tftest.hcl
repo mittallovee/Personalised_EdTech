@@ -13,6 +13,9 @@ mock_provider "aws" {
   mock_data "aws_iam_policy_document" {
     defaults = { json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}" }
   }
+  mock_resource "aws_ssm_document" {
+    defaults = { latest_version = "1" }
+  }
   # The provider checks that these look like real ARNs (AWS resource names).
   mock_resource "aws_sns_topic" {
     defaults = { arn = "arn:aws:sns:us-east-1:111122223333:qbank-alerts" }
@@ -100,4 +103,62 @@ run "no_night_stop_means_no_schedules" {
     condition     = length(aws_cloudwatch_metric_alarm.site_down) == 1
     error_message = "The uptime alarm still runs all day."
   }
+}
+
+# M14 14k: the nightly update installs only when the owner opts in.
+run "owner_features_start_off" {
+  command = apply
+
+  assert {
+    condition = (
+      length(aws_ssm_document.auto_update) == 0 &&
+      length(aws_ssm_association.auto_update) == 0 &&
+      length(aws_ssm_parameter.auto_update) == 0
+    )
+    error_message = "No installer until the owner opts in."
+  }
+}
+
+run "nightly_main" {
+  command = apply
+  variables {
+    auto_update_enabled = true
+    schedule_enabled    = false
+    repo_branch         = "main"
+  }
+
+  assert {
+    condition = alltrue([
+      for line in [
+        "OnCalendar=*-*-* 22:00:00 UTC", "Persistent=true", "RandomizedDelaySec=300",
+        "ExecStart=/opt/qbank/deploy.sh --nightly", "systemctl enable qbank-update.timer",
+        "systemctl restart qbank-update.timer", "QBANK_NIGHTLY_DEPLOY_FAILED"
+      ] : strcontains(jsondecode(aws_ssm_document.auto_update[0].content).mainSteps[0].inputs.runCommand[0], line)
+    ])
+    error_message = "The installed timer must deploy nightly with jitter and report failures."
+  }
+  assert {
+    condition = alltrue([
+      for line in ["flock -n 9", "REPO_BRANCH=refs/heads/main", "param auto_update_utc", "now >= start + 600"] :
+      strcontains(file("${path.module}/deploy.sh"), line)
+    ])
+    error_message = "Manual and nightly deploys must share a lock and nightly starts must be guarded."
+  }
+}
+
+run "refuse_the_night_stop" {
+  command = plan
+  variables {
+    auto_update_enabled = true
+    repo_branch         = "main"
+  }
+  expect_failures = [aws_ssm_parameter.auto_update]
+}
+
+run "refuse_a_daytime_timer" {
+  command = plan
+  variables {
+    auto_update_utc = "08:00"
+  }
+  expect_failures = [var.auto_update_utc]
 }
