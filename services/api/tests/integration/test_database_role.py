@@ -8,7 +8,7 @@ from qbank.core.db import Database
 from qbank.modules.audit.models import AuditEvent
 from tests.integration.conftest import Coaching
 
-TABLES = ("organizations", "users", "memberships", "audit_events")
+TABLES = ("organizations", "users", "memberships", "audit_events", "dataset_ids")
 
 
 def test_runtime_role_has_no_bypass_attributes(db: Database) -> None:

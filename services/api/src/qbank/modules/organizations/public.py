@@ -11,6 +11,24 @@ from qbank.modules.organizations.master import ensure_master as ensure_master
 from qbank.modules.organizations.models import Membership, MembershipGrant, Organization
 
 
+def master_id(session: Session) -> UUID | None:
+    """Resolve the single Master in a platform transaction."""
+    return session.scalar(select(Organization.id).where(Organization.is_master.is_(True)))
+
+
+def active_owner(session: Session, organization_id: UUID) -> UUID | None:
+    """Keep the active Owner in place until this tenant transaction finishes."""
+    return session.scalar(
+        select(Membership.user_id)
+        .where(
+            Membership.organization_id == organization_id,
+            Membership.role == "OWNER",
+            Membership.status == "ACTIVE",
+        )
+        .with_for_update()
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class MembershipInfo:
     membership_id: UUID

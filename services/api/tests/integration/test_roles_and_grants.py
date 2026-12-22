@@ -4,7 +4,7 @@ from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from qbank.core.config import AppEnv, Settings
@@ -20,6 +20,18 @@ from tests.integration.conftest import (
     MigratedDatabase,
     make_member,
 )
+
+
+def test_dataset_id_grants(db: Database) -> None:
+    with db.engine.connect() as connection:
+        privileges = connection.scalars(
+            text("""
+                SELECT privilege_type FROM information_schema.role_table_grants
+                WHERE table_schema = 'public' AND table_name = 'dataset_ids'
+                AND grantee = 'qbank_app'
+            """)
+        )
+        assert set(privileges) == {"SELECT", "INSERT", "UPDATE", "DELETE"}
 
 
 @pytest.fixture

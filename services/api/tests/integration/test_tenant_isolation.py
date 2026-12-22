@@ -15,6 +15,22 @@ from tests.integration.conftest import Coaching
 RLS_VIOLATION = "row-level security"
 
 
+def test_dataset_ids_reject_a_foreign_coaching(
+    db: Database, coaching_a: Coaching, coaching_b: Coaching
+) -> None:
+    with (
+        pytest.raises(DBAPIError, match=RLS_VIOLATION),
+        db.transaction(coaching_a.context) as session,
+    ):
+        session.execute(
+            text("""
+                INSERT INTO dataset_ids (organization_id, kind, source_id, target_id, batch_id)
+                VALUES (:org, 'PASSAGE', 'invented', :target, 1)
+            """),
+            {"org": coaching_b.org_id, "target": new_id()},
+        )
+
+
 def test_coaching_sees_only_its_own_rows(
     db: Database, coaching_a: Coaching, coaching_b: Coaching
 ) -> None:

@@ -38,7 +38,14 @@ def _tables_with_organization_id(db: Database) -> list[str]:
 
 def test_the_search_finds_the_tables_we_know_about(db: Database) -> None:
     found = set(_tables_with_organization_id(db))
-    for table in ("memberships", "question_masters", "assets", "passages", "answer_rule_settings"):
+    for table in (
+        "memberships",
+        "question_masters",
+        "assets",
+        "passages",
+        "answer_rule_settings",
+        "dataset_ids",
+    ):
         assert table in found, f"the search did not find {table}"
 
 
