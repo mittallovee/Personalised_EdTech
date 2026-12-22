@@ -257,6 +257,18 @@ class _Parser:
                 self.expect("]")
                 return _tag("mroot", self.group(), degree), False
             return _tag("msqrt", self.group()), False
+        if name in ("xrightarrow", "xleftarrow"):  # reaction arrows: text above (and below)
+            self.space()
+            below: str | None = None
+            if not self.end() and self.s[self.i] == "[":
+                self.i += 1
+                below = _row(self.sequence(("]",)))
+                self.expect("]")
+            above = self.group()
+            arrow = _leaf("mo", "→" if name == "xrightarrow" else "←", stretchy="true")
+            if below is None:
+                return _tag("mover", arrow, above), False
+            return _tag("munderover", arrow, below, above), False
         if name in _ACCENTS:
             mark = _leaf("mo", _ACCENTS[name])
             return _tag("mover", self.group(), mark, accent="true"), False

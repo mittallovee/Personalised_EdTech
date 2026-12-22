@@ -230,3 +230,23 @@ def test_lettered_options_and_keys_are_read_like_numbered_ones() -> None:
         assert "options_issue" not in mapped.flags and "answer_out_of_limits" not in mapped.flags
     multi = map_question(SourceQuestion("y", "MCQ", "Choose", "A,C", lettered), str)
     assert multi.content["answer"] == {"option_ids": ["A", "C"]}
+
+
+@pytest.mark.parametrize(
+    ("source", "text"),
+    [
+        (r"fill \_\_\_\_ in", "fill ____ in"),
+        (r"a \[bracket\] here", "a [bracket] here"),
+        (r"cost \$5", "cost $5"),
+        (r"path C:\dir and 2\\3", r"path C:\\dir and 2\\3"),
+    ],
+)
+def test_markdown_escapes_become_plain_text(source: str, text: str) -> None:
+    blocks, _ = convert(source, lambda _: None)
+    assert blocks == [{"kind": "paragraph", "text": text}]
+
+
+def test_a_subscript_after_a_bracket_is_kept() -> None:
+    blocks, notes = convert("Pb(NO~3~)~2~ forms", lambda _: None)
+    assert "~" not in blocks[0]["text"]
+    assert notes == []

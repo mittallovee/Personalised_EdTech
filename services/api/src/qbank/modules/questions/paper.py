@@ -1,0 +1,145 @@
+"""M14 14i. A paper to print: questions without answers, then the answer key, optionally solutions.
+
+Built from the frozen revisions a test points at, so a later edit never changes a saved paper. It
+uses the same escaping and equation conversion as the export (no script, text always escaped).
+"""
+
+from dataclasses import dataclass
+from html import escape
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from qbank.core.auth import Principal
+from qbank.core.errors import NotFound
+from qbank.core.latexmathml import UnsupportedLatex
+from qbank.core.permissions import Action, require
+from qbank.core.storage import Storage
+from qbank.modules.assets.public import read_image
+from qbank.modules.questions.export_html import _entries, answer_text, blocks_html
+from qbank.modules.questions.models import PublishedVersion, QuestionMaster, QuestionRevision
+
+
+@dataclass(frozen=True, slots=True)
+class PublishedRef:
+    version_id: UUID
+    revision_id: UUID
+
+
+@dataclass(frozen=True, slots=True)
+class PaperItem:
+    revision_id: UUID
+    marks_correct: int
+    marks_wrong: int
+
+
+def published_refs(
+    session: Session, principal: Principal, master_ids: list[UUID]
+) -> dict[UUID, PublishedRef]:
+    """The version and frozen revision each question is published as right now."""
+    require(principal, Action.CREATE_QUESTIONS)
+    rows = session.execute(
+        select(QuestionMaster.id, PublishedVersion.version_id, PublishedVersion.revision_id)
+        .join(PublishedVersion, PublishedVersion.version_id == QuestionMaster.published_version_id)
+        .where(QuestionMaster.id.in_(master_ids), QuestionMaster.archived_at.is_(None))
+    ).all()
+    return {row[0]: PublishedRef(row[1], row[2]) for row in rows}
+
+
+def printable(session: Session, principal: Principal, revision_ids: list[UUID]) -> set[UUID]:
+    """The revisions whose paper text can be written (an equation can be one we cannot convert)."""
+    require(principal, Action.CREATE_QUESTIONS)
+    usable: set[UUID] = set()
+
+    def no_picture(_: UUID) -> tuple[str, bytes]:
+        return "image/png", b""
+
+    for revision_id in revision_ids:
+        revision = session.get(QuestionRevision, revision_id)
+        if revision is None:
+            continue
+        try:
+            _question(1, revision.content, PaperItem(revision_id, 0, 0), no_picture)
+            answer_text(revision.content.get("answer"))
+            blocks_html(revision.content.get("solution"), no_picture)
+        except UnsupportedLatex:
+            continue
+        usable.add(revision_id)
+    return usable
+
+
+def _question(number: int, content: dict[str, Any], marks: PaperItem, picture: Any) -> str:
+    parts = [
+        f'<section class="q"><h2>Q{number}. '
+        f'<span class="m">(+{marks.marks_correct}, &minus;{abs(marks.marks_wrong)})</span></h2>',
+        blocks_html(content.get("stem"), picture),
+    ]
+    for field, heading in (("assertion", "Assertion"), ("reason", "Reason")):
+        if content.get(field):
+            parts.append(f"<p><b>{heading}</b></p>{blocks_html(content[field], picture)}")
+    for field in ("statements", "left", "right", "options"):
+        parts.append(_entries(content, field, picture))
+    parts.append("</section>")
+    return "".join(parts)
+
+
+_STYLE = (
+    "html{color-scheme:light}"
+    "body{font-family:sans-serif;max-width:48rem;margin:1.5rem auto;line-height:1.4;"
+    "background:#fff;color:#000}"
+    ".q{break-inside:avoid;margin:1rem 0}h2{font-size:1rem}.m{font-weight:normal;color:#444}"
+    ".q>div{display:flex;gap:.6rem;align-items:baseline}.q>div p{margin:.25rem 0}"
+    "img{max-width:100%}table{border-collapse:collapse}td{padding:.2rem .5rem}"
+    "@media print{.key{break-before:page}}"
+)
+
+
+def paper_html(
+    session: Session,
+    storage: Storage,
+    principal: Principal,
+    *,
+    name: str,
+    total_minutes: int,
+    items: list[PaperItem],
+    solutions: bool,
+) -> str:
+    require(principal, Action.CREATE_QUESTIONS)
+
+    def picture(asset_id: UUID) -> tuple[str, bytes]:
+        return read_image(session, storage, asset_id)
+
+    contents: list[dict[str, Any]] = []
+    for item in items:
+        revision = session.get(QuestionRevision, item.revision_id)
+        if revision is None:
+            raise NotFound("A question of this test is no longer there.")
+        contents.append(revision.content)
+    total = sum(i.marks_correct for i in items)
+    head = (
+        f"<h1>{escape(name)}</h1><p>{len(items)} questions &middot; {total} marks &middot; "
+        f"{total_minutes} minutes</p>"
+    )
+    paper = [
+        _question(n, c, i, picture) for n, (c, i) in enumerate(zip(contents, items, strict=True), 1)
+    ]
+    key = "".join(
+        f"<tr><td>{n}</td><td>{escape(answer_text(c.get('answer')))}</td></tr>"
+        for n, c in enumerate(contents, 1)
+    )
+    tail = f'<section class="key"><h1>Answer key</h1><table border="1">{key}</table></section>'
+    if solutions:
+        for n, c in enumerate(contents, 1):
+            if c.get("solution"):
+                body = blocks_html(c.get("solution"), picture)
+                tail += f'<section class="q"><h2>Solution {n}</h2>{body}</section>'
+    return (
+        '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">'
+        f"<title>{escape(name)}</title><style>{_STYLE}</style></head><body>"
+        + head
+        + "".join(paper)
+        + tail
+        + "</body></html>\n"
+    )

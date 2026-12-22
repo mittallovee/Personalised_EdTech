@@ -82,3 +82,63 @@ readable text are tagged; questions that are only a picture keep the dataset's o
 The four `question_pictures.tar*.bin` files are one tar cut into pieces; the loader joins them in
 name order (`.tar.bin`, `(1)`, `(2)`, `(3)`) and indexes about 158,000 pictures in about 10 seconds
 without unpacking them. Keep all seven picture files in the folder given to `--pictures`.
+
+## Publish what is ready, then make a test (M14 14f-3, 14i)
+
+1. `qbank publish-loaded [--limit N]` publishes every loaded draft that has no error, no gap, no
+   open blocking flag and was not held back by the dataset's own checker. It takes the same four
+   steps the screens take (send for review, pass QC, approve, publish), as the Master's Owner, so
+   every rule and audit event applies. Run it again after fixing more questions; it skips what is
+   already published. It prints a count per outcome (`published`, `not_ready`, `held`, ...).
+2. Switch on the quick test builder: set `FEATURE_FLAGS=test_builder` for the API (it is off by
+   default and every `/api/v1/quick-tests` route answers 404 until then).
+3. `POST /api/v1/quick-tests/draw` previews a paper without saving; `POST /api/v1/quick-tests`
+   saves it. Body: `name`, `per_type` (for example `{"SCQ": 10, "INTEGER": 5}`), optional
+   `subject_ids`, `chapter_ids`, `difficulty_min`, `difficulty_max`, `language`, `marks` per type
+   (default +4 and -1), `total_minutes` (default 3 a question) and `seed` (the same seed gives the
+   same paper). The draw takes published questions only, at most one per question family. A bank
+   that is too small answers `BANK_TOO_SMALL` and says which type is short and by how many.
+4. `GET /api/v1/quick-tests/{id}/print[?solutions=true]` opens the paper and then the answer key as
+   a page; use the browser's "Save as PDF". A saved test points at the exact published version of
+   each question, so later edits never change it.
+
+## Load the dataset on your AWS server: morning checklist (14k)
+
+**Not yet tried on the real server** (no AWS access from the build machine): the commands follow the
+deploy runbook ([aws-deploy.md](./aws-deploy.md)) and were checked only on a local copy. If a step
+fails, stop and send the message it prints. Everything is a copy-and-paste. The dataset is about 3 GB
+and the server has a 30 GB disk, so the copy there is removed at the end.
+
+1. **Deploy the new code.** In Session Manager (the browser terminal, aws-deploy.md step 7):
+   `sudo /opt/qbank/deploy.sh`. It runs the database changes first on a copy (migration rehearsal).
+2. **Make the Master, once** (if it does not exist yet):
+   `cd /opt/qbank/app && sudo docker compose -f compose.yaml -f compose.aws.yaml run --rm migrate qbank ensure-master`
+   and, after the first deploy of the families work, `... run --rm migrate qbank reindex-bank`.
+3. **Put the seven files in the bucket** (`terraform output files_bucket` prints its name, here
+   `BUCKET`): `qbank.bin` and the six `question_pictures*` files from `D:\qbank2`. Either in the AWS
+   console (S3, your files bucket, create a folder `staging`, then `dataset`, **Upload**), or with the
+   AWS command line on your PC: `aws s3 cp D:\qbank2\ s3://BUCKET/staging/dataset/ --recursive --exclude "*" --include "qbank.bin" --include "question_pictures*"`.
+   The server already may read its whole bucket, so no permission change is needed (ADR-0036).
+4. **Copy them to the server and rehearse** (Session Manager):
+   ```bash
+   sudo mkdir -p /opt/qbank/dataset && sudo aws s3 sync s3://BUCKET/staging/dataset/ /opt/qbank/dataset/
+   cd /opt/qbank/app
+   sudo docker compose -f compose.yaml -f compose.aws.yaml run --rm -v /opt/qbank/dataset:/dataset:ro api qbank load-dataset --source /dataset/qbank.bin --dry-run
+   ```
+   It prints counts and writes nothing.
+5. **A first small load (500 questions), then all of it:**
+   ```bash
+   sudo docker compose -f compose.yaml -f compose.aws.yaml run --rm -v /opt/qbank/dataset:/dataset:ro api qbank load-dataset --source /dataset/qbank.bin --pictures /dataset --batch 1 --limit 500
+   sudo nohup docker compose -f compose.yaml -f compose.aws.yaml run --rm -v /opt/qbank/dataset:/dataset:ro api qbank load-dataset --source /dataset/qbank.bin --pictures /dataset --batch 2 --text-only > /tmp/load.log 2>&1 &
+   ```
+   (`--text-only` first: the 39,000 questions that exist only as a picture of the page cannot be
+   published until someone retypes them; load them later without the flag.) The load can be run again
+   at any time: it skips what is there. Watch it with `tail -f /tmp/load.log`.
+6. **Publish what is ready:** `... run --rm api qbank publish-loaded`.
+7. **Make a test:** switch on the builder (`FEATURE_FLAGS=test_builder` in `/etc/qbank/settings`, then
+   `sudo /opt/qbank/deploy.sh`), sign in as the Master's Owner and call the quick-test routes above.
+8. **Clean up:** `sudo rm -rf /opt/qbank/dataset`, and in the console empty the `staging/dataset/`
+   folder of the bucket.
+
+Tags made by the AI (`--tags`) are produced on the PC; copy the `.jsonl` file to the bucket next to the
+other files and pass `--tags /dataset/tags.jsonl`.

@@ -123,29 +123,41 @@ def _question(row: sqlite3.Row) -> SourceQuestion:
     return SourceQuestion(**data)
 
 
-def question_count(path: Path, chapter: str | None) -> int:
+_PRINTED = "SELECT question_id FROM assets WHERE role = 'PRINTED'"
+_COUNT = (
+    "SELECT count(*) FROM questions WHERE (? IS NULL OR CAST(chapter_id AS TEXT) = ?)"
+    " AND (? = 0 OR question_id NOT IN (SELECT question_id FROM assets WHERE role = 'PRINTED'))"
+)
+
+
+def question_count(path: Path, chapter: str | None, text_only: bool = False) -> int:
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        row = db.execute(
-            "SELECT count(*) FROM questions WHERE ? IS NULL OR CAST(chapter_id AS TEXT) = ?",
-            (chapter, chapter),
-        ).fetchone()
+        row = db.execute(_COUNT, (chapter, chapter, int(text_only))).fetchone()
         return int(row[0])
 
 
 def read_questions(
-    path: Path, limit: int | None = None, only_chapter: str | None = None
+    path: Path,
+    limit: int | None = None,
+    only_chapter: str | None = None,
+    text_only: bool = False,
 ) -> Iterator[SourceQuestion]:
     """Limit questions before joining pictures. A passage can refer to another row's asset."""
     if limit is not None and limit < 0:
         raise ValueError("Negative limit")
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
         db.row_factory = sqlite3.Row
+        # Questions that are only a picture of the page (their text is unreadable) can be left out.
+        printed = {r[0] for r in db.execute(_PRINTED)} if text_only else set()
         # Rank passage children before filtering so a rehearsal cannot renumber them.
         selected = (
             row
             for row in db.execute(_QUESTIONS)
-            if only_chapter is None
-            or (row["chapter_id"] is not None and str(row["chapter_id"]) == only_chapter)
+            if (
+                only_chapter is None
+                or (row["chapter_id"] is not None and str(row["chapter_id"]) == only_chapter)
+            )
+            and row["question_id"] not in printed
         )
         for rows in batched(islice(selected, limit), 256, strict=False):
             batch = [_question(row) for row in rows]

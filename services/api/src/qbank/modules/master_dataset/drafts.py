@@ -281,6 +281,7 @@ def load_dataset(
     storage: Storage | None = None,
     limit: int | None = None,
     only_chapter: str | None = None,
+    text_only: bool = False,
     preview: bool = False,
     progress: Callable[[str], None] | None = None,
 ) -> Report:
@@ -292,7 +293,7 @@ def load_dataset(
     archives = Pictures(pictures)
     if not preview and (not archives.index or storage is None):
         raise ValueError("PICTURES_REQUIRED")
-    total = question_count(source, only_chapter)
+    total = question_count(source, only_chapter, text_only)
     if limit is not None:
         total = min(limit, total)
     run, report = prepare_structure(database, source, batch, preview=preview, progress=progress)
@@ -314,7 +315,7 @@ def load_dataset(
             require(actor, Action.USE_ASSETS)
             saved = _resume(session, run, images)
         done = 0
-        rows = read_questions(source, limit, only_chapter)
+        rows = read_questions(source, limit, only_chapter, text_only)
         for chunk in batched(rows, 100, strict=False):
             pending = [s for s in chunk if s.question_id not in saved]
             counts["already_there"] += len(chunk) - len(pending)

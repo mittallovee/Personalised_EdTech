@@ -564,6 +564,7 @@ def _load_dataset(args: argparse.Namespace) -> int:
                         tags=args.tags,
                         storage=settings.storage() if settings and not args.dry_run else None,
                         only_chapter=args.only_chapter,
+                        text_only=args.text_only,
                         limit=args.limit,
                         preview=args.dry_run,
                         progress=lambda line: print(line, file=sys.stderr, flush=True),
@@ -655,6 +656,9 @@ def main(argv: list[str] | None = None) -> int:
     published.add_argument("--limit", type=int)
     published.set_defaults(handler=_publish_loaded)
     dataset.add_argument("--tags", type=Path, help="AI tags file (one JSON object per line)")
+    dataset.add_argument(
+        "--text-only", action="store_true", help="Leave out questions that are only a picture"
+    )
     dataset.add_argument("--only-chapter", help="Dataset chapter ID for a question rehearsal")
     dataset.add_argument("--dry-run", action="store_true")
     dataset.add_argument("--limit", type=int)

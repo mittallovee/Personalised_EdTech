@@ -30,6 +30,10 @@ KNOWN: dict[str, str] = {
         "Accept old Word files (.doc) in Uploads; they are converted to PDF in the sandbox"
         " (M9, G-02, ADR-0028). Off until the conversion step is built and measured on the server."
     ),
+    "test_builder": (
+        "The quick test builder: draw published questions into a paper and print it with an answer"
+        " key (M14 14i, J-01 first slice). Off until the owner switches it on."
+    ),
     "original_deletion": (
         "Let an Owner or admin delete an uploaded original for good: the file, every version of it,"
         " its page pictures and its page text (M13, G-10, M13-D3). Off until"

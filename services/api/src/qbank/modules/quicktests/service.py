@@ -1,0 +1,179 @@
+"""M14 14i. Draw, save and print a quick test (the first slice of J-01).
+
+Only published questions, one per family; the same seed gives the same paper; a saved test keeps
+the exact published version of every question, so a later edit never changes it.
+"""
+
+from dataclasses import dataclass
+from math import ceil
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from qbank.core.auth import Principal
+from qbank.core.errors import NotFound, ValidationFailed
+from qbank.core.permissions import Action, require
+from qbank.core.storage import Storage
+from qbank.modules.audit.public import record_event
+from qbank.modules.questions.public import PaperItem, paper_html, printable, published_refs
+from qbank.modules.quicktests.models import QuickTest, QuickTestItem
+from qbank.modules.search.public import DrawSpec, draw_questions
+
+MOST_QUESTIONS = 200
+DEFAULT_MARKS = (4, -1)
+MINUTES_A_QUESTION = 3
+
+
+@dataclass(frozen=True, slots=True)
+class Build:
+    name: str
+    spec: DrawSpec
+    marks: dict[str, tuple[int, int]]  # type -> (right, wrong); the rest use the default
+    total_minutes: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Pick:
+    master_id: UUID
+    version_id: UUID
+    revision_id: UUID
+    code: str
+    question_type: str
+    marks_correct: int
+    marks_wrong: int
+
+
+def _organization(principal: Principal) -> UUID:
+    organization_id = principal.tenant_context.organization_id
+    if organization_id is None:
+        raise NotFound("No such test.")
+    return organization_id
+
+
+def draw(session: Session, principal: Principal, build: Build) -> list[Pick]:
+    """The paper this request gives. A short bank is said plainly, never quietly lowered."""
+    require(principal, Action.CREATE_QUESTIONS)
+    if sum(build.spec.per_type.values()) > MOST_QUESTIONS:
+        raise ValidationFailed("Too many questions for one test.", code="TEST_TOO_LARGE")
+    drawn = draw_questions(session, principal, build.spec)
+    every = [d.master_id for found in drawn.picks.values() for d in found]
+    refs = published_refs(session, principal, every)
+    usable = printable(session, principal, [r.revision_id for r in refs.values()])
+    picks: list[Pick] = []
+    short: dict[str, int] = {}
+    for question_type, wanted in build.spec.per_type.items():
+        right, wrong = build.marks.get(question_type, DEFAULT_MARKS)
+        chosen = [
+            Pick(d.master_id, ref.version_id, ref.revision_id, d.code, question_type, right, wrong)
+            for d in drawn.picks.get(question_type, [])
+            if (ref := refs.get(d.master_id)) is not None and ref.revision_id in usable
+        ][:wanted]
+        picks += chosen
+        if len(chosen) < wanted:
+            short[question_type] = wanted - len(chosen)
+    if short:
+        raise ValidationFailed(
+            "The bank does not have enough published questions for this test.",
+            code="BANK_TOO_SMALL",
+            details={"short": short},
+        )
+    return picks
+
+
+def save(
+    session: Session, principal: Principal, build: Build, *, request_id: str | None
+) -> tuple[QuickTest, list[QuickTestItem]]:
+    organization_id = _organization(principal)
+    picks = draw(session, principal, build)
+    minutes = build.total_minutes or ceil(len(picks) * MINUTES_A_QUESTION)
+    test = QuickTest(
+        organization_id=organization_id,
+        name=build.name,
+        seed=build.spec.seed,
+        spec={
+            "per_type": build.spec.per_type,
+            "subject_ids": [str(i) for i in build.spec.subject_ids],
+            "chapter_ids": [str(i) for i in build.spec.chapter_ids],
+            "difficulty_min": build.spec.difficulty_min,
+            "difficulty_max": build.spec.difficulty_max,
+            "language": build.spec.language,
+            "marks": {k: list(v) for k, v in build.marks.items()},
+        },
+        total_seconds=minutes * 60,
+        created_by=principal.user_id,
+    )
+    session.add(test)
+    session.flush()
+    items = [
+        QuickTestItem(
+            organization_id=organization_id,
+            test_id=test.id,
+            position=n,
+            master_id=p.master_id,
+            code=p.code,
+            version_id=p.version_id,
+            revision_id=p.revision_id,
+            question_type=p.question_type,
+            marks_correct=p.marks_correct,
+            marks_wrong=p.marks_wrong,
+        )
+        for n, p in enumerate(picks, 1)
+    ]
+    session.add_all(items)
+    session.flush()
+    record_event(
+        session,
+        action="QUICK_TEST_CREATED",
+        entity_type="quick_test",
+        entity_id=test.id,
+        organization_id=organization_id,
+        actor_user_id=principal.user_id,
+        actor_is_platform=principal.acting_organization_id is not None,
+        request_id=request_id,
+        before=None,
+        after={"seed": test.seed, "questions": len(items)},
+    )
+    return test, items
+
+
+def get(
+    session: Session, principal: Principal, test_id: UUID
+) -> tuple[QuickTest, list[QuickTestItem]]:
+    require(principal, Action.CREATE_QUESTIONS)
+    test = session.get(QuickTest, test_id)
+    if test is None:
+        raise NotFound("No such test.")
+    items = list(
+        session.scalars(
+            select(QuickTestItem)
+            .where(QuickTestItem.test_id == test_id)
+            .order_by(QuickTestItem.position)
+        )
+    )
+    return test, items
+
+
+def list_tests(session: Session, principal: Principal) -> list[QuickTest]:
+    require(principal, Action.CREATE_QUESTIONS)
+    return list(session.scalars(select(QuickTest).order_by(QuickTest.created_at.desc()).limit(100)))
+
+
+def print_page(
+    session: Session,
+    principal: Principal,
+    storage: Storage,
+    test_id: UUID,
+    *,
+    solutions: bool,
+) -> str:
+    test, items = get(session, principal, test_id)
+    return paper_html(
+        session,
+        storage,
+        principal,
+        name=test.name,
+        total_minutes=ceil(test.total_seconds / 60),
+        items=[PaperItem(i.revision_id, i.marks_correct, i.marks_wrong) for i in items],
+        solutions=solutions,
+    )
