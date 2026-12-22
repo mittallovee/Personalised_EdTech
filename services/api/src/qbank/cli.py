@@ -594,6 +594,36 @@ def _load_dataset(args: argparse.Namespace) -> int:
     return 0
 
 
+def _publish_loaded(args: argparse.Namespace) -> int:
+    import json
+
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from qbank.core.config import Settings
+    from qbank.modules.master_dataset.public import MasterRequired, publish_loaded
+
+    if args.limit is not None and not 0 <= args.limit <= sys.maxsize:
+        print("Invalid --limit.", file=sys.stderr)
+        return 2
+    database = Database(Settings().database_url)
+    try:
+        result = publish_loaded(
+            database,
+            limit=args.limit,
+            progress=lambda line: print(line, file=sys.stderr, flush=True),
+        )
+    except MasterRequired:
+        print("Master or active Owner missing. Run qbank ensure-master.", file=sys.stderr)
+        return 1
+    except SQLAlchemyError:
+        print("DATASET_DATABASE_FAILED", file=sys.stderr)
+        return 1
+    finally:
+        database.dispose()
+    print(json.dumps(dict(result)))
+    return 0
+
+
 def _export_openapi(args: argparse.Namespace) -> int:
     # Builds the whole app, so it is imported only when this command runs.
     from qbank.contract import OPENAPI_FILE, render_openapi
@@ -619,6 +649,11 @@ def main(argv: list[str] | None = None) -> int:
     dataset.add_argument("--source", type=Path, required=True)
     dataset.add_argument("--batch", type=int, help="Batch number for a load or preview")
     dataset.add_argument("--pictures", type=Path, help="Include questions using these archives")
+    published = commands.add_parser(
+        "publish-loaded", help="Publish the loaded Master drafts that are ready (no errors or gaps)"
+    )
+    published.add_argument("--limit", type=int)
+    published.set_defaults(handler=_publish_loaded)
     dataset.add_argument("--tags", type=Path, help="AI tags file (one JSON object per line)")
     dataset.add_argument("--only-chapter", help="Dataset chapter ID for a question rehearsal")
     dataset.add_argument("--dry-run", action="store_true")
