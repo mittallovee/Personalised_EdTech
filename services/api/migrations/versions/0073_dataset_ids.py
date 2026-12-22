@@ -25,7 +25,9 @@ def upgrade() -> None:
             created_at timestamptz NOT NULL DEFAULT now(),
             PRIMARY KEY (organization_id, kind, source_id)
         );
+        -- squawk-ignore prefer-robust-stmts -- ENABLE and FORCE can be repeated safely
         ALTER TABLE dataset_ids ENABLE ROW LEVEL SECURITY;
+        -- squawk-ignore prefer-robust-stmts -- ENABLE and FORCE can be repeated safely
         ALTER TABLE dataset_ids FORCE ROW LEVEL SECURITY;
         DROP POLICY IF EXISTS dataset_ids_tenant ON dataset_ids;
         CREATE POLICY dataset_ids_tenant ON dataset_ids FOR ALL
