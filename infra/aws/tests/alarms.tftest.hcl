@@ -122,9 +122,9 @@ run "owner_features_start_off" {
 run "nightly_main" {
   command = apply
   variables {
-    auto_update_enabled     = true
-    schedule_enabled        = false
-    repo_branch             = "main"
+    auto_update_enabled = true
+    schedule_enabled    = false
+    repo_branch         = "main"
   }
 
   assert {
