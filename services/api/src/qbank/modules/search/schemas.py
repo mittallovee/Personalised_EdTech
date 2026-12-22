@@ -42,6 +42,11 @@ class BankItem(BaseModel):
     list_cols: int | None = Field(default=None, ge=0, description="Right matching items.")
     has_picture: bool = Field(default=False, description="Any image block in this revision.")
     char_count: int = Field(default=0, ge=0, description="Characters in the bank search text.")
+    origin: str = "ORIGINAL"
+    family_size: int = Field(default=1, ge=1)
+    translation_count: int = Field(default=0, ge=0)
+    variant_count: int = Field(default=0, ge=0)
+    languages: list[str] = Field(default_factory=list, description="Published family languages.")
     preview: str = Field(
         description="The beginning of the question's text (about 200 characters, plain text, with"
         " equations as their LaTeX). Empty until `qbank reindex-bank` has run once after 4f."

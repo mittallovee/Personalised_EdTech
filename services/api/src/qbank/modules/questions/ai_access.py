@@ -22,7 +22,7 @@ from qbank.modules.questions.bank_text import bank_text
 from qbank.modules.questions.domain.workflow import EDITABLE_STATES
 from qbank.modules.questions.duplicate_key import duplicate_key
 from qbank.modules.questions.service import create_question, get_question, save_working_revision
-from qbank.modules.questions.translation import add_link
+from qbank.modules.questions.translation import NewLink
 from qbank.modules.search.public import DuplicateCandidate, find_duplicates
 
 Applied = Literal["APPLIED", "OUT_OF_DATE", "NEEDS_REVIEW"]
@@ -156,22 +156,18 @@ def create_translation(
         return "OUT_OF_DATE", None
     try:
         view = create_question(
-            session, principal, content, idempotency_key=None, request_id=request_id
+            session,
+            principal,
+            content,
+            idempotency_key=None,
+            request_id=request_id,
+            link=NewLink(source_id, source.version_number, language, "TRANSLATION"),
         )
     except NotFound, PermissionDenied:
         return "NEEDS_REVIEW", None
     organization_id = principal.tenant_context.organization_id
     if organization_id is None:
         return "NEEDS_REVIEW", None
-    add_link(
-        session,
-        principal,
-        organization_id=organization_id,
-        source_id=source_id,
-        source_version_number=source.version_number,
-        target_id=view.master.id,
-        language=language,
-    )
     record_event(
         session,
         action="QUESTION_TRANSLATION_LINKED",
@@ -212,20 +208,20 @@ def create_variant(
         return "NEEDS_REVIEW", None
     try:
         view = create_question(
-            session, principal, content, idempotency_key=None, request_id=request_id
+            session,
+            principal,
+            content,
+            idempotency_key=None,
+            request_id=request_id,
+            link=NewLink(
+                source_id,
+                source.version_number,
+                str(source.content.get("language") or "en"),
+                "VARIANT",
+            ),
         )
     except NotFound, PermissionDenied:
         return "NEEDS_REVIEW", None
-    add_link(
-        session,
-        principal,
-        organization_id=organization_id,
-        source_id=source_id,
-        source_version_number=source.version_number,
-        target_id=view.master.id,
-        language=str(source.content.get("language") or "en"),
-        kind="VARIANT",
-    )
     record_event(
         session,
         action="QUESTION_VARIANT_LINKED",

@@ -28,7 +28,7 @@ from sqlalchemy import (
     tuple_,
 )
 from sqlalchemy.exc import OperationalError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from qbank.core.auth import Principal
 from qbank.core.codes import normalize_code
@@ -67,6 +67,10 @@ class BankFilters:
     has_picture: bool | None = None
     char_count_min: int | None = None
     char_count_max: int | None = None
+    origins: tuple[str, ...] = ()
+    has_variants: bool | None = None
+    has_translation: str | None = None
+    family_size_min: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,12 +88,49 @@ class SearchTimedOut(AppError):
     code = "SEARCH_TIMED_OUT"
 
 
-def _readable(principal: Principal) -> ColumnElement[bool]:
+def _readable(principal: Principal, row: type[BankRow] = BankRow) -> ColumnElement[bool]:
     if not is_allowed(principal, Action.CREATE_QUESTIONS):
         return false()
     if may_access_all_drafts(principal):
         return true()
-    return or_(BankRow.is_private.is_(False), BankRow.created_by == principal.user_id)
+    return or_(row.is_private.is_(False), row.created_by == principal.user_id)
+
+
+def _family_conditions(principal: Principal, filters: BankFilters) -> list[ColumnElement[bool]]:
+    member = aliased(BankRow)
+    visible = select(member.family_root_id).where(
+        member.organization_id == principal.tenant_context.organization_id,
+        member.family_root_id.is_not(None),
+        _readable(principal, member),
+    )
+    found: list[ColumnElement[bool]] = []
+    if filters.has_variants is not None:
+        another = visible.where(
+            member.family_root_id == BankRow.family_root_id,
+            member.origin == "VARIANT",
+            member.master_id != BankRow.master_id,
+        ).exists()
+        found.append(another if filters.has_variants else ~another)
+    if filters.has_translation is not None:
+        translated = visible.where(
+            member.origin == "TRANSLATION",
+            member.state == "PUBLISHED",
+            member.language == filters.has_translation.lower(),
+        )
+        # With an unknown root the only member we can establish is the row itself.
+        itself = (
+            BankRow.family_root_id.is_(None)
+            & (BankRow.origin == "TRANSLATION")
+            & (BankRow.state == "PUBLISHED")
+            & (BankRow.language == filters.has_translation.lower())
+        )
+        found.append(or_(BankRow.family_root_id.in_(translated), itself))
+    if filters.family_size_min is not None and filters.family_size_min > 1:
+        large = visible.group_by(member.family_root_id).having(
+            func.count() >= filters.family_size_min
+        )
+        found.append(BankRow.family_root_id.in_(large))
+    return found
 
 
 def _conditions(principal: Principal, filters: BankFilters) -> list[ColumnElement[bool]]:
@@ -119,6 +160,7 @@ def _conditions(principal: Principal, filters: BankFilters) -> list[ColumnElemen
         (BankRow.exam_year, filters.exam_years),
         (BankRow.state, filters.states),
         (BankRow.created_by, filters.author_ids),
+        (BankRow.origin, filters.origins),
     ]
     found += [column.in_(values) for column, values in one_of if values]
     if filters.concept_ids:
@@ -134,6 +176,12 @@ def _conditions(principal: Principal, filters: BankFilters) -> list[ColumnElemen
         found.append(BankRow.char_count >= filters.char_count_min)
     if filters.char_count_max is not None:
         found.append(BankRow.char_count <= filters.char_count_max)
+    if (
+        filters.has_variants is not None
+        or filters.has_translation is not None
+        or filters.family_size_min is not None
+    ):
+        found.extend(_family_conditions(principal, filters))
     return found
 
 
