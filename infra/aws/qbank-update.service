@@ -1,0 +1,14 @@
+[Unit]
+Description=Deploy Qbank main with the normal migration rehearsal
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# An old script could silently ignore the flag and deploy another branch.
+ExecStartPre=/usr/bin/grep -Fq -- --nightly /opt/qbank/deploy.sh
+ExecStart=/opt/qbank/deploy.sh --nightly
+ExecStopPost=/bin/bash /opt/qbank/update-result.sh
+# Keep build output and potentially sensitive diagnostics out of the journal.
+StandardOutput=null
+StandardError=null
