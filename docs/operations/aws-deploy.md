@@ -217,3 +217,20 @@ and restarts. Infrastructure changes: edit `infra/aws`, `terraform plan`, review
 2. The sandbox's route to S3 through the gate is tested piece by piece (the proxy's allowlist, the database forwarder, the compose
    rules) but not as a whole until step 9's PDF upload works on the real server.
 3. Containers reaching the instance role (for the API's and worker's S3 access) depends on the metadata hop limit set in `ec2.tf`.
+
+## 11. Optional: nightly update (M14 14k)
+
+Only after a successful manual deploy of `main`. The server then updates itself once a night
+(03:30 India time by default) with the same script, including the migration rehearsal. It
+**needs both machines running overnight**, so turn the night stop off; that costs more.
+
+In `terraform.tfvars` set `repo_branch = "main"`, `schedule_enabled = false`,
+`auto_update_enabled = true` (and `auto_update_utc`, 22:00 to 22:49). Then
+`terraform plan -out=night.plan` (expect an SSM document, association and parameter; no EC2 or RDS
+replacement), read it, `terraform apply night.plan`. In Session Manager `systemctl list-timers
+qbank-update.timer` shows the next run. A failure writes `QBANK_NIGHTLY_DEPLOY_FAILED` to the
+CloudWatch log group `/qbank/app`, stream `nightly-deploy`. A failure after the rehearsal can leave
+a partial deployment: check `docker compose ps` and the site, then deploy by hand.
+
+To turn it off set `auto_update_enabled = false`, plan and apply, then on the server
+`sudo systemctl disable --now qbank-update.timer`.
