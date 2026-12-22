@@ -15,5 +15,5 @@ Missing references count occurrences, including shared passages once per child.
 findings. Language and catalogue IDs remain unset. The top ten codes count findings.
 `blocked` counts questions with any blocking flag. `unconverted` groups unparsed shapes,
 refused pictures and garbled text by source type. Rules can overlap.
-For this rehearsal PRINTED rows keep the key and use only the pictures as the stem.
-Typed options and solutions are omitted. Review `printed_without_options` before 14f.
+For this rehearsal PRINTED rows keep the key, use the pictures as the stem and keep the typed
+options (so the key points at real options); typed solutions are omitted. Rule name: `printed`.

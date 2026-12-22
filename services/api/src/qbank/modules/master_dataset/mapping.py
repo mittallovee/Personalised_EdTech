@@ -290,7 +290,7 @@ def map_question(src: SourceQuestion, resolve_asset: Resolver) -> Mapped:
     _answer(kind, key, interval, m)
     pictures = [a for a in src.assets if a.role == "PRINTED"]
     if pictures:
-        m.rules.add("printed_without_options")
+        m.rules.add("printed")
         m.flag("text_garbled")
         m.put("src.text_md", src.stem_md)
         m.content["stem"] = []
@@ -300,6 +300,18 @@ def map_question(src: SourceQuestion, resolve_asset: Resolver) -> Mapped:
                 m.flag("picture_refused")
             image = {"kind": "image", "asset_id": asset, "alt_text": picture.alt_text}
             m.content["stem"].append(image)
+        if kind in ("SCQ", "MULTI_CORRECT", "ASSERTION_REASON"):
+            # The picture is the question and shows the options. Typed options stay when they are
+            # four good ones; otherwise four stand-ins, so the answer key still points at real
+            # options (the question is blocked by `text_garbled` until someone retypes it).
+            trial = Mapped({})
+            typed = _options(src.options_json, trial)
+            if trial.flags:
+                typed = {name: f"Option {name} (shown in the picture)" for name in "ABCD"}
+                m.rules.add("options_in_picture")
+            m.content["options"] = [
+                {"id": k, "content": convert(v, resolve_asset)[0]} for k, v in typed.items()
+            ]
     else:
         _typed(src, m, resolve_asset)
     structured = kind in ("ASSERTION_REASON", "MULTIPLE_STATEMENT", "MATCHING")

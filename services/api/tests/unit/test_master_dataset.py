@@ -205,3 +205,17 @@ def test_command(
     assert cli.main([*args, "--dry-run", "--limit", "1"]) == 0
     assert "total 1\n" in capsys.readouterr().out
     assert sha256(path.read_bytes()).digest() == before
+
+
+def test_printed_questions_keep_the_key_pointing_at_real_options() -> None:
+    bare = replace(EXAMPLES[8], options_json=None, correct_answer="3")
+    mapped = map_question(bare, lambda _: IMAGE_ID)
+    assert "options_in_picture" in mapped.rules
+    assert [o["id"] for o in mapped.content["options"]] == ["A", "B", "C", "D"]
+    assert mapped.content["answer"] == {"option_id": "C"}
+    assert not any(f.level == Level.ERROR for f in mapped.findings)
+    assert mapped.flags["text_garbled"]["blocking"] and "options_issue" not in mapped.flags
+
+    typed = map_question(EXAMPLES[8], lambda _: IMAGE_ID)  # four good typed options stay
+    assert "options_in_picture" not in typed.rules
+    assert typed.content["options"][1]["content"][0]["text"] == "blue"
