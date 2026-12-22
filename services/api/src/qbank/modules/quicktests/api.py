@@ -13,11 +13,11 @@ from qbank.modules.quicktests import service
 from qbank.modules.quicktests.models import QuickTest, QuickTestItem
 from qbank.modules.search.public import DrawSpec
 
-router = APIRouter(
-    prefix="/api/v1/quick-tests",
-    tags=["quick-tests"],
-    dependencies=[Depends(require_flag("test_builder"))],
-)
+router = APIRouter(prefix="/api/v1/quick-tests", tags=["quick-tests"])
+
+# A parameter, placed after the principal, so sign-in and the second-factor gate answer first: an
+# unauthenticated or half-signed-in caller gets 401 or 403, never a 404 that depends on a flag.
+BuilderOn = Annotated[None, Depends(require_flag("test_builder"))]
 
 _ERRORS: dict[int | str, dict[str, Any]] = {
     404: {"description": "No such test, or the feature is off"},
@@ -129,6 +129,7 @@ def _out(test: QuickTest, items: list[QuickTestItem]) -> TestOut:
 def draw(
     body: BuildIn,
     principal: CurrentPrincipal,
+    _flag: BuilderOn,
     database: Annotated[Database, Depends(get_database)],
 ) -> DrawOut:
     build = _spec(body)
@@ -155,6 +156,7 @@ def create(
     body: BuildIn,
     request: Request,
     principal: CurrentPrincipal,
+    _flag: BuilderOn,
     database: Annotated[Database, Depends(get_database)],
 ) -> TestOut:
     build = _spec(body)
@@ -165,7 +167,9 @@ def create(
 
 @router.get("", summary="Saved tests, newest first")
 def list_all(
-    principal: CurrentPrincipal, database: Annotated[Database, Depends(get_database)]
+    principal: CurrentPrincipal,
+    _flag: BuilderOn,
+    database: Annotated[Database, Depends(get_database)],
 ) -> list[TestRow]:
     with database.transaction(principal.tenant_context) as session:
         return [
@@ -178,6 +182,7 @@ def list_all(
 def read(
     test_id: UUID,
     principal: CurrentPrincipal,
+    _flag: BuilderOn,
     database: Annotated[Database, Depends(get_database)],
 ) -> TestOut:
     with database.transaction(principal.tenant_context) as session:
@@ -195,6 +200,7 @@ def print_view(
     test_id: UUID,
     request: Request,
     principal: CurrentPrincipal,
+    _flag: BuilderOn,
     database: Annotated[Database, Depends(get_database)],
     solutions: Annotated[bool, Query(description="Add the detailed solutions at the end.")] = False,
 ) -> Response:
