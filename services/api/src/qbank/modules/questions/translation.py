@@ -6,7 +6,7 @@ when a question is read, and is never stored.
 """
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy import select
@@ -18,6 +18,7 @@ from qbank.modules.questions.models import (
     QuestionMaster,
     QuestionVersion,
 )
+from qbank.modules.questions.visibility import readable
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +59,29 @@ def translation_of(
         language=link.language,
         source_updated=published is not None and published.number > link.source_version_number,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class NewLink:
+    source_id: UUID
+    version: int
+    language: str
+    kind: Literal["TRANSLATION", "VARIANT"]
+
+
+def family_sources(session: Session, principal: Principal, targets: list[UUID]) -> dict[UUID, UUID]:
+    """Only name sources the reader can open, even when the family list is truncated."""
+    query = (
+        select(QuestionLink.target_master_id, QuestionLink.source_master_id)
+        .join(QuestionMaster, QuestionMaster.id == QuestionLink.source_master_id)
+        .join(QuestionVersion, QuestionVersion.master_id == QuestionMaster.id)
+        .where(
+            QuestionLink.organization_id == principal.tenant_context.organization_id,
+            QuestionLink.target_master_id.in_(targets),
+            readable(principal),
+        )
+    )
+    return {target: source for target, source in session.execute(query)}
 
 
 def add_link(

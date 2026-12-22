@@ -19,12 +19,18 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from qbank import cli
+from qbank.core.auth import Principal
 from qbank.core.config import AppEnv, Settings
 from qbank.core.db import Database
 from qbank.core.ids import new_id
 from qbank.core.tenancy import TenantContext
 from qbank.main import create_app
-from qbank.modules.questions.public import reindex_bank
+from qbank.modules.questions.public import (
+    create_translation,
+    create_variant,
+    read_for_ai,
+    reindex_bank,
+)
 from qbank.modules.search import api as bank_api
 from tests.integration.conftest import (
     Member,
@@ -226,6 +232,11 @@ def test_a_new_question_is_in_the_bank_with_its_labels(
         "list_cols": None,
         "has_picture": False,
         "char_count": len("What is 2 + 3? 4 5 6 7"),
+        "origin": "ORIGINAL",
+        "family_size": 1,
+        "translation_count": 0,
+        "variant_count": 0,
+        "languages": [],
         "preview": "What is 2 + 3?",
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
@@ -529,6 +540,124 @@ def test_each_filter_narrows_and_the_total_counts_every_match(
     assert found(has_solution="false") == set(ids.values()) - {ids["with_video"]}
 
 
+def make_family(
+    client: TestClient,
+    db: Database,
+    team: dict[str, Member],
+    catalogue: Catalogue,
+    root: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    author = team["author"]
+    actor = Principal(author.user_id, "Author", False, author.org_id, "FACULTY")
+    with db.transaction(actor.tenant_context) as session:
+        source = read_for_ai(session, actor, UUID(root["id"]))
+        status, variant = create_variant(
+            session,
+            actor,
+            source.question_id,
+            revision_id=source.revision_id,
+            revision=source.revision,
+            content=distinct(catalogue),
+            request_id=None,
+        )
+        assert status == "APPLIED" and variant is not None
+        source = read_for_ai(session, actor, variant.id)
+        status, translation = create_translation(
+            session,
+            actor,
+            variant.id,
+            revision_id=source.revision_id,
+            revision=source.revision,
+            language="hi",
+            content={**distinct(catalogue), "language": "hi"},
+            request_id=None,
+        )
+        assert status == "APPLIED" and translation is not None
+    headers = as_(client, team, "author")
+    return (
+        ok(client.get(f"{QUESTIONS}/{variant.id}", headers=headers)),
+        ok(client.get(f"{QUESTIONS}/{translation.id}", headers=headers)),
+    )
+
+
+def test_family_counts_filters_and_access(
+    client: TestClient,
+    db: Database,
+    owner_db: Database,
+    team: dict[str, Member],
+    catalogue: Catalogue,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root = publish_through(client, team, start(client, team, distinct(catalogue)))
+    variant, hindi = make_family(client, db, team, catalogue, root)
+    path = f"{QUESTIONS}/{hindi['id']}/family"
+    ids = {root["id"], variant["id"], hindi["id"]}
+
+    def found(**params: Any) -> set[str]:
+        page = bank(client, team, "author", **params)
+        assert page["total"] == len(page["data"])
+        return {row["question_id"] for row in page["data"]}
+
+    page = bank(client, team, "author")
+    for question, origin, translations, variants in [
+        (root, "ORIGINAL", 1, 1),
+        (variant, "VARIANT", 1, 0),
+        (hindi, "TRANSLATION", 0, 1),
+    ]:
+        row = row_of(page, question)
+        assert row["origin"] == origin
+        assert row["family_size"] == 3
+        assert row["translation_count"] == translations
+        assert row["variant_count"] == variants
+        assert row["languages"] == ["en"]
+    assert found(has_variants=True) == ids - {variant["id"]}
+    assert found(has_variants=False) == {variant["id"]}
+    assert found(family_size_min=3) == ids
+    assert not found(family_size_min=4)
+    assert not found(has_translation="hi")
+    assert not found(has_translation="en")
+    assert found(origin=["VARIANT", "TRANSLATION"]) == ids - {root["id"]}
+    assert not found(origin="MODIFIED")
+
+    other = as_(client, team, "other")
+    assert client.get(path, headers=other).status_code == 404
+    assert row_of(bank(client, team, "other"), root)["family_size"] == 1
+    assert not bank(client, team, "other", has_variants=True)["total"]
+    assert not bank(client, team, "other", family_size_min=2)["total"]
+
+    publish_through(client, team, hindi)
+    assert found(has_translation="HI") == ids
+    search = bank(client, team, "author", q="What", origin="ORIGINAL", has_translation="hi")
+    assert codes(search) == [root["code"]]
+    assert row_of(search, root)["languages"] == ["en", "hi"]
+    assert row_of(search, root)["family_size"] == 3
+
+    family = ok(client.get(path, headers=as_(client, team, "author")))
+    assert family["truncated"] is False
+    members = family["members"]
+    assert members[0]["code"] == root["code"]
+    assert [m["code"] for m in members[1:]] == sorted([variant["code"], hindi["code"]])
+    assert {m["id"]: m["source_id"] for m in members} == {
+        root["id"]: None,
+        variant["id"]: root["id"],
+        hindi["id"]: variant["id"],
+    }
+    translated = next(m for m in members if m["id"] == hindi["id"])
+    assert translated["origin"] == "TRANSLATION"
+    assert translated["state"] == "PUBLISHED"
+    assert translated["language"] == "hi"
+    visible = ok(client.get(path, headers=as_(client, team, "other")))["members"]
+    assert {m["id"]: m["source_id"] for m in visible} == {root["id"]: None, hindi["id"]: None}
+
+    monkeypatch.setattr("qbank.modules.questions.api._FAMILY_LIMIT", 2)
+    limited = ok(client.get(path, headers=as_(client, team, "author")))
+    assert limited == {"members": members[:2], "truncated": True}
+
+    stranger = sign_in(client, make_member(owner_db, "OWNER").email)
+    assert client.get(path, headers=stranger).status_code == 404
+    assert ok(client.get(BANK, params={"has_translation": "hi"}, headers=stranger))["total"] == 0
+
+
 def test_structure_filters_on_the_list_and_search(
     client: TestClient, team: dict[str, Member], catalogue: Catalogue
 ) -> None:
@@ -639,6 +768,11 @@ def test_the_list_is_newest_change_first_and_pages_do_not_repeat_or_skip(
         {"char_count_min": -1},
         {"char_count_max": -1},
         {"char_count_min": 2, "char_count_max": 1},
+        {"has_variants": "sometimes"},
+        {"has_translation": "bad code"},
+        {"family_size_min": 0},
+        {"origin": "COPY"},
+        {"origin": ["VARIANT"] * 51},
     ],
 )
 def test_a_malformed_filter_is_a_400_not_a_500(
@@ -758,7 +892,7 @@ def test_a_code_is_found_however_it_was_typed(
 
 @pytest.fixture
 def worked_bank(
-    client: TestClient, owner_db: Database, team: dict[str, Member], catalogue: Catalogue
+    client: TestClient, db: Database, team: dict[str, Member], catalogue: Catalogue
 ) -> list[dict[str, Any]]:
     """Questions taken through every kind of change, so each write path has touched a row."""
     saved = start(client, team, with_meta(catalogue, difficulty=3))
@@ -802,6 +936,7 @@ def worked_bank(
     restored = start(client, team, distinct(catalogue))
     for path in ("archive", "restore"):
         ok(client.post(f"{QUESTIONS}/{restored['id']}/{path}", headers=as_(client, team, "author")))
+    variant, hindi = make_family(client, db, team, catalogue, published)
     matching = ready_for(catalogue, "MATCHING")
     matching["solution"] = [{"kind": "image", "alt_text": "square"}]
     return [
@@ -816,6 +951,8 @@ def worked_bank(
         corrected,
         archived,
         restored,
+        variant,
+        hindi,
     ]
 
 
@@ -835,6 +972,10 @@ def test_every_kind_of_change_leaves_the_row_a_rebuild_would_write(
     assert matching["has_picture"] is True
     assert by_type["MULTIPLE_STATEMENT"]["statement_count"] == 3
     assert all(row["char_count"] == len(row["stem_text"]) > 0 for row in written)
+    linked = [row for row in written if row["origin"] != "ORIGINAL"]
+    assert sorted(row["origin"] for row in linked) == ["TRANSLATION", "VARIANT"]
+    roots = {row["master_id"] for row in written if row["origin"] == "ORIGINAL"}
+    assert linked[0]["family_root_id"] == linked[1]["family_root_id"] in roots
 
     monkeypatch.setenv("MIGRATION_DATABASE_URL", migrated_database.owner_url)
     assert cli.main(["reindex-bank", "--organization", str(org)]) == 0
@@ -858,7 +999,7 @@ def test_the_reindex_repairs_rows_that_are_missing_or_wrong(
                 """
                 UPDATE bank_index SET state = 'WRONG', difficulty = 10, is_private = false,
                     option_count = NULL, statement_count = NULL, list_rows = NULL, list_cols = NULL,
-                    has_picture = false, char_count = 0
+                    has_picture = false, char_count = 0, family_root_id = NULL, origin = 'ORIGINAL'
                 WHERE organization_id = :org
                 """
             ),
