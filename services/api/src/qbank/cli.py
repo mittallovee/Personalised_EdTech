@@ -521,18 +521,50 @@ def _rehearse_migrations(args: argparse.Namespace) -> int:
 def _load_dataset(args: argparse.Namespace) -> int:
     import json
     import sqlite3
+    from contextlib import redirect_stdout
 
-    from qbank.modules.master_dataset.public import dry_run
+    from sqlalchemy.exc import SQLAlchemyError
 
-    if not args.dry_run:
-        print("Use --dry-run, writing arrives in the next slice.", file=sys.stderr)
+    from qbank.modules.master_dataset.public import MasterRequired, dry_run, load_structure
+
+    if args.batch is None and not args.dry_run:
+        print("Writing requires --batch.", file=sys.stderr)
+        return 2
+    if args.batch is not None and not -(2**31) <= args.batch < 2**31:
+        print("Invalid --batch.", file=sys.stderr)
         return 2
     if args.limit is not None and not 0 <= args.limit <= sys.maxsize:
         print("Invalid --limit.", file=sys.stderr)
         return 2
     try:
-        report = dry_run(args.source, args.limit)
-    except sqlite3.Error, OSError, ValueError:
+        if args.batch is None:
+            report = dry_run(args.source, args.limit)
+        else:
+            url = os.environ.get("MIGRATION_DATABASE_URL")
+            if not url:
+                print("Set MIGRATION_DATABASE_URL (table-owner connection).", file=sys.stderr)
+                return 2
+            database = Database(url)
+            try:
+                # The default structlog printer writes audit IDs to stdout before app setup.
+                with open(os.devnull, "w") as sink, redirect_stdout(sink):
+                    report = load_structure(
+                        database,
+                        args.source,
+                        args.batch,
+                        limit=args.limit,
+                        preview=args.dry_run,
+                        progress=lambda line: print(line, file=sys.stderr, flush=True),
+                    )
+            finally:
+                database.dispose()
+    except MasterRequired:
+        print("Master or active Owner missing. Run qbank ensure-master.", file=sys.stderr)
+        return 1
+    except SQLAlchemyError:
+        print("DATASET_DATABASE_FAILED", file=sys.stderr)
+        return 1
+    except sqlite3.Error, OSError, ValueError, IndexError:
         print("DATASET_READ_FAILED", file=sys.stderr)
         return 1
     if args.json:
@@ -564,8 +596,9 @@ def _export_openapi(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="qbank", description="Question bank admin commands")
     commands = parser.add_subparsers(dest="command")
-    dataset = commands.add_parser("load-dataset", help="Check the Master dataset without writing")
+    dataset = commands.add_parser("load-dataset", help="Preview or load Master dataset structure")
     dataset.add_argument("--source", type=Path, required=True)
+    dataset.add_argument("--batch", type=int, help="Batch number for a structure load or preview")
     dataset.add_argument("--dry-run", action="store_true")
     dataset.add_argument("--limit", type=int)
     dataset.add_argument("--json", action="store_true")

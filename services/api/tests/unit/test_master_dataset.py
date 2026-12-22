@@ -186,7 +186,7 @@ def test_command(
     assert [s.question_id for s in read_questions(path, 2)] == ["a", "b"]
     args = ["load-dataset", "--source", str(path)]
     assert cli.main(args) == 2
-    assert "writing arrives in the next slice" in capsys.readouterr().err
+    assert "Writing requires --batch" in capsys.readouterr().err
     assert cli.main([*args, "--dry-run", "--json", "--limit", "12"]) == 0
     output = capsys.readouterr().out
     assert "garbled" not in output.replace("text_garbled", "")

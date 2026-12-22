@@ -17,6 +17,8 @@ from qbank.modules.questions.domain.workflow import State
 from qbank.modules.questions.duplicate_key import duplicate_key
 from qbank.modules.questions.extras_registry import check_key, check_value
 from qbank.modules.questions.findings import Finding, Level
+from qbank.modules.questions.passage_content import validate_passage
+from qbank.modules.questions.passage_service import create_passage
 from qbank.modules.questions.queue import (
     QueueCounts,
     QueueFilters,
@@ -49,6 +51,7 @@ __all__ = [
     "apply_labels",
     "check_key",
     "check_value",
+    "create_passage",
     "create_question_from_content",
     "create_translation",
     "create_variant",
@@ -63,4 +66,5 @@ __all__ = [
     "set_subjects",
     "structure_matches",
     "validate_content",
+    "validate_passage",
 ]

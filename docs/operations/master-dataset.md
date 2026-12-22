@@ -1,6 +1,26 @@
 # Master dataset (L-07)
 
-## Dry run
+## Load the Master structure (14f-1)
+
+From `services/api`, set `MIGRATION_DATABASE_URL` to the owner connection, apply migrations
+and run `uv run qbank ensure-master` if the Master or its Owner is missing.
+
+    uv run qbank load-dataset --source /path/to/qbank.bin --batch 1 --dry-run --json
+    uv run qbank load-dataset --source /path/to/qbank.bin --batch 1 --limit 500
+    uv run qbank load-dataset --source /path/to/qbank.bin --batch 1
+
+With a batch, the preview reads PostgreSQL and reports what would be created.
+The limit counts structure entries in dependency order. Concept votes always use all
+questions so the result stays stable when you remove the limit. Each group commits
+up to 200 entries at a time. Progress goes to stderr. Repeat the command after a
+failure. Mapped entries keep their original batch and any subsequent human edits.
+
+Subjects live under their class. Missing chapter classes and tied votes are reported
+for review. Aliases can only name concepts within one subject, so `other_subjects`
+counts additional disciplines. Passage drafts keep unresolved image blocks.
+`picture_pending` counts those references. This step writes no questions or pictures.
+
+## Offline question dry run
 
 From `services/api`, point `--source` at a local SQLite file.
 

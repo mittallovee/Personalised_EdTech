@@ -11,8 +11,63 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from qbank.core.errors import Conflict
 from qbank.modules.taxonomy.catalogues import BLOOM_LEVELS, LANGUAGES
-from qbank.modules.taxonomy.models import Concept, Exam, Source, TaxonomyNode
+from qbank.modules.taxonomy.catalogues import name_key as name_key
+from qbank.modules.taxonomy.concepts import create_concept as create_concept
+from qbank.modules.taxonomy.models import Concept, ConceptAlias, Exam, Source, TaxonomyNode
+from qbank.modules.taxonomy.schemas import CreateConcept as CreateConcept
+from qbank.modules.taxonomy.schemas import CreateNode as CreateNode
+from qbank.modules.taxonomy.service import create_node as create_node
+
+
+def active_node(session: Session, org_id: UUID, node_id: UUID, kind: str) -> bool:
+    """Check a saved parent before using it on an owner connection."""
+    found = session.scalar(
+        select(TaxonomyNode.id).where(
+            TaxonomyNode.organization_id == org_id,
+            TaxonomyNode.id == node_id,
+            TaxonomyNode.kind == kind,
+            TaxonomyNode.state == "ACTIVE",
+        )
+    )
+    return found is not None
+
+
+def catalogue_match(
+    session: Session, org_id: UUID, kind: str, parent_id: UUID | None, key: str
+) -> UUID | None:
+    """Resolve a sibling for imports. Scope even owner connections to one coaching."""
+    if kind == "CONCEPT":
+        row = session.execute(
+            select(Concept.id, Concept.state).where(
+                Concept.organization_id == org_id,
+                Concept.subject_id == parent_id,
+                Concept.name_key == key,
+            )
+        ).first()
+        if row is None and session.scalar(
+            select(ConceptAlias.concept_id).where(
+                ConceptAlias.organization_id == org_id,
+                ConceptAlias.subject_id == parent_id,
+                ConceptAlias.alias_key == key,
+            )
+        ):
+            raise Conflict("Name already used as an alias.", code="DUPLICATE_NAME")
+    else:
+        row = session.execute(
+            select(TaxonomyNode.id, TaxonomyNode.state).where(
+                TaxonomyNode.organization_id == org_id,
+                TaxonomyNode.kind == kind,
+                TaxonomyNode.parent_id == parent_id,
+                TaxonomyNode.name_key == key,
+            )
+        ).first()
+    if row is None:
+        return None
+    if row[1] != "ACTIVE":
+        raise Conflict("Catalogue item is retired.", code="ITEM_RETIRED")
+    return row[0]
 
 
 @dataclass(frozen=True, slots=True)
