@@ -518,6 +518,31 @@ def _rehearse_migrations(args: argparse.Namespace) -> int:
     return 3
 
 
+def _load_dataset(args: argparse.Namespace) -> int:
+    import json
+    import sqlite3
+
+    from qbank.modules.master_dataset.public import dry_run
+
+    if not args.dry_run:
+        print("Use --dry-run, writing arrives in the next slice.", file=sys.stderr)
+        return 2
+    if args.limit is not None and not 0 <= args.limit <= sys.maxsize:
+        print("Invalid --limit.", file=sys.stderr)
+        return 2
+    try:
+        report = dry_run(args.source, args.limit)
+    except sqlite3.Error, OSError, ValueError:
+        print("DATASET_READ_FAILED", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(report))
+    else:
+        for name, value in report.items():
+            print(name, json.dumps(value))
+    return 0
+
+
 def _export_openapi(args: argparse.Namespace) -> int:
     # Builds the whole app, so it is imported only when this command runs.
     from qbank.contract import OPENAPI_FILE, render_openapi
@@ -539,6 +564,13 @@ def _export_openapi(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="qbank", description="Question bank admin commands")
     commands = parser.add_subparsers(dest="command")
+    dataset = commands.add_parser("load-dataset", help="Check the Master dataset without writing")
+    dataset.add_argument("--source", type=Path, required=True)
+    dataset.add_argument("--dry-run", action="store_true")
+    dataset.add_argument("--limit", type=int)
+    dataset.add_argument("--json", action="store_true")
+    dataset.set_defaults(handler=_load_dataset)
+
     admin = commands.add_parser("create-platform-admin", help="Create a platform admin account")
     admin.add_argument("--email", required=True)
     admin.add_argument("--name", help="Display name (asked if omitted)")
