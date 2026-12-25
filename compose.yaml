@@ -105,6 +105,8 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       # Error tracking (K-06): a Sentry-compatible address; empty is off. A secret: never commit a value.
       SENTRY_DSN: ${SENTRY_DSN:-}
+      # Features switched on here, by name (K-12, core/flags.py). Empty: all off.
+      FEATURE_FLAGS: ${FEATURE_FLAGS:-}
     volumes:
       - assetdata:/data/storage
     ports:

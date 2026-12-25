@@ -138,8 +138,13 @@ and the server has a 30 GB disk, so the copy there is removed at the end.
    published until someone retypes them; load them later without the flag.) The load can be run again
    at any time: it skips what is there. Watch it with `tail -f /tmp/load.log`.
 6. **Publish what is ready:** `... run --rm api qbank publish-loaded`.
-7. **Make a test:** switch on the builder (`FEATURE_FLAGS=test_builder` in `/etc/qbank/settings`, then
-   `sudo /opt/qbank/deploy.sh`), sign in as the Master's Owner and open **Tests** (or call the quick-test routes above).
+7. **Make a test:** switch on the builder, sign in as the Master's Owner and open **Tests** (or call
+   the quick-test routes above):
+   ```bash
+   echo 'FEATURE_FLAGS=test_builder' | sudo tee -a /etc/qbank/settings
+   sudo /opt/qbank/deploy.sh
+   ```
+   Several features go in the one line, separated by commas.
 8. **Clean up:** `sudo rm -rf /opt/qbank/dataset`, and in the console empty the `staging/dataset/`
    folder of the bucket.
 
