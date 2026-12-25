@@ -39,7 +39,9 @@ class AppEnv(StrEnum):
 class Settings(BaseSettings):
     """Process configuration. Required values have no default: startup fails if one is missing."""
 
-    model_config = SettingsConfigDict(env_prefix="", extra="ignore")
+    # hide_input_in_errors: a bad setting is named, but the given values (keys, passwords) are never
+    # printed to the terminal or the server's logs (N-02).
+    model_config = SettingsConfigDict(env_prefix="", extra="ignore", hide_input_in_errors=True)
 
     app_env: AppEnv = AppEnv.LOCAL
     log_level: str = "INFO"
