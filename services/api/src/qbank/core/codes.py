@@ -1,4 +1,4 @@
-"""Permanent 8-character public codes, e.g. ``7K2M9PQX`` (ADR-0011, D-11).
+"""Permanent 6-character public codes, e.g. ``7K2M9P`` (ADR-0037, D-11).
 
 Alphabet: Crockford Base32 (digits and capital letters without I, L, O, U), so codes are easy to
 read aloud and print. Typed input is forgiving: lower case is accepted, O reads as 0, I/L as 1.
@@ -14,8 +14,9 @@ from sqlalchemy.orm import Session
 from qbank.core.errors import ValidationFailed
 
 ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
-CODE_LENGTH = 8
-MAX_ATTEMPTS = 5  # 32^8 ≈ 1.1 trillion codes, so even one retry is extremely rare
+CODE_LENGTH = 6
+# 32^6 ≈ 1.07 billion codes: with a crore of them in use, five clashes in a row is 1 in 10^10.
+MAX_ATTEMPTS = 5
 
 _TYPO_FIXES = str.maketrans({"O": "0", "I": "1", "L": "1"})
 

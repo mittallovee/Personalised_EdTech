@@ -32,7 +32,7 @@ test("an author starts, writes, previews, checkpoints and archives a question", 
   await expect(heading).toContainText("Question");
   await expect(heading).toContainText("Single correct");
   const code = (await heading.locator("span.font-mono").innerText()).trim();
-  expect(code).toMatch(/^[0-9A-Z]{8}$/);
+  expect(code).toMatch(/^[0-9A-Z]{6}$/);
 
   // A new draft says what is still to do.
   const findings = page.getByRole("region", { name: "Findings" });

@@ -33139,7 +33139,7 @@
           "code": {
             "type": "string",
             "title": "Code",
-            "description": "The permanent 8-character code, never reused."
+            "description": "The permanent 6-character code, never reused."
           },
           "version_number": {
             "type": "integer",

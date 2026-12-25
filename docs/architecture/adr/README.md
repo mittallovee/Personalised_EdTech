@@ -16,7 +16,7 @@ Status values: `Proposed` → `Accepted` (owner approved) → `Superseded by ADR
 | [0008](./0008-search-in-postgres.md) | Search and duplicate detection inside PostgreSQL | Proposed |
 | [0009](./0009-ai-platform.md) | AI provider adapters, live model catalogue, prompt library | Proposed |
 | [0010](./0010-observability.md) | Structured logs + OpenTelemetry + Sentry | Proposed |
-| [0011](./0011-identifiers.md) | UUIDv7 internal IDs + 8-character question codes | **Accepted** |
+| [0011](./0011-identifiers.md) | UUIDv7 internal IDs + 8-character question codes (length replaced by 0037) | **Accepted** |
 | [0012](./0012-file-storage.md) | Storage interface: local disk → S3/GCS | Accepted |
 | [0013](./0013-cloud-neutral-deployment.md) | Containers, cloud-neutral; cloud choice at M7 | Proposed |
 | [0014](./0014-web-reaches-api-through-same-origin-proxy.md) | Web app reaches the API through a same-origin proxy; trusted client-IP header | Proposed |
@@ -39,3 +39,4 @@ Status values: `Proposed` → `Accepted` (owner approved) → `Superseded by ADR
 | [0031](./0031-embeddings-with-pgvector.md) | Embeddings: pgvector in the same database, the coaching's own key, and embedding models kept apart from the ones that answer (F-04, H-11) | **Accepted** |
 | [0035](./0035-question-extras-and-labels.md) | Labels, flags and working notes are "extras" kept outside the question's text (L-02, L-03) | **Accepted** |
 | [0036](./0036-dataset-staging-and-nightly-deploys.md) | Temporary dataset access and optional nightly deployments (L-07, K-16, K-19) | **Proposed** |
+| [0037](./0037-six-character-question-codes.md) | Question codes are 6 characters; existing questions are renumbered (D-11) | **Accepted** |

@@ -24,36 +24,36 @@ def test_reserved_code_is_stored_for_the_coaching(db: Database, coaching_a: Coac
             text("SELECT entity_type FROM public_codes WHERE code = :c"), {"c": code}
         ).scalar()
 
-    assert len(code) == 8 and set(code) <= set(ALPHABET)
+    assert len(code) == 6 and set(code) <= set(ALPHABET)
     assert stored == "question"
 
 
 def test_collision_with_another_coachings_code_is_retried(
     db: Database, coaching_a: Coaching, coaching_b: Coaching, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    fixed_codes(monkeypatch, ["AAAA0001"])
+    fixed_codes(monkeypatch, ["AAAA01"])
     with db.transaction(coaching_b.context) as session:
         reserve_code(session, entity_type="question", organization_id=coaching_b.org_id)
 
-    fixed_codes(monkeypatch, ["AAAA0001", "AAAA0002"])  # first try collides with B's code
+    fixed_codes(monkeypatch, ["AAAA01", "AAAA02"])  # first try collides with B's code
     with db.transaction(coaching_a.context) as session:
         visible = session.execute(
-            text("SELECT count(*) FROM public_codes WHERE code = 'AAAA0001'")
+            text("SELECT count(*) FROM public_codes WHERE code = 'AAAA01'")
         ).scalar()
         code = reserve_code(session, entity_type="question", organization_id=coaching_a.org_id)
 
     assert visible == 0  # A cannot see B's code ...
-    assert code == "AAAA0002"  # ... but uniqueness still holds across coachings
+    assert code == "AAAA02"  # ... but uniqueness still holds across coachings
 
 
 def test_gives_up_after_repeated_collisions(
     db: Database, coaching_a: Coaching, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    fixed_codes(monkeypatch, ["BBBB0001"])
+    fixed_codes(monkeypatch, ["BBBB01"])
     with db.transaction(coaching_a.context) as session:
         reserve_code(session, entity_type="question", organization_id=coaching_a.org_id)
 
-    fixed_codes(monkeypatch, ["BBBB0001"] * codes.MAX_ATTEMPTS)
+    fixed_codes(monkeypatch, ["BBBB01"] * codes.MAX_ATTEMPTS)
     with (
         pytest.raises(RuntimeError, match="unique code"),
         db.transaction(coaching_a.context) as session,

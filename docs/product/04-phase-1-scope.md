@@ -55,7 +55,7 @@ applies the suggested fix → the change shows old/new/reason and the question g
 been reviewed.
 
 **J4 — Review & publish:** reviewer opens the queue → checks the question → returns it with reasons or
-passes QC → approver approves → publisher publishes → the version is frozen with its permanent 8-character
+passes QC → approver approves → publisher publishes → the version is frozen with its permanent 6-character
 code. A later correction creates version 2 under the same code.
 
 **J5 — Import an existing paper:** faculty uploads 10 PDFs and some photos → jobs run in the background →

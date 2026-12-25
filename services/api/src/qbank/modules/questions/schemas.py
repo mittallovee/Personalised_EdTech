@@ -90,7 +90,7 @@ class VariantItemOut(BaseModel):
 
 class QuestionOut(BaseModel):
     id: UUID
-    code: str = Field(description="The permanent 8-character code, never reused.")
+    code: str = Field(description="The permanent 6-character code, never reused.")
     version_number: int
     revision: int = Field(description="Also the ETag of the working revision.")
     state: State = Field(description="Where the version is in the review workflow.")
