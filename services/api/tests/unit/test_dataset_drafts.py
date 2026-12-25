@@ -8,10 +8,11 @@ from io import BytesIO
 from pathlib import Path
 from uuid import UUID
 
-from qbank.modules.master_dataset.drafts import metadata
+from qbank.modules.master_dataset.drafts import metadata, tag_note
 from qbank.modules.master_dataset.loader import Run
 from qbank.modules.master_dataset.pictures import Pictures
 from qbank.modules.master_dataset.reader import SourceQuestion, read_questions
+from qbank.modules.master_dataset.tags import read_tags
 
 
 def test_index(tmp_path: Path) -> None:
@@ -88,3 +89,19 @@ def test_optional_fields_and_shared_asset(tmp_path: Path) -> None:
         "PNG",
         "A",
     )
+
+
+def test_the_tag_note_names_the_ai_that_made_the_tag(tmp_path: Path) -> None:
+    """L-07: a note that names the wrong model misleads whoever checks the tags later."""
+    path = tmp_path / "tags.jsonl"
+    path.write_text(
+        '{"source_id": "a", "tagger": "claude-sonnet", "confidence": 0.9}\n'
+        '{"source_id": "b", "confidence": 0.5}\n'
+        '{"source_id": "c", "tagger": 7}\n',
+        encoding="utf-8",
+    )
+    tags = read_tags(path)
+    assert tag_note(tags["a"]) == "claude-sonnet confidence=0.90"
+    # Files written before taggers were named were all made by this one.
+    assert tag_note(tags["b"]) == "gpt-6.3-astra confidence=0.50"
+    assert tag_note(tags["c"]) == "gpt-6.3-astra confidence=0.00"

@@ -31,7 +31,7 @@ from qbank.modules.master_dataset.reader import (
     read_questions,
 )
 from qbank.modules.master_dataset.structure import chapter_class
-from qbank.modules.master_dataset.tags import read_tags, topic_index
+from qbank.modules.master_dataset.tags import Tag, read_tags, topic_index
 from qbank.modules.master_dataset.uploads import Upload, Uploads
 from qbank.modules.questions.public import (
     DEFAULT_RULES,
@@ -174,6 +174,11 @@ def _attach(
     mapped.content["context"] = {"passage_revision_id": str(pin), "ordinal": src.ordinal}
 
 
+def tag_note(tag: Tag) -> str:
+    """Which AI tagged it and how sure it was. Unnamed files came from the first tagger."""
+    return f"{tag.tagger or 'gpt-6.3-astra'} confidence={tag.confidence:.2f}"
+
+
 def _one(
     session: Session,
     actor: Principal,
@@ -189,7 +194,7 @@ def _one(
     mapped.content["language"] = "en"
     tag = run.tags.get(src.question_id)
     if tag is not None:
-        mapped.put("qc.ai_tag", f"gpt-6.3-astra confidence={tag.confidence:.2f}")
+        mapped.put("qc.ai_tag", tag_note(tag))
     mapped.put("src.section", src.section)
     mapped.put("src.has_diagram", src.has_diagram)
     prerequisites = decoded(src.prerequisites_json)
