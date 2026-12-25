@@ -49,12 +49,12 @@ variable "repo_branch" {
   default     = "claude/nice-pascal-k23lo3"
 }
 
-# --- Night stop (development and testing: nobody is using it) ---------------------------------------
+# --- Night stop: off. The owner asks for the server to be started and stopped (ADR-0025, 2026-12-25) -----
 
 variable "schedule_enabled" {
-  description = "Stop the server and database at night and start them in the morning. The stopped time costs only the disks and the fixed address."
+  description = "Stop the server and database on a timer at night and start them in the morning. Off: they run until someone stops them. The stopped time costs only the disks and the fixed address."
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "schedule_timezone" {

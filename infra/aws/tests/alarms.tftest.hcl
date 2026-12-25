@@ -35,8 +35,11 @@ variables {
   alert_email = "alerts@example.test"
 }
 
-run "default_set_up_has_every_alarm_and_silences_the_uptime_alarm_at_night" {
+run "every_alarm_exists_and_a_timed_night_stop_silences_the_uptime_alarm" {
   command = apply
+  variables {
+    schedule_enabled = true
+  }
 
   assert {
     condition     = aws_route53_health_check.site[0].resource_path == "/health/ready" && aws_route53_health_check.site[0].type == "HTTPS"
@@ -89,11 +92,8 @@ run "another_region_builds_everything_but_the_uptime_check" {
   }
 }
 
-run "no_night_stop_means_no_schedules" {
+run "by_default_nothing_is_stopped_on_a_timer" {
   command = apply
-  variables {
-    schedule_enabled = false
-  }
 
   assert {
     condition     = length(aws_scheduler_schedule.night) == 0
@@ -149,6 +149,7 @@ run "nightly_main" {
 run "refuse_the_night_stop" {
   command = plan
   variables {
+    schedule_enabled    = true
     auto_update_enabled = true
     repo_branch         = "main"
   }

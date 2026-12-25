@@ -1,7 +1,7 @@
 # Deploy to AWS (M7): step by step
 
 This sets up the plan in [ADR-0025](../architecture/adr/0025-aws-single-host-with-rds.md): one small server for the containers,
-a managed PostgreSQL database (RDS) and a private file bucket (S3), about US$22 a month with the night stop (about US$34 if left on all day). **Everything is created by
+a managed PostgreSQL database (RDS) and a private file bucket (S3), about US$34 a month if left on all the time (about US$22 if stopped half of each day). **Everything is created by
 Terraform** (the cloud set-up written as reviewed text files in `infra/aws/`), which **you** run in **AWS CloudShell**: a free
 terminal inside the AWS console that is already signed in as you. Claude never gets your AWS keys.
 
@@ -183,11 +183,11 @@ and restarts. Infrastructure changes: edit `infra/aws`, `terraform plan`, review
 
 ## Things to know
 
-- **Night stop.** The server and database stop at 23:00 and start at 08:00 India time (database 07:45), set in `terraform.tfvars` /
-  `variables.tf`. Stopped, they cost only the disks and the fixed address, so the site is **unreachable overnight**. To use it at
-  other hours, start the database first, then the server (console: RDS, `qbank`, Actions, Start; then EC2, `qbank`, Instance state,
-  Start; the database takes about five minutes and the containers come back by themselves). If you leave them running, the
-  schedule still stops them at 23:00; turn it off with `schedule_enabled = false` and `terraform apply`.
+- **Starting and stopping.** Nothing stops the machines on a timer (since 2026-12-25). Stopped, they cost only the disks and the
+  fixed address, and the site is unreachable. To start, start the database first, then the server (console: RDS, `qbank`,
+  Actions, Start; then EC2, `qbank`, Instance state, Start; the database takes about five minutes and the containers come back
+  by themselves). To stop, stop the server, then the database. RDS starts itself again after 7 days stopped. For a timed night
+  stop (23:00 to 08:00 India time), set `schedule_enabled = true` and `terraform apply`.
 - **Cloudflare's orange proxy** (hides the server address, adds protection) can be turned on later, but then set the Cloudflare SSL
   mode to **Full (strict)** and `CLIENT_IP_HEADER` to `CF-Connecting-IP` for sign-in rate limits to see real visitor addresses
   (ADR-0014); ask Claude to make that change with you.
@@ -201,8 +201,8 @@ and restarts. Infrastructure changes: edit `infra/aws`, `terraform plan`, review
 - **The database admin password** is made and kept by RDS in Secrets Manager. You never need it; `deploy.sh` reads it.
 - **Daily off-site backup** to Cloudflare R2 ([offsite-backups.md](./offsite-backups.md)) is not set up on the server yet; RDS keeps 7 days of
   its own point-in-time backups meanwhile. Setting up the R2 copy from the server is the next piece.
-- **Cost:** about US$22 a month with the night stop (server 6, database 6, disks 5, fixed address 4, other 1; US-East prices,
-  my estimate). Check Billing, Cost Explorer after a day. Budget emails at 50%, 80% and 100% of US$30. A budget only **warns**: it
+- **Cost:** about US$22 a month if stopped half of each day (server 6, database 6, disks 5, fixed address 4, other 1; US-East
+  prices, my estimate) and about US$34 if never stopped. Check Billing, Cost Explorer after a day. Budget emails at 50%, 80% and 100% of US$30. A budget only **warns**: it
   does not stop spending.
 - **Tear down** (stops the bill): `terraform destroy` will stop at the database, which has deletion protection; turn it off first with
   `aws rds modify-db-instance --db-instance-identifier qbank --no-deletion-protection --apply-immediately`, and empty the files bucket.
@@ -222,7 +222,7 @@ and restarts. Infrastructure changes: edit `infra/aws`, `terraform plan`, review
 
 Only after a successful manual deploy of `main`. The server then updates itself once a night
 (03:30 India time by default) with the same script, including the migration rehearsal. It
-**needs both machines running overnight**, so turn the night stop off; that costs more.
+**needs both machines running overnight**, so leave the timed night stop off; running overnight costs more.
 
 In `terraform.tfvars` set `repo_branch = "main"`, `schedule_enabled = false`,
 `auto_update_enabled = true` (and `auto_update_utc`, 22:00 to 22:49). Then

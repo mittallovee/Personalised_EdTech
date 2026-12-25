@@ -6,11 +6,11 @@
 
 ## Targets
 
-The system is used for **development and testing** now, and is stopped at night to save money, so the targets have two columns. Numbers marked *proposed* are decisions for the owner.
+The system is used for **development and testing** now, and is stopped when the owner asks, to save money, so the targets have two columns. Numbers marked *proposed* are decisions for the owner.
 
 | What | Now: development and testing (AWS, small, stopped 23:00 to 08:00 India time) | Later: real users (proposed) |
 |---|---|---|
-| **Availability** | Answering during the awake hours (08:00 to 23:00) on **99% of the minutes in a month** (about 4.5 hours of allowed trouble). The planned night is not an outage. | **99.5% of every month, 24 hours a day** (about 3.6 hours a month) |
+| **Availability** | While the owner has it started, answering **99% of the minutes** (about 4.5 hours of allowed trouble in a month of 15-hour days). Time it is stopped on purpose is not an outage. | **99.5% of every month, 24 hours a day** (about 3.6 hours a month) |
 | **Speed** (from the load tests, [load-tests.md](./load-tests.md)) | p95 **under 300 ms** for lists, filters and code lookups; **under 800 ms** for search; with 5 people at once. Measured on the owner's PC; to be measured again on this server in the performance pass. | same, measured on the production size |
 | **Data we may lose** (RPO) | **5 minutes** from the database's own recovery; **24 hours** from the daily R2 copy | 5 minutes |
 | **Time to be working again** (RTO) | **4 hours** from backup files; **1 hour** from point-in-time recovery. *Unmeasured until the restore drills in [aws-backups.md](./aws-backups.md) are run.* | 1 hour |
@@ -21,7 +21,7 @@ The system is used for **development and testing** now, and is stopped at night 
 
 | Alarm | Means | First thing to do |
 |---|---|---|
-| `qbank-site-down` | `https://<site>/health/ready` has not answered for 3 minutes, as seen from outside AWS. *Silenced 22:55 to 08:20 so the nightly stop is not reported.* | Open the site. If it is down: EC2 console, is the server running? Then Session Manager: `sudo docker ps`, and `sudo docker logs qbank-api-1 --tail 50`. |
+| `qbank-site-down` | `https://<site>/health/ready` has not answered for 3 minutes, as seen from outside AWS. *A timed night stop silences it 22:55 to 08:20; a stop the owner asks for is reported like any other.* | Open the site. If it is down: EC2 console, is the server running? Then Session Manager: `sudo docker ps`, and `sudo docker logs qbank-api-1 --tail 50`. |
 | `qbank-server-status-check-failed` | AWS says the server itself is unhealthy | Reboot the instance from the console; if it recurs, tell Claude |
 | `qbank-server-cpu-high` / `qbank-database-cpu-high` | above 90% for 30 minutes | Look at the dashboard; may mean a stuck job or a real load (then a bigger size) |
 | `qbank-database-storage-low` | under 2 GB of database disk left | RDS grows by itself up to 3 times its size; check what is filling it |
