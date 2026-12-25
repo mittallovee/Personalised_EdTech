@@ -15,7 +15,7 @@
 
 ## 2. Resources and identifiers
 
-- Every resource has an internal `id` (UUID). Questions also have a human `code` (8 characters, see ADR-0011).
+- Every resource has an internal `id` (UUID). Questions also have a human `code` (6 characters, see ADR-0037).
 - Timestamps: RFC 3339 in UTC, e.g. `"2026-10-18T09:30:00Z"`; names end in `_at`.
 - Money: `{"amount": "12.50", "currency": "INR"}`. Amounts are decimal strings.
 - Absent optional values are `null` in responses (never omitted silently once a field exists).

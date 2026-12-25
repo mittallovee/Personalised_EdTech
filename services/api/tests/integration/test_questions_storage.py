@@ -230,7 +230,7 @@ def test_a_typed_code_is_forgiven_and_an_unknown_one_is_not_found(
         found = service.get_question_by_code(session, author, typed)
         assert found.master.id == view.master.id
         with pytest.raises(NotFound):
-            service.get_question_by_code(session, author, "00000000")
+            service.get_question_by_code(session, author, "000000")
         with pytest.raises(ValidationFailed):
             service.get_question_by_code(session, author, "short")
 

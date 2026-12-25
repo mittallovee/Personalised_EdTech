@@ -91,7 +91,7 @@ function CodeBox() {
           maxLength={40}
           onChange={(event) => setCode(event.target.value)}
           className={`${FIELD} font-mono uppercase`}
-          placeholder="7K2M9PQX"
+          placeholder="7K2M9P"
         />
       </label>
       <button type="submit" className={BUTTON} disabled={busy || !code.trim()}>

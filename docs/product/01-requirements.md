@@ -100,7 +100,7 @@ Admins/Owner hold all grants implicitly.
 | D-08 | Solution (text/steps) optional; video solution = optional external link | P1 | S |
 | D-09 | Incomplete drafts save; autosave; warn before leaving unsaved | P1 | S |
 | D-10 | **Preview exactly as a student will see it** (same renderer later used by student apps) | P1 | R |
-| D-11 | Identity: internal UUID + permanent global **8-character code** (A–Z, 0–9) + versions + immutable revisions | P1 | S |
+| D-11 | Identity: internal UUID + permanent global **6-character code** (digits and capitals without I, L, O, U; ADR-0037) + versions + immutable revisions | P1 | S |
 | D-12 | Correcting a published question → new version, same code; variant/translation → new code with link to source version | P1 | S |
 | D-13 | **"Source updated" flag** on translations/variants when their source gets a newer published version | P1 | R |
 | D-14 | Passage group: shared passage, each child its own code and answer type | P1 | S |
@@ -129,7 +129,7 @@ Admins/Owner hold all grants implicitly.
 | ID | Requirement | Phase | Origin |
 |---|---|---|---|
 | F-01 | Paginated bank list with filters (all metadata, state, language, format, has-solution, has-video, PYQ) and live **count** | P1 | S |
-| F-02 | Lookup by 8-character code | P1 | S |
+| F-02 | Lookup by 6-character code | P1 | S |
 | F-03 | Free-text search (stem, options, solution) + fuzzy search (typos) | P1 | R — gap in spec |
 | F-04 | Semantic ("find similar") search | P2 | R |
 | F-05 | Saved filters / views | P3 | R |

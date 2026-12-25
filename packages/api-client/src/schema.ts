@@ -7908,7 +7908,7 @@ export interface components {
             id: string;
             /**
              * Code
-             * @description The permanent 8-character code, never reused.
+             * @description The permanent 6-character code, never reused.
              */
             code: string;
             /** Version Number */
