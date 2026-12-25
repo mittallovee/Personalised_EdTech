@@ -74,7 +74,7 @@ test("the bank lists, counts, filters and searches questions, and opens one by i
 
   // The code box forgives case and dashes, and says when a code is unknown.
   const box = page.getByRole("form", { name: "Open by code" });
-  await box.getByLabel("Code").fill("ZZZZZZZZ");
+  await box.getByLabel("Code").fill("ZZZZZZ");
   await box.getByRole("button", { name: "Open" }).click();
   await expect(box.getByRole("alert")).toHaveText("No question has that code.");
   const typed = `${pendulum.code.slice(0, 4)}-${pendulum.code.slice(4)}`.toLowerCase();

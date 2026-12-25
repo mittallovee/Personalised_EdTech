@@ -433,7 +433,7 @@ def test_a_person_with_no_role_cannot_use_the_bank(
 ) -> None:
     headers = sign_in(client, platform_admin(owner_db))  # not acting in any coaching
     assert client.get(BANK, headers=headers).status_code == 403
-    assert client.get(f"{BANK}/by-code/7K2M9PQX", headers=headers).status_code == 403
+    assert client.get(f"{BANK}/by-code/7K2M9P", headers=headers).status_code == 403
 
 
 def test_another_coaching_sees_nothing_and_a_code_from_elsewhere_is_not_found(
@@ -1029,7 +1029,7 @@ def test_a_code_is_found_however_it_was_typed(
     assert response.status_code == 200, response.text
     assert response.json()["question_id"] == question["id"]
     assert client.get(f"{BANK}/by-code/short", headers=headers).status_code == 422
-    assert client.get(f"{BANK}/by-code/{'0' * 8}", headers=headers).status_code == 404
+    assert client.get(f"{BANK}/by-code/{'0' * 6}", headers=headers).status_code == 404
 
 
 # ---- derived data: the incremental rows equal a rebuild --------------------------------------

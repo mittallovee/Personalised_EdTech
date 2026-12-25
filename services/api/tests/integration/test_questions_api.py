@@ -81,7 +81,7 @@ def test_creating_returns_the_question_its_code_and_the_findings(
     response = client.post(PATH, json={"content": copy.deepcopy(DRAFT)}, headers=headers)
     assert response.status_code == 201
     body = response.json()
-    assert len(body["code"]) == 8
+    assert len(body["code"]) == 6
     assert body["version_number"] == 1
     assert body["revision"] == 1
     assert body["archived"] is False
@@ -174,7 +174,7 @@ def test_reading_by_id_and_by_code_gives_the_same_question(
 
 def test_unknown_and_malformed_codes_and_ids(client: TestClient, team: dict[str, Member]) -> None:
     as_member(client, team["author"])
-    assert client.get(f"{PATH}/by-code/00000000").status_code == 404
+    assert client.get(f"{PATH}/by-code/000000").status_code == 404
     short = client.get(f"{PATH}/by-code/short")
     assert (short.status_code, short.json()["error"]["code"]) == (422, "INVALID_CODE")
     assert client.get(f"{PATH}/00000000-0000-4000-8000-000000000000").status_code == 404
