@@ -1,6 +1,6 @@
 # M15 Design Note: the test paper creator
 
-> Status: **Proposed, waiting for the owner's approval** (2026-12-26). Nothing described here is built yet.
+> Status: **Approved by the owner on 2026-12-26, with all the proposals (M15-D1 to D7); the JEE Main and NEET presets still need the owner's check.** Not built yet.
 > Requirement: **J-01** (test builder, planned for P3), brought forward at the owner's request; it grows the quick test
 > builder of M14 14i (**L-10**). · ADRs 0005 (tenant isolation), 0016 (content format), 0020 (frozen revisions) · a new
 > ADR is written with slice 15e (Word export).
