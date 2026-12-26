@@ -135,6 +135,9 @@ describe("words", () => {
     expect(paperProblem(swap as never, 409)).toMatch(/no other question/);
     expect(printLink("t 1", "booklet")).toBe("/api/v1/quick-tests/t%201/print?solutions_only=true");
     expect(printLink("t", "solutions")).toBe("/api/v1/quick-tests/t/print?solutions=true");
+    expect(printLink("t", "booklet", "word")).toBe(
+      "/api/v1/quick-tests/t/word?solutions_only=true",
+    );
   });
 });
 

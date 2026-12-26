@@ -40,3 +40,4 @@ Status values: `Proposed` → `Accepted` (owner approved) → `Superseded by ADR
 | [0035](./0035-question-extras-and-labels.md) | Labels, flags and working notes are "extras" kept outside the question's text (L-02, L-03) | **Accepted** |
 | [0036](./0036-dataset-staging-and-nightly-deploys.md) | Temporary dataset access and optional nightly deployments (L-07, K-16, K-19) | **Proposed** |
 | [0037](./0037-six-character-question-codes.md) | Question codes are 6 characters; existing questions are renumbered (D-11) | **Accepted** |
+| [0038](./0038-word-papers-with-pandoc.md) | Word copies of a test paper are made by pandoc from the print page, with no file or network access (J-01) | **Accepted** |

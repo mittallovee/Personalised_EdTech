@@ -248,6 +248,21 @@ function Builder() {
                 >
                   With solutions
                 </a>
+                <a
+                  className="underline"
+                  href={`/api/v1/quick-tests/${encodeURIComponent(t.id)}/word`}
+                  download
+                >
+                  Word
+                </a>
+                <a
+                  className="underline"
+                  href={`/api/v1/quick-tests/${encodeURIComponent(t.id)}/print?solutions_only=true`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Solutions booklet
+                </a>
               </li>
             ))}
           </ul>

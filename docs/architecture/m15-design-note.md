@@ -1,9 +1,9 @@
 # M15 Design Note: the test paper creator
 
-> Status: **Approved by the owner on 2026-12-26, with all the proposals (M15-D1 to D7); the JEE Main and NEET presets still need the owner's check.** Not built yet.
+> Status: **Approved by the owner on 2026-12-26, with all the proposals (M15-D1 to D7); the JEE Main and NEET presets still need the owner's check.** Built in slices 15a to 15e (26 Dec 2026).
 > Requirement: **J-01** (test builder, planned for P3), brought forward at the owner's request; it grows the quick test
 > builder of M14 14i (**L-10**). · ADRs 0005 (tenant isolation), 0016 (content format), 0020 (frozen revisions) · a new
-> ADR is written with slice 15e (Word export).
+> (Word copies with pandoc, slice 15e).
 >
 > Terms: a **pattern** (also "blueprint") is how many questions of each type a paper has and what they score. A **preset**
 > is a ready-made pattern for a real exam. A **shortage** means the bank has fewer matching questions than asked for.

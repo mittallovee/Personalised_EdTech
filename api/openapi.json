@@ -23060,6 +23060,114 @@
         }
       }
     },
+    "/api/v1/quick-tests/{test_id}/word": {
+      "get": {
+        "tags": [
+          "quick-tests"
+        ],
+        "summary": "The paper as a Word file, the same as the print page (M15 15e)",
+        "operationId": "word_file_api_v1_quick_tests__test_id__word_get",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "test_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Test Id"
+            }
+          },
+          {
+            "name": "solutions",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Add the detailed solutions at the end.",
+              "default": false,
+              "title": "Solutions"
+            },
+            "description": "Add the detailed solutions at the end."
+          },
+          {
+            "name": "solutions_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "The solutions booklet alone.",
+              "default": false,
+              "title": "Solutions Only"
+            },
+            "description": "The solutions booklet alone."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Word file",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {}
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such test, or the feature is off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`BANK_TOO_SMALL`: `details.short` says which type and by how many",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`WORD_UNAVAILABLE`: the Word file could not be made just now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quick-tests/{test_id}/print": {
       "get": {
         "tags": [

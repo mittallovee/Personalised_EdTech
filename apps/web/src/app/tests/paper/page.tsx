@@ -713,33 +713,34 @@ function Creator() {
           </div>
           {savedId && (
             <div role="status" className="grid gap-1 text-sm">
-              <p>Saved. Open a file and save it as PDF from the print window:</p>
-              <div className="flex flex-wrap gap-3">
-                <a
-                  className="underline"
-                  href={printLink(savedId, "paper")}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Paper and answer key
-                </a>
-                <a
-                  className="underline"
-                  href={printLink(savedId, "booklet")}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Solutions booklet
-                </a>
-                <a
-                  className="underline"
-                  href={printLink(savedId, "solutions")}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Paper, key and solutions
-                </a>
-              </div>
+              <p>
+                Saved. Print opens the page to print or save as PDF; Word downloads a file you can
+                edit.
+              </p>
+              <ul className="grid gap-1">
+                {(
+                  [
+                    ["paper", "Paper and answer key"],
+                    ["booklet", "Solutions booklet"],
+                    ["solutions", "Paper, key and solutions"],
+                  ] as const
+                ).map(([kind, label]) => (
+                  <li key={kind} className="flex flex-wrap gap-3">
+                    <span>{label}:</span>
+                    <a
+                      className="underline"
+                      href={printLink(savedId, kind)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Print or PDF
+                    </a>
+                    <a className="underline" href={printLink(savedId, kind, "word")} download>
+                      Word
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
         </section>

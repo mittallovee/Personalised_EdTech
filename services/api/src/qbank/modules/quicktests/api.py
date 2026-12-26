@@ -11,7 +11,7 @@ from qbank.core.db import Database, get_database
 from qbank.core.errors import Conflict, ValidationFailed
 from qbank.core.flags import require_flag
 from qbank.modules.questions.public import source_counts
-from qbank.modules.quicktests import service
+from qbank.modules.quicktests import service, word
 from qbank.modules.quicktests.blueprint import Band
 from qbank.modules.quicktests.models import QuickTest, QuickTestItem
 from qbank.modules.quicktests.paper import (
@@ -476,6 +476,48 @@ def read(
     with database.transaction(principal.tenant_context) as session:
         test, items = service.get(session, principal, test_id)
         return _out(test, items)
+
+
+@router.get(
+    "/{test_id}/word",
+    summary="The paper as a Word file, the same as the print page (M15 15e)",
+    response_class=Response,
+    responses={
+        200: {"content": {word.DOCX: {}}, "description": "The Word file"},
+        503: {"description": "`WORD_UNAVAILABLE`: the Word file could not be made just now"},
+        **_ERRORS,
+    },
+)
+def word_file(
+    test_id: UUID,
+    request: Request,
+    principal: CurrentPrincipal,
+    _flag: BuilderOn,
+    database: Annotated[Database, Depends(get_database)],
+    solutions: Annotated[bool, Query(description="Add the detailed solutions at the end.")] = False,
+    solutions_only: Annotated[bool, Query(description="The solutions booklet alone.")] = False,
+) -> Response:
+    with database.transaction(principal.tenant_context) as session:
+        test, _ = service.get(session, principal, test_id)
+        name = test.name
+        page = service.print_page(
+            session,
+            principal,
+            request.app.state.storage,
+            test_id,
+            solutions=solutions,
+            solutions_only=solutions_only,
+        )
+    kind = "solutions" if solutions_only else "paper-with-solutions" if solutions else "paper"
+    return Response(
+        content=word.to_docx(page),
+        media_type=word.DOCX,
+        headers={
+            "Content-Disposition": f'attachment; filename="{word.file_name(name, kind)}"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @router.get(
