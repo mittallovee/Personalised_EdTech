@@ -9,15 +9,35 @@ type Resolver = Callable[[str], str | None]
 type Blocks = list[dict[str, Any]]
 
 IMAGE = re.compile(r"!\[([^\]\n]*)\]\(asset:([^\s)]+)\)")
-_TOKEN = re.compile(
-    IMAGE.pattern
-    + r"|\$\$(?P<display>[\s\S]+?)\$\$|\$(?P<inline>[^$\n]+)\$"
-    + r"|(?P<base>[a-zA-Z0-9)\]])(?P<mark>[\^~])(?P<power>[^~^$\n]+)(?P=mark)"
+_MATH = r"\$\$(?P<display>[\s\S]+?)\$\$|\$(?P<inline>[^$\n]+)\$"
+# Pandoc writes ^superscript^ and ~subscript~, and neither holds a space. The base is the whole
+# number or the one character before (an escaped bracket or bar counts as that character); a mark
+# may also have none, as in ^238^U. A doubled mark (~~) is something else and is left alone.
+_SCRIPT = (
+    # (?<!\d): a number is tried from its first digit only, or a long one would be slow to read.
+    r"(?P<base>\\[\[\])|]|(?<!\d)\d+(?:\.\d+)?|[^\s^~$\\{}%#&_*(\[=+\-,;:/<>])?"
+    r"(?<!\\)(?P<mark>\^(?!\^)|~(?!~))(?!\{)"
+    # A doubled backslash is refused inside a script: unescaped, it could close the math early.
+    r"(?P<power>(?:\\[^\\]|[^~^$\s\\])+)(?P=mark)(?!(?P=mark))"
 )
+_TOKEN = re.compile(IMAGE.pattern + "|" + _MATH + "|" + _SCRIPT)
 GENERIC_ALT = "Figure"  # the dataset has no picture descriptions; a person can improve it later
 _ESCAPE = re.compile(r"\\(.?)", re.DOTALL)
 _PUNCTUATION = "`*_{}[]()#+-.!|~^<>$"
-_EMPHASIS = re.compile(r"(\*{1,2})([^\s*](?:[^*\n]*[^\s*])?)\1")
+# Pictures and math are read whole: nothing inside them is emphasis or a script to tidy.
+_WHOLE = r"!\[[^\]\n]*\]\(asset:[^\s)]+\)|\$\$[\s\S]+?\$\$|\$[^$\n]+\$"
+_PROTECTED = re.compile(f"({_WHOLE})")
+# ^n^^-1^ is one superscript written in two pieces (usually italic letter, then upright digits).
+# A mark that is doubled at the start (~~) is something else.
+_SPLIT_SCRIPT = re.compile(
+    r"(?<![\\^~])([\^~])((?:\\[^\\]|[^~^$\s\\])+)\1\1((?:\\[^\\]|[^~^$\s\\])+)\1"
+)
+_EMPHASIS = re.compile(
+    rf"(?P<keep>{_WHOLE})"
+    r"|(?<!\\)(?P<stars>\*{1,2})(?![\s*])"
+    rf"(?P<words>(?:{_WHOLE}|[^*\n$]|(?!{_WHOLE})\$)+?)"
+    r"(?<![\s\\])(?P=stars)"
+)
 _ITEM = re.compile(r"^(?:[-*+]|\d+[.)])\s+(.+)$")
 
 
@@ -32,6 +52,35 @@ def _unescape(value: str) -> str:
         return "\\\\" if char == "\\" else "\\\\" + char
 
     return _ESCAPE.sub(fix, value)
+
+
+def _without_emphasis(line: str) -> str:
+    """Italic and bold marks go before anything else is read: ``*x*^2^`` is x squared."""
+
+    def keep_words(match: re.Match[str]) -> str:
+        return match["keep"] or match["words"]
+
+    while (cleaned := _EMPHASIS.sub(keep_words, line)) != line:
+        line = cleaned
+    return line
+
+
+def _joined_scripts(line: str) -> str:
+    parts = _PROTECTED.split(line)  # the odd parts are math and pictures
+    for index in range(0, len(parts), 2):
+        while (joined := _SPLIT_SCRIPT.sub(r"\1\2\3\1", parts[index])) != parts[index]:
+            parts[index] = joined
+    return "".join(parts)
+
+
+def _script(base: str | None, mark: str, power: str) -> str:
+    """One base with its superscript or subscript, as inline math."""
+    base = base.removeprefix("\\") if base else "{}"
+    # Markdown escapes inside the script become the plain character, except those TeX needs.
+    power = re.sub(r"\\([^A-Za-z{}%#&_$ ])", r"\1", power)
+    power = re.sub(r"(?<!\\)([%#&])", r"\\\1", power)
+    op = "^" if mark == "^" else "_"
+    return rf"\({base}{op}{{{power}}}\)"
 
 
 def _kind(line: str) -> str:
@@ -58,11 +107,12 @@ def convert(text: str | None, resolve_asset: Resolver) -> tuple[Blocks, list[str
             parts.clear()
 
         def plain(value: str) -> None:
-            cleaned = _EMPHASIS.sub(r"\2", value)
-            if cleaned != value:
-                notes.append("formatting_lost")
-            parts.append(_unescape(cleaned))
+            parts.append(_unescape(value))
 
+        cleaned = _without_emphasis(line)
+        if cleaned != line:
+            notes.append("formatting_lost")
+        line = _joined_scripts(cleaned)
         end = 0
         for match in _TOKEN.finditer(line):
             plain(line[end : match.start()])
@@ -86,8 +136,7 @@ def convert(text: str | None, resolve_asset: Resolver) -> tuple[Blocks, list[str
             elif match["inline"]:
                 parts.append(r"\(" + match["inline"] + r"\)")
             else:
-                op = "^" if match["mark"] == "^" else "_"
-                parts.append(rf"\({match['base']}{op}{{{match['power']}}}\)")
+                parts.append(_script(match["base"], match["mark"], match["power"]))
         plain(line[end:])
         flush()
         return result
