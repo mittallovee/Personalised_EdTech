@@ -18,6 +18,7 @@ from qbank.core.storage import Storage
 from qbank.modules.audit.public import record_event
 from qbank.modules.questions.public import PaperItem, paper_html, printable, published_refs
 from qbank.modules.quicktests.models import QuickTest, QuickTestItem
+from qbank.modules.quicktests.paper import Recipe, draw_paper
 from qbank.modules.search.public import DrawSpec, draw_questions
 
 MOST_QUESTIONS = 200
@@ -177,3 +178,93 @@ def print_page(
         items=[PaperItem(i.revision_id, i.marks_correct, i.marks_wrong) for i in items],
         solutions=solutions,
     )
+
+
+def save_pattern(
+    session: Session,
+    principal: Principal,
+    name: str,
+    recipe: Recipe,
+    *,
+    total_minutes: int | None,
+    request_id: str | None,
+) -> tuple[QuickTest, list[QuickTestItem]]:
+    """M15 15a. Draw from a pattern and save, or refuse with what is short (never fill quietly)."""
+    organization_id = _organization(principal)
+    drawn = draw_paper(session, principal, recipe)
+    if drawn.shortages:
+        raise ValidationFailed(
+            "The bank does not have enough published questions for this test.",
+            code="BANK_TOO_SMALL",
+            details={"shortages": len(drawn.shortages)},
+        )
+    minutes = total_minutes or ceil(len(drawn.picks) * MINUTES_A_QUESTION)
+    test = QuickTest(
+        organization_id=organization_id,
+        name=name,
+        seed=recipe.seed,
+        spec={"kind": "PATTERN", "recipe": recipe_json(recipe)},
+        total_seconds=minutes * 60,
+        created_by=principal.user_id,
+    )
+    session.add(test)
+    session.flush()
+    items = [
+        QuickTestItem(
+            organization_id=organization_id,
+            test_id=test.id,
+            position=n,
+            master_id=p.master_id,
+            code=p.code,
+            version_id=p.version_id,
+            revision_id=p.revision_id,
+            question_type=p.question_type,
+            marks_correct=p.marks_correct,
+            marks_wrong=p.marks_wrong,
+        )
+        for n, p in enumerate(drawn.picks, 1)
+    ]
+    session.add_all(items)
+    session.flush()
+    record_event(
+        session,
+        action="QUICK_TEST_CREATED",
+        entity_type="quick_test",
+        entity_id=test.id,
+        organization_id=organization_id,
+        actor_user_id=principal.user_id,
+        actor_is_platform=principal.acting_organization_id is not None,
+        request_id=request_id,
+        before=None,
+        after={"seed": test.seed, "questions": len(items), "kind": "PATTERN"},
+    )
+    return test, items
+
+
+def recipe_json(recipe: Recipe) -> dict[str, object]:
+    """The recipe as saved with the test, so the same paper can be drawn again."""
+    return {
+        "rows": [
+            {
+                "question_type": r.question_type,
+                "count": r.count,
+                "marks_correct": r.marks_correct,
+                "marks_wrong": r.marks_wrong,
+            }
+            for r in recipe.rows
+        ],
+        "groups": [
+            {
+                "subject_ids": [str(i) for i in g.subject_ids],
+                "chapter_ids": [str(i) for i in g.chapter_ids],
+                "fixed": {str(k): v for k, v in g.fixed.items()},
+            }
+            for g in recipe.groups
+        ],
+        "mix": list(recipe.mix) if recipe.mix else None,
+        "sources": list(recipe.sources),
+        "leave_out_used": recipe.leave_out_used,
+        "other_chapters": recipe.other_chapters,
+        "near_difficulty": recipe.near_difficulty,
+        "language": recipe.language,
+    }

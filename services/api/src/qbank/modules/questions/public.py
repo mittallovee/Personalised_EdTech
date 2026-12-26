@@ -15,7 +15,13 @@ from qbank.modules.questions.ai_access import (
 from qbank.modules.questions.bank_sync import reindex_bank
 from qbank.modules.questions.domain.workflow import State
 from qbank.modules.questions.duplicate_key import duplicate_key
-from qbank.modules.questions.extras import list_extras, put_extra
+from qbank.modules.questions.extras import (
+    UNKNOWN_SOURCE,
+    list_extras,
+    masters_from_sources,
+    put_extra,
+    source_counts,
+)
 from qbank.modules.questions.extras_registry import check_key, check_value
 from qbank.modules.questions.findings import Finding, Level
 from qbank.modules.questions.paper import (
@@ -47,6 +53,7 @@ from qbank.modules.search.public import DuplicateCandidate
 __all__ = [
     "DEFAULT_RULES",
     "QUESTION_TYPES",
+    "UNKNOWN_SOURCE",
     "Applied",
     "CreatedQuestion",
     "DuplicateCandidate",
@@ -78,6 +85,7 @@ __all__ = [
     "list_extras",
     "list_queue",
     "list_reviewers",
+    "masters_from_sources",
     "my_subjects",
     "paper_html",
     "printable",
@@ -89,6 +97,7 @@ __all__ = [
     "reindex_bank",
     "save_passage",
     "set_subjects",
+    "source_counts",
     "structure_matches",
     "validate_content",
     "validate_passage",

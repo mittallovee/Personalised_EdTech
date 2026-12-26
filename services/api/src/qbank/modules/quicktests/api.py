@@ -8,9 +8,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from qbank.core.auth import CurrentPrincipal
 from qbank.core.db import Database, get_database
+from qbank.core.errors import ValidationFailed
 from qbank.core.flags import require_flag
+from qbank.modules.questions.public import source_counts
 from qbank.modules.quicktests import service
 from qbank.modules.quicktests.models import QuickTest, QuickTestItem
+from qbank.modules.quicktests.paper import MOST_QUESTIONS, Group, Recipe, Row, draw_paper
 from qbank.modules.search.public import DrawSpec
 
 router = APIRouter(prefix="/api/v1/quick-tests", tags=["quick-tests"])
@@ -162,6 +165,217 @@ def create(
     build = _spec(body)
     with database.transaction(principal.tenant_context) as session:
         test, items = service.save(session, principal, build, request_id=request.state.request_id)
+        return _out(test, items)
+
+
+# --- M15 15a: a paper from a pattern ----------------------------------------------------------
+
+
+class RowIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question_type: str = Field(pattern=_QUESTION_TYPE)
+    count: int = Field(ge=0, le=MOST_QUESTIONS, description="How many in each subject group.")
+    marks_correct: int = Field(default=4, ge=0, le=20)
+    marks_wrong: int = Field(default=-1, ge=-20, le=0)
+
+
+class GroupIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    subject_ids: list[UUID] = Field(
+        min_length=1, max_length=4, description="One subject, for one class or both."
+    )
+    chapter_ids: list[UUID] = Field(
+        default_factory=list, max_length=100, description="None: the full syllabus."
+    )
+    chapter_counts: dict[UUID, Annotated[int, Field(ge=0, le=MOST_QUESTIONS)]] = Field(
+        default_factory=dict,
+        max_length=100,
+        description="Numbers typed for some chapters; the others share the rest.",
+    )
+
+
+class MixIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    easy: int = Field(ge=0, le=100)
+    middle: int = Field(ge=0, le=100)
+    hard: int = Field(ge=0, le=100)
+
+
+class PatternIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    rows: list[RowIn] = Field(min_length=1, max_length=12, description="In paper order.")
+    groups: list[GroupIn] = Field(min_length=1, max_length=4, description="In paper order.")
+    mix: MixIn | None = Field(
+        default=None, description="Percent easy (1-3), middle (4-6), hard (7-10). None: any."
+    )
+    sources: list[Annotated[str, Field(min_length=1, max_length=200)]] = Field(
+        default_factory=list, max_length=60, description="None: any source."
+    )
+    leave_out_used: bool = Field(default=True, description="Leave out questions of saved tests.")
+    other_chapters: bool = Field(
+        default=False, description="A short place may take from another chosen chapter."
+    )
+    near_difficulty: bool = Field(
+        default=False, description="A short place may take from a nearby difficulty."
+    )
+    language: str | None = Field(default=None, max_length=10)
+    seed: int | None = Field(default=None, ge=0, le=2**31)
+
+
+class SavePatternIn(PatternIn):
+    name: str = Field(min_length=1, max_length=120)
+    total_minutes: int | None = Field(default=None, ge=1, le=600)
+
+
+class PatternPickOut(BaseModel):
+    position: int
+    group: int
+    row: int
+    master_id: UUID
+    code: str
+    question_type: str
+    chapter_id: UUID
+    difficulty: int | None
+    band: str
+    marks_correct: int
+    marks_wrong: int
+    borrowed: str | None = Field(description="OTHER_CHAPTER or NEAR_DIFFICULTY, when it was.")
+    wanted_chapter_id: UUID | None
+
+
+class ShortageOut(BaseModel):
+    group: int
+    row: int
+    chapter_id: UUID
+    band: str
+    short: int
+
+
+class ShareOut(BaseModel):
+    group: int
+    chapter_id: UUID
+    share: int
+    in_bank: int
+
+
+class PatternDrawOut(BaseModel):
+    seed: int
+    picks: list[PatternPickOut]
+    shortages: list[ShortageOut] = Field(description="Places the bank could not fill.")
+    shares: list[ShareOut] = Field(description="How many questions each chapter was given.")
+
+
+class SourceOut(BaseModel):
+    name: str
+    questions: int
+
+
+def _recipe(body: PatternIn) -> Recipe:
+    import secrets
+
+    mix = (body.mix.easy, body.mix.middle, body.mix.hard) if body.mix else None
+    if mix is not None and sum(mix) != 100:
+        raise ValidationFailed(
+            "The difficulty mix must add up to 100.", code="TEST_PATTERN_INVALID"
+        )
+    return Recipe(
+        rows=tuple(
+            Row(r.question_type, r.count, r.marks_correct, r.marks_wrong) for r in body.rows
+        ),
+        groups=tuple(
+            Group(tuple(g.subject_ids), tuple(g.chapter_ids), dict(g.chapter_counts))
+            for g in body.groups
+        ),
+        seed=body.seed if body.seed is not None else secrets.randbelow(2**31),
+        mix=mix,
+        sources=tuple(body.sources),
+        leave_out_used=body.leave_out_used,
+        other_chapters=body.other_chapters,
+        near_difficulty=body.near_difficulty,
+        language=body.language,
+    )
+
+
+@router.get("/sources", summary="The question sources to choose from, most questions first")
+def sources(
+    principal: CurrentPrincipal,
+    _flag: BuilderOn,
+    database: Annotated[Database, Depends(get_database)],
+) -> list[SourceOut]:
+    with database.transaction(principal.tenant_context) as session:
+        return [SourceOut(name=n, questions=c) for n, c in source_counts(session, principal)]
+
+
+@router.post(
+    "/pattern/draw",
+    summary="See the paper a pattern would give, with what is short, without saving",
+    responses=_ERRORS,
+)
+def draw_pattern(
+    body: PatternIn,
+    principal: CurrentPrincipal,
+    _flag: BuilderOn,
+    database: Annotated[Database, Depends(get_database)],
+) -> PatternDrawOut:
+    recipe = _recipe(body)
+    with database.transaction(principal.tenant_context) as session:
+        drawn = draw_paper(session, principal, recipe)
+    return PatternDrawOut(
+        seed=recipe.seed,
+        picks=[
+            PatternPickOut(
+                position=n,
+                group=p.group,
+                row=p.row,
+                master_id=p.master_id,
+                code=p.code,
+                question_type=p.question_type,
+                chapter_id=p.chapter_id,
+                difficulty=p.difficulty,
+                band=p.band.value,
+                marks_correct=p.marks_correct,
+                marks_wrong=p.marks_wrong,
+                borrowed=p.borrowed.value if p.borrowed else None,
+                wanted_chapter_id=p.wanted_chapter_id,
+            )
+            for n, p in enumerate(drawn.picks, 1)
+        ],
+        shortages=[
+            ShortageOut(
+                group=s.group, row=s.row, chapter_id=s.chapter_id, band=s.band.value, short=s.short
+            )
+            for s in drawn.shortages
+        ],
+        shares=[
+            ShareOut(group=s.group, chapter_id=s.chapter_id, share=s.share, in_bank=s.in_bank)
+            for s in drawn.shares
+        ],
+    )
+
+
+@router.post(
+    "/pattern",
+    status_code=201,
+    summary="Draw a paper from a pattern and save it",
+    responses=_ERRORS,
+)
+def create_pattern(
+    body: SavePatternIn,
+    request: Request,
+    principal: CurrentPrincipal,
+    _flag: BuilderOn,
+    database: Annotated[Database, Depends(get_database)],
+) -> TestOut:
+    recipe = _recipe(body)
+    with database.transaction(principal.tenant_context) as session:
+        test, items = service.save_pattern(
+            session,
+            principal,
+            body.name.strip(),
+            recipe,
+            total_minutes=body.total_minutes,
+            request_id=request.state.request_id,
+        )
         return _out(test, items)
 
 
