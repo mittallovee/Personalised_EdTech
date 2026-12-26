@@ -6,6 +6,15 @@ import { AppShell } from "@/components/app-shell";
 import { api, errorMessage } from "@/lib/api";
 import { stateText } from "@/lib/ingest";
 import {
+  FLAG,
+  cannotDeleteText,
+  keptText,
+  nameMatches,
+  purgeProblem,
+  removedLines,
+  type PurgePreview,
+} from "@/lib/purge";
+import {
   bytesText,
   filesText,
   kindText,
@@ -33,13 +42,19 @@ export default function StoragePage() {
   const [report, setReport] = useState<StorageReport | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [canPurge, setCanPurge] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const allowed = me !== null && canManageCatalogues(me);
 
   const load = useCallback(async () => {
     setBusy(true);
     setProblem(null);
     try {
-      const { data, error, response } = await api().GET("/api/v1/storage");
+      const [{ data, error, response }, features] = await Promise.all([
+        api().GET("/api/v1/storage"),
+        api().GET("/api/v1/features"),
+      ]);
+      setCanPurge(features.data?.enabled.includes(FLAG) ?? false);
       if (data) {
         setReport(data);
         return;
@@ -98,14 +113,39 @@ export default function StoragePage() {
             </p>
           )}
           {!report && busy && <p className="mt-6 text-sm">Loading…</p>}
-          {report && <Report report={report} />}
+          {notice && (
+            <p role="status" className="mt-4 max-w-2xl text-sm text-green-800 dark:text-green-300">
+              {notice}
+            </p>
+          )}
+          {report && (
+            <Report
+              report={report}
+              canPurge={canPurge}
+              onPurged={(name) => {
+                setNotice(
+                  `Deleting "${name}" has started. It runs in the background and leaves this list when it is done.`,
+                );
+                void load();
+              }}
+            />
+          )}
         </>
       )}
     </AppShell>
   );
 }
 
-function Report({ report }: { report: StorageReport }) {
+function Report({
+  report,
+  canPurge,
+  onPurged,
+}: {
+  report: StorageReport;
+  canPurge: boolean;
+  onPurged: (name: string) => void;
+}) {
+  const [chosen, setChosen] = useState<StorageFile | null>(null);
   const notCounted = notCountedText(report.page_pictures.pages_not_counted);
   const cut = listCutText(report);
   return (
@@ -176,11 +216,20 @@ function Report({ report }: { report: StorageReport }) {
                   <th scope="col" className="py-2">
                     Uploaded
                   </th>
+                  {canPurge && (
+                    <th scope="col" className="py-2 pl-3">
+                      <span className="sr-only">Delete</span>
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody>
                 {report.files.map((file) => (
-                  <Line key={file.id} file={file} />
+                  <Line
+                    key={file.id}
+                    file={file}
+                    onDelete={canPurge ? () => setChosen(file) : undefined}
+                  />
                 ))}
               </tbody>
             </table>
@@ -188,6 +237,17 @@ function Report({ report }: { report: StorageReport }) {
         )}
         {cut && <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">{cut}</p>}
       </section>
+      {chosen && (
+        <PurgeDialog
+          key={chosen.id}
+          file={chosen}
+          onClose={() => setChosen(null)}
+          onDone={() => {
+            setChosen(null);
+            onPurged(chosen.file_name);
+          }}
+        />
+      )}
     </>
   );
 }
@@ -202,7 +262,7 @@ function Total({ label, value, detail }: { label: string; value: string; detail:
   );
 }
 
-function Line({ file }: { file: StorageFile }) {
+function Line({ file, onDelete }: { file: StorageFile; onDelete?: () => void }) {
   return (
     <tr className="border-b border-zinc-200 align-top dark:border-zinc-800">
       <th scope="row" className="py-2 pr-3 font-medium">
@@ -222,6 +282,143 @@ function Line({ file }: { file: StorageFile }) {
       <td className="py-2 pr-3">{questionsMadeText(file.questions_made)}</td>
       <td className="py-2 pr-3">{file.uploaded_by_name ?? "Name not available"}</td>
       <td className="py-2">{new Date(file.created_at).toLocaleDateString()}</td>
+      {onDelete && (
+        <td className="py-2 pl-3">
+          <button
+            type="button"
+            onClick={onDelete}
+            className="rounded-md border border-red-300 px-2 py-1 text-xs text-red-700 dark:border-red-800 dark:text-red-300"
+          >
+            Delete…
+          </button>
+        </td>
+      )}
     </tr>
+  );
+}
+
+/**
+ * M13 13d (M13-D4): the warning before deleting an original for good. It shows what goes and what
+ * stays, says that backups keep the file, and asks for the file's name typed out. The server
+ * checks the name again and does the work in the background.
+ */
+function PurgeDialog({
+  file,
+  onClose,
+  onDone,
+}: {
+  file: StorageFile;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const [preview, setPreview] = useState<PurgePreview | null>(null);
+  const [typed, setTyped] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      try {
+        const { data, error, response } = await api().GET(
+          "/api/v1/ingest/files/{file_id}/purge-preview",
+          { params: { path: { file_id: file.id } } },
+        );
+        if (!live) return;
+        if (data) setPreview(data);
+        else
+          setProblem(purgeProblem(error, response.status) ?? errorMessage(error, response.status));
+      } catch {
+        if (live) setProblem(NETWORK);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [file.id]);
+
+  async function remove() {
+    if (!preview) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      const { data, error, response } = await api().POST("/api/v1/ingest/files/{file_id}/purge", {
+        params: { path: { file_id: file.id } },
+        body: { confirm_name: typed },
+      });
+      if (data) onDone();
+      else setProblem(purgeProblem(error, response.status) ?? errorMessage(error, response.status));
+    } catch {
+      setProblem(NETWORK);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const blocked = preview ? cannotDeleteText(preview) : null;
+  return (
+    <section
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="purge-title"
+      className="mt-6 max-w-2xl rounded-md border border-red-300 p-4 dark:border-red-800"
+    >
+      <h2 id="purge-title" className="text-lg font-semibold">
+        Delete &quot;<span className="break-all">{file.file_name}</span>&quot; for good?
+      </h2>
+      {!preview && !problem && <p className="mt-2 text-sm">Counting what would go…</p>}
+      {preview && (
+        <>
+          <p className="mt-2 text-sm">This removes, and it cannot be undone:</p>
+          <ul className="mt-1 list-disc pl-5 text-sm">
+            {removedLines(preview).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <p className="mt-2 text-sm">{keptText(preview)}</p>
+          <p className="mt-2 text-sm font-medium">{preview.backups_note}</p>
+          {blocked ? (
+            <p role="status" className="mt-3 text-sm text-amber-800 dark:text-amber-300">
+              {blocked}
+            </p>
+          ) : (
+            <label className="mt-3 grid gap-1 text-sm">
+              Type the file&apos;s name to confirm
+              <input
+                className="rounded-md border border-zinc-300 bg-white px-2 py-1 font-mono text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                value={typed}
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(e) => setTyped(e.target.value)}
+              />
+            </label>
+          )}
+        </>
+      )}
+      {problem && (
+        <p role="alert" className={`mt-3 ${ALERT}`}>
+          {problem}
+        </p>
+      )}
+      <div className="mt-4 flex gap-2">
+        {preview && !blocked && (
+          <button
+            type="button"
+            disabled={busy || !nameMatches(typed, preview.file_name)}
+            onClick={() => void remove()}
+            className="rounded-md bg-red-700 px-3 py-1 text-sm text-white disabled:opacity-50"
+          >
+            Delete for good
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-md border border-zinc-300 px-3 py-1 text-sm dark:border-zinc-700"
+        >
+          Cancel
+        </button>
+      </div>
+    </section>
   );
 }
