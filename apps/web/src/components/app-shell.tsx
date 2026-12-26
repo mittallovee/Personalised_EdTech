@@ -31,6 +31,15 @@ function showsSyllabus(me: Me): boolean {
   return me.organization !== null || me.acting_organization_id !== null;
 }
 
+/**
+ * Whether to show the Dataset copies link (A-08): a coaching's Owner decides on a copy, and a
+ * platform admin outside any coaching asks for one. A hint, like the above.
+ */
+function showsCopies(me: Me): boolean {
+  if (me.acting_organization_id !== null) return false;
+  return me.is_platform_admin || me.organization?.role === "OWNER";
+}
+
 /** Whether to show the Coachings link: the platform admin's own screen. A hint, like the above. */
 function showsCoachings(me: Me): boolean {
   return me.is_platform_admin;
@@ -59,6 +68,7 @@ export type Page =
   | "ai"
   | "ai-quality"
   | "storage"
+  | "dataset-copies"
   | "prompts"
   | "uploads"
   | "usage"
@@ -129,6 +139,7 @@ function menu(me: Me): Group[] {
         link("answer-limits", "/admin/answer-limits", "Answer limits", managers),
         link("review-rules", "/admin/review-rules", "Review rules", managers),
         link("storage", "/admin/storage", "Storage", managers),
+        link("dataset-copies", "/admin/dataset-copies", "Dataset copies", showsCopies(me)),
       ],
     },
   ];
