@@ -16,10 +16,18 @@ from qbank.core.errors import NotFound, ValidationFailed
 from qbank.core.permissions import Action, require
 from qbank.core.storage import Storage
 from qbank.modules.audit.public import record_event
-from qbank.modules.questions.public import PaperItem, paper_html, printable, published_refs
+from qbank.modules.organizations.public import get_organization
+from qbank.modules.questions.public import (
+    PaperItem,
+    PaperSection,
+    paper_html,
+    printable,
+    published_refs,
+)
 from qbank.modules.quicktests.models import QuickTest, QuickTestItem
 from qbank.modules.quicktests.paper import Chosen, Recipe, check_picks, draw_paper
 from qbank.modules.search.public import DrawSpec, draw_questions
+from qbank.modules.taxonomy.public import names_of
 
 MOST_QUESTIONS = 200
 DEFAULT_MARKS = (4, -1)
@@ -167,8 +175,11 @@ def print_page(
     test_id: UUID,
     *,
     solutions: bool,
+    solutions_only: bool = False,
 ) -> str:
     test, items = get(session, principal, test_id)
+    sections, instructions = _layout(session, test, items)
+    organization = get_organization(session, test.organization_id)
     return paper_html(
         session,
         storage,
@@ -177,7 +188,79 @@ def print_page(
         total_minutes=ceil(test.total_seconds / 60),
         items=[PaperItem(i.revision_id, i.marks_correct, i.marks_wrong) for i in items],
         solutions=solutions,
+        sections=sections,
+        coaching=organization.display_name if organization else None,
+        instructions=instructions,
+        only_solutions=solutions_only,
     )
+
+
+TYPE_LABELS = {
+    "SCQ": "Single correct",
+    "MULTI_CORRECT": "One or more correct",
+    "INTEGER": "Integer answer",
+    "SINGLE_DIGIT": "Single digit answer",
+    "NUMERICAL": "Numerical answer",
+    "MATCHING": "Matching",
+    "ASSERTION_REASON": "Assertion and reason",
+    "MULTIPLE_STATEMENT": "Statements",
+}
+
+
+MINUS = "\u2212"  # the minus sign, as printed papers show it
+
+
+def _marks(right: int, wrong: int) -> str:
+    lost = f"{MINUS}{abs(wrong)}" if wrong else "0"
+    return f"+{right} for a right answer, {lost} for a wrong one"
+
+
+def _layout(
+    session: Session, test: QuickTest, items: list[QuickTestItem]
+) -> tuple[list[PaperSection], list[str]]:
+    """M15 15d. A pattern paper's subject and section headings, and its marking instructions,
+    from the saved layout. A quick test (M14) has neither."""
+    spec = test.spec or {}
+    layout = spec.get("layout")
+    recipe = spec.get("recipe") or {}
+    if spec.get("kind") != "PATTERN" or not isinstance(layout, list) or len(layout) != len(items):
+        return [], []
+    groups = recipe.get("groups") or []
+    first_subjects = [UUID(g["subject_ids"][0]) for g in groups if g.get("subject_ids")]
+    names = names_of(session, first_subjects)
+    sections: list[PaperSection] = []
+    lines: list[str] = []
+    last: tuple[int, int] | None = None
+    for index, (group, row) in enumerate(layout):
+        if last is None or group != last[0]:
+            subject = first_subjects[group] if group < len(first_subjects) else None
+            sections.append(
+                PaperSection(index, names.get(subject, "Subject") if subject else "Subject")
+            )
+        if last is None or (group, row) != last:
+            count = sum(1 for g, r in layout if (g, r) == (group, row))
+            item = items[index]
+            label = TYPE_LABELS.get(item.question_type, item.question_type.title())
+            marks = _marks(item.marks_correct, item.marks_wrong)
+            sections.append(
+                PaperSection(
+                    index,
+                    f"Section {row + 1}: {label}",
+                    f"{count} question{'s' if count != 1 else ''}; {marks}.",
+                    level=3,
+                )
+            )
+            line = f"{label}: {marks}, 0 if left blank."
+            if line not in lines:
+                lines.append(line)
+        last = (group, row)
+    subjects = len({g for g, _ in layout})
+    lines.insert(
+        0,
+        f"The paper has {len(items)} questions in {subjects} subject"
+        f"{'s' if subjects != 1 else ''}, numbered in one series.",
+    )
+    return sections, lines
 
 
 def save_pattern(

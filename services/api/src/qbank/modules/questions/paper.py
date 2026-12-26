@@ -92,8 +92,20 @@ _STYLE = (
     ".q{break-inside:avoid;margin:1rem 0}h2{font-size:1rem}.m{font-weight:normal;color:#444}"
     ".q>div{display:flex;gap:.6rem;align-items:baseline}.q>div p{margin:.25rem 0}"
     "img{max-width:100%}table{border-collapse:collapse}td{padding:.2rem .5rem}"
+    ".org{font-weight:bold;text-align:center;margin:0}.sec{border-bottom:1px solid #000;"
+    "margin-top:1.5rem}h3.sec{border-bottom:none}.ins ol{padding-left:1.2rem}"
     "@media print{.key{break-before:page}}"
 )
+
+
+@dataclass(frozen=True, slots=True)
+class PaperSection:
+    """M15 15d. A heading printed before the question at index ``first`` (0-based)."""
+
+    first: int
+    title: str
+    note: str = ""
+    level: int = 2  # 2: a subject; 3: a section inside it
 
 
 def paper_html(
@@ -105,7 +117,13 @@ def paper_html(
     total_minutes: int,
     items: list[PaperItem],
     solutions: bool,
+    sections: list[PaperSection] | None = None,
+    coaching: str | None = None,
+    instructions: list[str] | None = None,
+    only_solutions: bool = False,
 ) -> str:
+    """The paper, then the answer key (and the solutions when asked), as one page to print.
+    ``only_solutions`` gives the solutions booklet instead. Every text is escaped."""
     require(principal, Action.CREATE_QUESTIONS)
 
     def picture(asset_id: UUID) -> tuple[str, bytes]:
@@ -119,17 +137,49 @@ def paper_html(
         contents.append(revision.content)
     total = sum(i.marks_correct for i in items)
     head = (
-        f"<h1>{escape(name)}</h1><p>{len(items)} questions &middot; {total} marks &middot; "
+        (f'<p class="org">{escape(coaching)}</p>' if coaching else "")
+        + f"<h1>{escape(name)}</h1><p>{len(items)} questions &middot; {total} marks &middot; "
         f"{total_minutes} minutes</p>"
     )
+    if instructions:
+        head += (
+            '<section class="ins"><h2>Instructions</h2><ol>'
+            + "".join(f"<li>{escape(line)}</li>" for line in instructions)
+            + "</ol></section>"
+        )
+    before: dict[int, str] = {}
+    for section in sections or []:
+        tag = "h2" if section.level == 2 else "h3"
+        note = f'<p class="m">{escape(section.note)}</p>' if section.note else ""
+        before[section.first] = (
+            before.get(section.first, "")
+            + f'<{tag} class="sec">{escape(section.title)}</{tag}>{note}'
+        )
     paper = [
-        _question(n, c, i, picture) for n, (c, i) in enumerate(zip(contents, items, strict=True), 1)
+        before.get(n - 1, "") + _question(n, c, i, picture)
+        for n, (c, i) in enumerate(zip(contents, items, strict=True), 1)
     ]
     key = "".join(
         f"<tr><td>{n}</td><td>{escape(answer_text(c.get('answer')))}</td></tr>"
         for n, c in enumerate(contents, 1)
     )
     tail = f'<section class="key"><h1>Answer key</h1><table border="1">{key}</table></section>'
+    if only_solutions:
+        booklet = "".join(
+            f'<section class="q"><h2>Solution {n}</h2>{blocks_html(c.get("solution"), picture)}'
+            "</section>"
+            if c.get("solution")
+            else f'<section class="q"><h2>Solution {n}</h2><p class="m">No solution yet.</p>'
+            "</section>"
+            for n, c in enumerate(contents, 1)
+        )
+        title = f"{escape(name)}: solutions"
+        org = f'<p class="org">{escape(coaching)}</p>' if coaching else ""
+        return (
+            '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">'
+            f"<title>{title}</title><style>{_STYLE}</style></head><body>"
+            f"{org}<h1>{title}</h1>{booklet}</body></html>\n"
+        )
     if solutions:
         for n, c in enumerate(contents, 1):
             if c.get("solution"):

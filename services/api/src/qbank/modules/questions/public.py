@@ -26,6 +26,7 @@ from qbank.modules.questions.extras_registry import check_key, check_value
 from qbank.modules.questions.findings import Finding, Level
 from qbank.modules.questions.paper import (
     PaperItem,
+    PaperSection,
     PublishedRef,
     paper_html,
     printable,
@@ -60,6 +61,7 @@ __all__ = [
     "Finding",
     "Level",
     "PaperItem",
+    "PaperSection",
     "PublishedRef",
     "QuestionForAi",
     "QueueCounts",

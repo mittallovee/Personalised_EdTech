@@ -330,3 +330,31 @@ def test_the_previewed_paper_is_saved_as_it_was_left_and_checked_again(
         f"{TESTS}/pattern", json={**body, "name": "X", "picks": unpublished}, headers=admin
     )
     assert bad.status_code == 422 and bad.json()["error"]["code"] == "TEST_PATTERN_INVALID"
+
+
+def test_a_pattern_paper_prints_with_its_coaching_subjects_sections_and_a_solutions_booklet(
+    client: TestClient, team: dict[str, Member], catalogue: Catalogue, bank: dict[str, Any]
+) -> None:
+    admin = as_(client, team, "admin")
+    body = {
+        **pattern(catalogue, 2),
+        "rows": [
+            {"question_type": "SCQ", "count": 2, "marks_correct": 4, "marks_wrong": -1},
+            {"question_type": "SCQ", "count": 1, "marks_correct": 3, "marks_wrong": 0},
+        ],
+        "name": "Mock <1>",
+    }
+    saved = ok(client.post(f"{TESTS}/pattern", json=body, headers=admin))
+    page = client.get(f"{TESTS}/{saved['id']}/print", headers=admin)
+    assert page.status_code == 200
+    text = page.text
+    assert "Mock &lt;1&gt;" in text and '<h2 class="sec">Physics</h2>' in text
+    assert "Section 1: Single correct" in text and "2 questions; +4 for a right answer" in text
+    assert (
+        "Section 2: Single correct" in text and "+3 for a right answer, 0 for a wrong one" in text
+    )
+    assert "The paper has 3 questions in 1 subject" in text and "Answer key" in text
+    assert text.index("Section 1") < text.index("Q1.") < text.index("Section 2") < text.index("Q3.")
+    booklet = client.get(f"{TESTS}/{saved['id']}/print?solutions_only=true", headers=admin).text
+    assert "Mock &lt;1&gt;: solutions" in booklet and "Solution 3" in booklet
+    assert "Answer key" not in booklet and "Q1." not in booklet

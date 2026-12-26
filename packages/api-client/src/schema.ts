@@ -25574,6 +25574,8 @@ export interface operations {
             query?: {
                 /** @description Add the detailed solutions at the end. */
                 solutions?: boolean;
+                /** @description The solutions booklet alone (M15 15d). */
+                solutions_only?: boolean;
             };
             header?: never;
             path: {
