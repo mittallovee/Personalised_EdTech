@@ -226,20 +226,25 @@ def test_confirming_without_starting_is_a_clear_conflict(
 def test_signing_in_again_needs_a_code(client: TestClient, owner_db: Database) -> None:
     email = platform_admin(owner_db)
     headers = password_login(client, email)
-    secret, _ = enrol(client, headers)
+    # Set up here, not with `enrol`, to keep the exact code used: reading the clock again later
+    # gives a new, unused code whenever a 30-second boundary passed in between.
+    secret = client.post("/api/v1/auth/2fa/enrol", headers=headers).json()["secret"]
+    used_step = totp.step_at(time.time())
+    used = totp.code_for_step(secret, used_step)
+    confirmed = client.post("/api/v1/auth/2fa/confirm", json={"code": used}, headers=headers)
+    assert confirmed.status_code == 200, confirmed.text
     client.cookies.clear()
 
     headers = password_login(client, email)
     assert client.get("/api/v1/me").json()["second_factor"] == "PENDING"
     assert client.get("/api/v1/auth/2fa").json()["enrolled"] is True
-    # The code that set it up cannot be used again (the same 30-second step)...
-    old = totp.code_for_step(secret, totp.step_at(time.time()))
+    # The code that set it up cannot be used again...
     assert (
-        client.post("/api/v1/auth/2fa/verify", json={"code": old}, headers=headers).status_code
+        client.post("/api/v1/auth/2fa/verify", json={"code": used}, headers=headers).status_code
         == 422
     )
     # ...the next one can.
-    nxt = totp.code_for_step(secret, totp.step_at(time.time()) + 1)
+    nxt = totp.code_for_step(secret, used_step + 1)
     done = client.post("/api/v1/auth/2fa/verify", json={"code": nxt}, headers=headers)
     assert done.status_code == 200, done.text
     assert client.get("/api/v1/me").json()["second_factor"] == "VERIFIED"
