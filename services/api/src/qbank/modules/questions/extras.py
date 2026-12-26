@@ -6,13 +6,15 @@ Owner (and a platform admin acting in the coaching) may read or change them for 
 must exist in this coaching, which row-level security also enforces.
 """
 
+import json
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import CursorResult, delete, func, select, text
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import CursorResult, Text, delete, func, literal, select, text
+from sqlalchemy import cast as sql_cast
+from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.orm import Session
 
 from qbank.core.auth import Principal
@@ -298,3 +300,43 @@ def used_tags(session: Session, principal: Principal, key: str, limit: int = 50)
         {"key": key, "limit": limit},
     )
     return [row[0] for row in rows]
+
+
+SOURCE_KEY = "src.name"
+UNKNOWN_SOURCE = "Unknown source"
+# The dataset folder name that says nothing about where a question came from (M15 design §5).
+_UNRESOLVED = "Master folder (path not resolved)"
+
+
+def source_counts(session: Session, principal: Principal) -> list[tuple[str, int]]:
+    """M15 15a. The source names of this coaching's questions, with how many each has, most first.
+    The one dataset name that says nothing is shown as "Unknown source"."""
+    require(principal, Action.CREATE_QUESTIONS)
+    rows = session.execute(
+        select(QuestionExtra.value, func.count())
+        .where(QuestionExtra.key == SOURCE_KEY)
+        .group_by(QuestionExtra.value)
+    )
+    counts: dict[str, int] = {}
+    for value, count in rows:
+        name = value if isinstance(value, str) else str(value)
+        name = UNKNOWN_SOURCE if name == _UNRESOLVED else name
+        counts[name] = counts.get(name, 0) + int(count)
+    return sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+
+
+def masters_from_sources(
+    session: Session, principal: Principal, names: list[str]
+) -> tuple[UUID, ...]:
+    """M15 15a. The questions whose source is one of ``names`` ("Unknown source" included)."""
+    require(principal, Action.CREATE_QUESTIONS)
+    wanted = [_UNRESOLVED if n == UNKNOWN_SOURCE else n for n in names]
+    if UNKNOWN_SOURCE in names:
+        wanted.append(UNKNOWN_SOURCE)
+    as_json = [sql_cast(literal(json.dumps(n), Text), JSONB) for n in wanted]  # stored as JSON
+    rows = session.scalars(
+        select(QuestionExtra.master_id).where(
+            QuestionExtra.key == SOURCE_KEY, QuestionExtra.value.in_(as_json)
+        )
+    )
+    return tuple(dict.fromkeys(rows))

@@ -3750,6 +3750,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quick-tests/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The question sources to choose from, most questions first */
+        get: operations["sources_api_v1_quick_tests_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quick-tests/pattern/draw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** See the paper a pattern would give, with what is short, without saving */
+        post: operations["draw_pattern_api_v1_quick_tests_pattern_draw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quick-tests/pattern": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draw a paper from a pattern and save it */
+        post: operations["create_pattern_api_v1_quick_tests_pattern_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quick-tests/{test_id}": {
         parameters: {
             query?: never;
@@ -5924,6 +5975,26 @@ export interface components {
              */
             evidence: string | null;
         };
+        /** GroupIn */
+        GroupIn: {
+            /**
+             * Subject Ids
+             * @description One subject, for one class or both.
+             */
+            subject_ids: string[];
+            /**
+             * Chapter Ids
+             * @description None: the full syllabus.
+             */
+            chapter_ids?: string[];
+            /**
+             * Chapter Counts
+             * @description Numbers typed for some chapters; the others share the rest.
+             */
+            chapter_counts?: {
+                [key: string]: number;
+            };
+        };
         /** GroupOut */
         GroupOut: {
             /**
@@ -6792,6 +6863,15 @@ export interface components {
             concept: components["schemas"]["ConceptOut"];
             report: components["schemas"]["MergeReport"];
         };
+        /** MixIn */
+        MixIn: {
+            /** Easy */
+            easy: number;
+            /** Middle */
+            middle: number;
+            /** Hard */
+            hard: number;
+        };
         /**
          * Mode
          * @description Now runs at once; Economy is a batch run at the provider's lower price, finished later.
@@ -7589,6 +7669,103 @@ export interface components {
             /** Latest Checkpoint Number */
             latest_checkpoint_number: number | null;
         };
+        /** PatternDrawOut */
+        PatternDrawOut: {
+            /** Seed */
+            seed: number;
+            /** Picks */
+            picks: components["schemas"]["PatternPickOut"][];
+            /**
+             * Shortages
+             * @description Places the bank could not fill.
+             */
+            shortages: components["schemas"]["ShortageOut"][];
+            /**
+             * Shares
+             * @description How many questions each chapter was given.
+             */
+            shares: components["schemas"]["ShareOut"][];
+        };
+        /** PatternIn */
+        PatternIn: {
+            /**
+             * Rows
+             * @description In paper order.
+             */
+            rows: components["schemas"]["RowIn"][];
+            /**
+             * Groups
+             * @description In paper order.
+             */
+            groups: components["schemas"]["GroupIn"][];
+            /** @description Percent easy (1-3), middle (4-6), hard (7-10). None: any. */
+            mix?: components["schemas"]["MixIn"] | null;
+            /**
+             * Sources
+             * @description None: any source.
+             */
+            sources?: string[];
+            /**
+             * Leave Out Used
+             * @description Leave out questions of saved tests.
+             * @default true
+             */
+            leave_out_used: boolean;
+            /**
+             * Other Chapters
+             * @description A short place may take from another chosen chapter.
+             * @default false
+             */
+            other_chapters: boolean;
+            /**
+             * Near Difficulty
+             * @description A short place may take from a nearby difficulty.
+             * @default false
+             */
+            near_difficulty: boolean;
+            /** Language */
+            language?: string | null;
+            /** Seed */
+            seed?: number | null;
+        };
+        /** PatternPickOut */
+        PatternPickOut: {
+            /** Position */
+            position: number;
+            /** Group */
+            group: number;
+            /** Row */
+            row: number;
+            /**
+             * Master Id
+             * Format: uuid
+             */
+            master_id: string;
+            /** Code */
+            code: string;
+            /** Question Type */
+            question_type: string;
+            /**
+             * Chapter Id
+             * Format: uuid
+             */
+            chapter_id: string;
+            /** Difficulty */
+            difficulty: number | null;
+            /** Band */
+            band: string;
+            /** Marks Correct */
+            marks_correct: number;
+            /** Marks Wrong */
+            marks_wrong: number;
+            /**
+             * Borrowed
+             * @description OTHER_CHAPTER or NEAR_DIFFICULTY, when it was.
+             */
+            borrowed: string | null;
+            /** Wanted Chapter Id */
+            wanted_chapter_id: string | null;
+        };
         /** PersonUsageOut */
         PersonUsageOut: {
             /**
@@ -7984,6 +8161,13 @@ export interface components {
             pictures: number;
             /** Bytes */
             bytes: number;
+        };
+        /** QuestionSourceOut */
+        QuestionSourceOut: {
+            /** Name */
+            name: string;
+            /** Questions */
+            questions: number;
         };
         /** QuestionSummary */
         QuestionSummary: {
@@ -8386,6 +8570,26 @@ export interface components {
              */
             updated_at: string;
         };
+        /** RowIn */
+        RowIn: {
+            /** Question Type */
+            question_type: string;
+            /**
+             * Count
+             * @description How many in each subject group.
+             */
+            count: number;
+            /**
+             * Marks Correct
+             * @default 4
+             */
+            marks_correct: number;
+            /**
+             * Marks Wrong
+             * @default -1
+             */
+            marks_wrong: number;
+        };
         /** RunAttemptOut */
         RunAttemptOut: {
             /** Position */
@@ -8567,6 +8771,52 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** SavePatternIn */
+        SavePatternIn: {
+            /**
+             * Rows
+             * @description In paper order.
+             */
+            rows: components["schemas"]["RowIn"][];
+            /**
+             * Groups
+             * @description In paper order.
+             */
+            groups: components["schemas"]["GroupIn"][];
+            /** @description Percent easy (1-3), middle (4-6), hard (7-10). None: any. */
+            mix?: components["schemas"]["MixIn"] | null;
+            /**
+             * Sources
+             * @description None: any source.
+             */
+            sources?: string[];
+            /**
+             * Leave Out Used
+             * @description Leave out questions of saved tests.
+             * @default true
+             */
+            leave_out_used: boolean;
+            /**
+             * Other Chapters
+             * @description A short place may take from another chosen chapter.
+             * @default false
+             */
+            other_chapters: boolean;
+            /**
+             * Near Difficulty
+             * @description A short place may take from a nearby difficulty.
+             * @default false
+             */
+            near_difficulty: boolean;
+            /** Language */
+            language?: string | null;
+            /** Seed */
+            seed?: number | null;
+            /** Name */
+            name: string;
+            /** Total Minutes */
+            total_minutes?: number | null;
+        };
         /** SaveQuestion */
         SaveQuestion: {
             /**
@@ -8721,6 +8971,36 @@ export interface components {
             default_budget_inr: string | null;
             /** Revision */
             revision: number;
+        };
+        /** ShareOut */
+        ShareOut: {
+            /** Group */
+            group: number;
+            /**
+             * Chapter Id
+             * Format: uuid
+             */
+            chapter_id: string;
+            /** Share */
+            share: number;
+            /** In Bank */
+            in_bank: number;
+        };
+        /** ShortageOut */
+        ShortageOut: {
+            /** Group */
+            group: number;
+            /** Row */
+            row: number;
+            /**
+             * Chapter Id
+             * Format: uuid
+             */
+            chapter_id: string;
+            /** Band */
+            band: string;
+            /** Short */
+            short: number;
         };
         /** SimilarOut */
         SimilarOut: {
@@ -24823,6 +25103,182 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BuildIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such test, or the feature is off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `BANK_TOO_SMALL`: `details.short` says which type and by how many */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sources_api_v1_quick_tests_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionSourceOut"][];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    draw_pattern_api_v1_quick_tests_pattern_draw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatternIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatternDrawOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such test, or the feature is off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `BANK_TOO_SMALL`: `details.short` says which type and by how many */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_pattern_api_v1_quick_tests_pattern_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePatternIn"];
             };
         };
         responses: {

@@ -22661,6 +22661,230 @@
         ]
       }
     },
+    "/api/v1/quick-tests/sources": {
+      "get": {
+        "tags": [
+          "quick-tests"
+        ],
+        "summary": "The question sources to choose from, most questions first",
+        "operationId": "sources_api_v1_quick_tests_sources_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/QuestionSourceOut"
+                  },
+                  "type": "array",
+                  "title": "Response Sources Api V1 Quick Tests Sources Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/quick-tests/pattern/draw": {
+      "post": {
+        "tags": [
+          "quick-tests"
+        ],
+        "summary": "See the paper a pattern would give, with what is short, without saving",
+        "operationId": "draw_pattern_api_v1_quick_tests_pattern_draw_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatternIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatternDrawOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such test, or the feature is off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`BANK_TOO_SMALL`: `details.short` says which type and by how many",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ]
+      }
+    },
+    "/api/v1/quick-tests/pattern": {
+      "post": {
+        "tags": [
+          "quick-tests"
+        ],
+        "summary": "Draw a paper from a pattern and save it",
+        "operationId": "create_pattern_api_v1_quick_tests_pattern_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePatternIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such test, or the feature is off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`BANK_TOO_SMALL`: `details.short` says which type and by how many",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ]
+      }
+    },
     "/api/v1/quick-tests/{test_id}": {
       "get": {
         "tags": [
@@ -28656,6 +28880,51 @@
         ],
         "title": "GroupFileOut"
       },
+      "GroupIn": {
+        "properties": {
+          "subject_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Subject Ids",
+            "description": "One subject, for one class or both."
+          },
+          "chapter_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Chapter Ids",
+            "description": "None: the full syllabus."
+          },
+          "chapter_counts": {
+            "additionalProperties": {
+              "type": "integer",
+              "maximum": 200.0,
+              "minimum": 0.0
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "type": "object",
+            "maxProperties": 100,
+            "title": "Chapter Counts",
+            "description": "Numbers typed for some chapters; the others share the rest."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "subject_ids"
+        ],
+        "title": "GroupIn"
+      },
       "GroupOut": {
         "properties": {
           "id": {
@@ -30706,6 +30975,36 @@
         ],
         "title": "MergeResult"
       },
+      "MixIn": {
+        "properties": {
+          "easy": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Easy"
+          },
+          "middle": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Middle"
+          },
+          "hard": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Hard"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "easy",
+          "middle",
+          "hard"
+        ],
+        "title": "MixIn"
+      },
       "Mode": {
         "type": "string",
         "enum": [
@@ -32480,6 +32779,239 @@
         ],
         "title": "PassageSummary"
       },
+      "PatternDrawOut": {
+        "properties": {
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "picks": {
+            "items": {
+              "$ref": "#/components/schemas/PatternPickOut"
+            },
+            "type": "array",
+            "title": "Picks"
+          },
+          "shortages": {
+            "items": {
+              "$ref": "#/components/schemas/ShortageOut"
+            },
+            "type": "array",
+            "title": "Shortages",
+            "description": "Places the bank could not fill."
+          },
+          "shares": {
+            "items": {
+              "$ref": "#/components/schemas/ShareOut"
+            },
+            "type": "array",
+            "title": "Shares",
+            "description": "How many questions each chapter was given."
+          }
+        },
+        "type": "object",
+        "required": [
+          "seed",
+          "picks",
+          "shortages",
+          "shares"
+        ],
+        "title": "PatternDrawOut"
+      },
+      "PatternIn": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RowIn"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Rows",
+            "description": "In paper order."
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupIn"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Groups",
+            "description": "In paper order."
+          },
+          "mix": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MixIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percent easy (1-3), middle (4-6), hard (7-10). None: any."
+          },
+          "sources": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Sources",
+            "description": "None: any source."
+          },
+          "leave_out_used": {
+            "type": "boolean",
+            "title": "Leave Out Used",
+            "description": "Leave out questions of saved tests.",
+            "default": true
+          },
+          "other_chapters": {
+            "type": "boolean",
+            "title": "Other Chapters",
+            "description": "A short place may take from another chosen chapter.",
+            "default": false
+          },
+          "near_difficulty": {
+            "type": "boolean",
+            "title": "Near Difficulty",
+            "description": "A short place may take from a nearby difficulty.",
+            "default": false
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483648.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rows",
+          "groups"
+        ],
+        "title": "PatternIn"
+      },
+      "PatternPickOut": {
+        "properties": {
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "group": {
+            "type": "integer",
+            "title": "Group"
+          },
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "master_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Master Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "question_type": {
+            "type": "string",
+            "title": "Question Type"
+          },
+          "chapter_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Chapter Id"
+          },
+          "difficulty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difficulty"
+          },
+          "band": {
+            "type": "string",
+            "title": "Band"
+          },
+          "marks_correct": {
+            "type": "integer",
+            "title": "Marks Correct"
+          },
+          "marks_wrong": {
+            "type": "integer",
+            "title": "Marks Wrong"
+          },
+          "borrowed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Borrowed",
+            "description": "OTHER_CHAPTER or NEAR_DIFFICULTY, when it was."
+          },
+          "wanted_chapter_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wanted Chapter Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "position",
+          "group",
+          "row",
+          "master_id",
+          "code",
+          "question_type",
+          "chapter_id",
+          "difficulty",
+          "band",
+          "marks_correct",
+          "marks_wrong",
+          "borrowed",
+          "wanted_chapter_id"
+        ],
+        "title": "PatternPickOut"
+      },
       "PersonUsageOut": {
         "properties": {
           "period": {
@@ -33298,6 +33830,24 @@
         ],
         "title": "QuestionPicturesUsage"
       },
+      "QuestionSourceOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "questions": {
+            "type": "integer",
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "questions"
+        ],
+        "title": "QuestionSourceOut"
+      },
       "QuestionSummary": {
         "properties": {
           "id": {
@@ -34092,6 +34642,43 @@
         ],
         "title": "RevisionSummary"
       },
+      "RowIn": {
+        "properties": {
+          "question_type": {
+            "type": "string",
+            "pattern": "^[A-Z_]{2,40}$",
+            "title": "Question Type"
+          },
+          "count": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Count",
+            "description": "How many in each subject group."
+          },
+          "marks_correct": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Marks Correct",
+            "default": 4
+          },
+          "marks_wrong": {
+            "type": "integer",
+            "maximum": 0.0,
+            "minimum": -20.0,
+            "title": "Marks Wrong",
+            "default": -1
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question_type",
+          "count"
+        ],
+        "title": "RowIn"
+      },
       "RunAttemptOut": {
         "properties": {
           "position": {
@@ -34536,6 +35123,122 @@
         ],
         "title": "SavePassage"
       },
+      "SavePatternIn": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RowIn"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Rows",
+            "description": "In paper order."
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupIn"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Groups",
+            "description": "In paper order."
+          },
+          "mix": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MixIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percent easy (1-3), middle (4-6), hard (7-10). None: any."
+          },
+          "sources": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Sources",
+            "description": "None: any source."
+          },
+          "leave_out_used": {
+            "type": "boolean",
+            "title": "Leave Out Used",
+            "description": "Leave out questions of saved tests.",
+            "default": true
+          },
+          "other_chapters": {
+            "type": "boolean",
+            "title": "Other Chapters",
+            "description": "A short place may take from another chosen chapter.",
+            "default": false
+          },
+          "near_difficulty": {
+            "type": "boolean",
+            "title": "Near Difficulty",
+            "description": "A short place may take from a nearby difficulty.",
+            "default": false
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483648.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "total_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 600.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Minutes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rows",
+          "groups",
+          "name"
+        ],
+        "title": "SavePatternIn"
+      },
       "SaveQuestion": {
         "properties": {
           "content": {
@@ -34910,6 +35613,69 @@
           "revision"
         ],
         "title": "SettingsOut"
+      },
+      "ShareOut": {
+        "properties": {
+          "group": {
+            "type": "integer",
+            "title": "Group"
+          },
+          "chapter_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Chapter Id"
+          },
+          "share": {
+            "type": "integer",
+            "title": "Share"
+          },
+          "in_bank": {
+            "type": "integer",
+            "title": "In Bank"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "chapter_id",
+          "share",
+          "in_bank"
+        ],
+        "title": "ShareOut"
+      },
+      "ShortageOut": {
+        "properties": {
+          "group": {
+            "type": "integer",
+            "title": "Group"
+          },
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "chapter_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Chapter Id"
+          },
+          "band": {
+            "type": "string",
+            "title": "Band"
+          },
+          "short": {
+            "type": "integer",
+            "title": "Short"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "row",
+          "chapter_id",
+          "band",
+          "short"
+        ],
+        "title": "ShortageOut"
       },
       "SimilarOut": {
         "properties": {
