@@ -151,9 +151,28 @@ def test_ask_approve_accept_and_copy(
         )
         assert actions == {
             "DATASET_COPY_REQUESTED",
+            "DATASET_COPY_APPROVED",
             "DATASET_COPY_ACCEPTED",
             "DATASET_COPY_DONE",
-        }  # the approval is recorded in the source coaching
+        }
+        actors = set(
+            session.scalars(
+                text("SELECT actor_user_id FROM audit_events WHERE entity_id = :i"), {"i": copy_id}
+            )
+        )
+        assert people["source"].user_id not in actors  # who approved stays in the source's log
+        told = session.execute(
+            text("SELECT user_id, kind FROM notifications WHERE data->>'copy_id' = :i"),
+            {"i": str(copy_id)},
+        ).all()
+        assert sorted(k for _, k in told) == ["DATASET_COPY_APPROVED", "DATASET_COPY_DONE"]
+        assert {u for u, _ in told} == {people["target"].user_id}
+    with db.transaction(_ctx(people["source"])) as session:
+        told = session.scalars(
+            text("SELECT kind FROM notifications WHERE data->>'copy_id' = :i"),
+            {"i": str(copy_id)},
+        ).all()
+        assert told == ["DATASET_COPY_REQUESTED"]
 
 
 def test_a_platform_admin_acting_inside_cannot_consent(

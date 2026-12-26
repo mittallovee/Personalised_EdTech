@@ -23,6 +23,7 @@ from qbank.core.tenancy import TenantContext
 from qbank.modules.datasetcopy import service
 from qbank.modules.datasetcopy.models import DatasetCopy
 from qbank.modules.questions.public import CopyScope
+from qbank.modules.taxonomy.public import read_syllabus
 
 platform_router = APIRouter(prefix="/api/v1/platform/dataset-copies", tags=["dataset copy"])
 router = APIRouter(prefix="/api/v1/dataset-copies", tags=["dataset copy"])
@@ -179,6 +180,51 @@ def list_all(
     with database.transaction(_platform(principal)) as session:
         rows = session.scalars(select(DatasetCopy).order_by(DatasetCopy.id.desc()).limit(200))
         return DatasetCopyList(data=[_out(row, principal) for row in rows])
+
+
+class PlaceOut(BaseModel):
+    id: UUID
+    name: str
+
+
+class SubjectPlaces(PlaceOut):
+    chapters: list[PlaceOut]
+
+
+class SourcePlaces(BaseModel):
+    subjects: list[SubjectPlaces] = Field(
+        description="Each subject, named with its class, and its chapters, in syllabus order."
+    )
+
+
+@platform_router.get(
+    "/places",
+    summary="The subjects and chapters a copy from this coaching can be limited to (M14-D6)",
+    description="Platform admin only. Names and ids of the active syllabus; nothing else.",
+    responses=_RESPONSES,
+)
+def source_places(
+    organization_id: UUID,
+    principal: CurrentPrincipal,
+    _flag: CopyFlag,
+    database: Annotated[Database, Depends(get_database)],
+) -> SourcePlaces:
+    require(principal, Action.MANAGE_COACHINGS)
+    with database.transaction(TenantContext(organization_id=organization_id)) as session:
+        nodes = read_syllabus(session).nodes
+    by_id = {node.id: node for node in nodes}
+    order = sorted(nodes, key=lambda node: (node.sort_order, node.name))
+    subjects = []
+    for subject in (node for node in order if node.kind == "SUBJECT"):
+        parent = by_id.get(subject.parent_id) if subject.parent_id else None
+        name = f"{subject.name} ({parent.name})" if parent is not None else subject.name
+        chapters = [
+            PlaceOut(id=node.id, name=node.name)
+            for node in order
+            if node.kind == "CHAPTER" and node.parent_id == subject.id
+        ]
+        subjects.append(SubjectPlaces(id=subject.id, name=name, chapters=chapters))
+    return SourcePlaces(subjects=subjects)
 
 
 def _owner(principal: Principal) -> None:

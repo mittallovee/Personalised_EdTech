@@ -22,6 +22,7 @@ from tests.integration.conftest import (
     platform_admin,
     sign_in,
 )
+from tests.integration.question_support import seed_catalogue
 
 ASK = "/api/v1/platform/dataset-copies"
 MINE = "/api/v1/dataset-copies"
@@ -157,3 +158,31 @@ def test_ask_then_each_owner_sees_their_side_and_decides(
 
     every = client.get(ASK, headers=_headers(client, people, "admin")).json()["data"]
     assert [row["id"] for row in every if row["id"] == copy_id] == [copy_id]
+
+
+def test_the_admin_sees_the_sources_subjects_and_chapters_to_choose_from(
+    client: TestClient, owner_db: Database, people: dict[str, Any]
+) -> None:
+    catalogue = seed_catalogue(owner_db, people["source"].org_id)
+    admin = _headers(client, people, "admin")
+    found = client.get(
+        f"{ASK}/places", params={"organization_id": str(people["source"].org_id)}, headers=admin
+    )
+    assert found.status_code == 200, found.text
+    (subject,) = found.json()["subjects"]
+    assert subject["id"] == str(catalogue.subject_id)
+    assert [c["id"] for c in subject["chapters"]] == [str(catalogue.chapter_id)]
+    owner = _headers(client, people, "source")
+    params = {"organization_id": str(people["source"].org_id)}
+    assert client.get(f"{ASK}/places", params=params, headers=owner).status_code == 403
+
+    asked = client.post(
+        ASK,
+        json={
+            "source_organization_id": str(people["source"].org_id),
+            "target_organization_id": str(people["target"].org_id),
+            "scope": {"chapter_ids": [str(catalogue.chapter_id)], "question_types": ["TF"]},
+        },
+        headers=_headers(client, people, "admin"),
+    )
+    assert asked.status_code == 422 and asked.json()["error"]["code"] == "COPY_SCOPE_TYPE"

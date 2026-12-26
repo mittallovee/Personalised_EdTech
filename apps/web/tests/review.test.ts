@@ -96,6 +96,13 @@ group("notifications", () => {
     expect(second.detail).toBe("Version 2 is now the one in use.");
   });
 
+  it("send an Owner to the copy that waits for them, naming no coaching", () => {
+    const waiting = describe(note("DATASET_COPY_APPROVED", { copy_id: "c1", state: "APPROVED" }));
+    expect(waiting.title).toBe("A copied dataset waits for you to accept it");
+    expect(waiting.href).toBe("/admin/dataset-copies");
+    expect(waiting.questionId).toBeNull();
+  });
+
   it("say an Economy run ended, in words, and whether it was applied", () => {
     const done = describe(
       note("AI_RUN_FINISHED", {
