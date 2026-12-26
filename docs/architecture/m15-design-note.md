@@ -30,7 +30,7 @@ drawn questions and swap any; download the paper, the answer key and the solutio
 
 | ID | Question | Proposal |
 |---|---|---|
-| **M15-D1** | Which exam presets? | JEE Main 2025-26 and 2021-24; NEET 2025-26 and 2021-24; JEE Advanced 2023, 2024, 2025 and 2026, Paper 1, Paper 2 or both (section 4) |
+| **M15-D1** | Which exam presets? | JEE Main 2025-26 and 2021-24; NEET 2025-26 and 2021-24; JEE Advanced every year from 2020 to 2026, Paper 1, Paper 2 or both (section 4) |
 | **M15-D2** | What does "equal" mean when it does not divide? | Each subject's total is split over its chosen chapters; the spare questions go to the chapters with the most questions in the bank |
 | **M15-D3** | What are Easy, Medium and Hard? | Questions score 1 to 10: easy is 1-3, middle 4-6, hard 7-10. **Easy** paper 60/30/10, **Medium** 30/50/20, **Hard** 10/40/50 (percent easy/middle/hard) |
 | **M15-D4** | What if the bank runs short? | Never fill silently. Say which chapter and type is short and by how many, and offer: take from the other chosen chapters, or allow a nearby difficulty |
@@ -53,8 +53,15 @@ more options are correct and has part marks.
 | 2024 P2 | 4 single (+3/-1) | 3 multi (+4/-2) | 6 integer (+4/0) | 4 numerical in 2 paragraphs (+3/0) |
 | 2023 P1 | 3 multi (+4/-2) | 4 single (+3/-1) | 6 integer (+4/0) | 4 matching (+3/-1) |
 | 2023 P2 | 4 single (+3/-1) | 3 multi (+4/-2) | 6 integer (+4/0) | 4 numerical in 2 paragraphs (+3/0) |
+| 2022 P1 | 8 numerical (+3/0) | 6 multi (+4/-2) | 4 matching (+3/-1) | none |
+| 2022 P2 | 8 single digit 0-9 (+3/-1) | 6 multi (+4/-2) | 4 single (+3/-1) | none |
+| 2021 P1 | 4 single (+3/-1) | 6 numerical on 3 stems (+2/0) | 6 multi (+4/-2) | 3 integer (+4/0) |
+| 2021 P2 | 6 multi (+4/-2) | 6 numerical on 3 stems (+2/0) | 4 single on 2 paragraphs (+3/-1) | 3 integer (+4/0) |
+| 2020 P1 | 6 single (+3/-1) | 6 multi (+4/-2) | 6 numerical (+4/0) | none |
+| 2020 P2 | 6 single digit 0-9 (+3/-1) | 6 multi (+4/-2) | 6 numerical (+4/0) | none |
 
-2022 is left out: one section of those papers could not be read, and a preset is not guessed.
+2020 to 2022 were added on 2026-12-26 at the owner's request, read from the official papers on jeeadv.ac.in (each
+subject's section boxes; Mathematics, Physics and Chemistry have the same pattern).
 
 **JEE Main** and **NEET** come from coaching websites, not from the official NTA bulletin. **Please check them.**
 
@@ -69,7 +76,7 @@ more options are correct and has part marks.
 
 - **Biology:** the dataset has none, so a NEET paper has only Physics and Chemistry until Biology questions arrive.
 - **Diagrams:** only text questions are loaded. Picture questions come after this screen (owner, 2026-12-26).
-- **Paragraph pairs** (2024 and 2023 Paper 2, 2026 Paper 2 section 4): offered only when the bank has enough linked
+- **Paragraph pairs** (2024 and 2023 Paper 2, 2026 Paper 2 section 4, 2021 both papers): offered only when the bank has enough linked
   pairs; until then the row is drawn as ordinary numerical questions and says so.
 - **Sources:** 50 names in the dataset; one of them ("Master folder (path not resolved)", 15,403 questions) says nothing
   and is shown as "Unknown source". Questions loaded before 2026-12-26 get their source name in a one-time update.

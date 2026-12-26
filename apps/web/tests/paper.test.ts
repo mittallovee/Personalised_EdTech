@@ -38,7 +38,26 @@ describe("presets", () => {
   it("JEE Advanced both papers joins the two papers' rows", () => {
     const both = PRESETS.find((p) => p.key === "ADV-2026-12")!;
     expect(perSubject(both.rows)).toBe(16 + 18);
-    expect(PRESETS.some((p) => p.key.startsWith("ADV-2022"))).toBe(false); // not guessed
+    expect(PRESETS.some((p) => p.key.startsWith("ADV-2019"))).toBe(false); // not read, not guessed
+  });
+
+  it("JEE Advanced has Paper 1, Paper 2 and both for every year from 2020 to 2026", () => {
+    for (let year = 2020; year <= 2026; year++) {
+      for (const paper of ["1", "2", "12"]) {
+        expect(PRESETS.some((p) => p.key === `ADV-${year}-${paper}`)).toBe(true);
+      }
+    }
+    const marks = (key: string) =>
+      PRESETS.find((p) => p.key === key)!.rows.reduce(
+        (sum, r) => sum + Number(r.count) * Number(r.right),
+        0,
+      );
+    // Each subject's maximum marks, as printed on the official papers.
+    expect([marks("ADV-2022-1"), marks("ADV-2022-2")]).toEqual([60, 60]);
+    expect([marks("ADV-2021-1"), marks("ADV-2021-2")]).toEqual([60, 60]);
+    expect([marks("ADV-2020-1"), marks("ADV-2020-2")]).toEqual([66, 66]);
+    expect(PRESETS.find((p) => p.key === "ADV-2021-12")!.note).toMatch(/^Paper 1: .* Paper 2: /);
+    expect(PRESETS.find((p) => p.key === "ADV-2025-12")!.note).toBeUndefined();
   });
 
   it("presets taken from coaching websites say so", () => {
