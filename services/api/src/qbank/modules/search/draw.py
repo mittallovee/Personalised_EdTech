@@ -243,3 +243,37 @@ def chapter_counts(
         .group_by(BankRow.chapter_id)
     ).all()
     return {chapter: int(count) for chapter, count in rows if chapter is not None}
+
+
+def published_facts(
+    session: Session, principal: Principal, master_ids: list[UUID]
+) -> dict[UUID, ChapterDrawn]:
+    """M15 15c. What a paper needs to know of questions the caller chose: only those that are
+    published, not archived and readable by the caller come back."""
+    organization_id = principal.tenant_context.organization_id
+    if organization_id is None or not master_ids:
+        return {}
+    family = func.coalesce(BankRow.family_root_id, BankRow.master_id)
+    rows = session.execute(
+        select(
+            BankRow.master_id,
+            BankRow.code,
+            BankRow.question_type,
+            BankRow.chapter_id,
+            BankRow.difficulty,
+            family.label("family"),
+        ).where(
+            BankRow.organization_id == organization_id,
+            _readable(principal),
+            BankRow.state == "PUBLISHED",
+            BankRow.is_archived.is_(False),
+            BankRow.master_id.in_(master_ids),
+        )
+    ).all()
+    return {
+        r.master_id: ChapterDrawn(
+            r.master_id, r.code, r.question_type, r.chapter_id, r.family, r.difficulty
+        )
+        for r in rows
+        if r.question_type is not None and r.chapter_id is not None
+    }

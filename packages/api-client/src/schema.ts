@@ -3784,6 +3784,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quick-tests/pattern/swap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Another question for one place: same chapter, type and difficulty band */
+        post: operations["swap_api_v1_quick_tests_pattern_swap_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quick-tests/pattern": {
         parameters: {
             query?: never;
@@ -4999,6 +5016,18 @@ export interface components {
                 string,
                 string
             ];
+        };
+        /** ChosenIn */
+        ChosenIn: {
+            /** Group */
+            group: number;
+            /** Row */
+            row: number;
+            /**
+             * Master Id
+             * Format: uuid
+             */
+            master_id: string;
         };
         /** ConceptCount */
         ConceptCount: {
@@ -8816,6 +8845,11 @@ export interface components {
             name: string;
             /** Total Minutes */
             total_minutes?: number | null;
+            /**
+             * Picks
+             * @description The previewed paper, in order, after swaps and removals. Checked again. None: draw it now (refused while anything is short).
+             */
+            picks?: components["schemas"]["ChosenIn"][] | null;
         };
         /** SaveQuestion */
         SaveQuestion: {
@@ -9282,6 +9316,67 @@ export interface components {
              * @description What the numbers leave out: old file versions kept for 30 days and backups.
              */
             note: string;
+        };
+        /** SwapIn */
+        SwapIn: {
+            /**
+             * Rows
+             * @description In paper order.
+             */
+            rows: components["schemas"]["RowIn"][];
+            /**
+             * Groups
+             * @description In paper order.
+             */
+            groups: components["schemas"]["GroupIn"][];
+            /** @description Percent easy (1-3), middle (4-6), hard (7-10). None: any. */
+            mix?: components["schemas"]["MixIn"] | null;
+            /**
+             * Sources
+             * @description None: any source.
+             */
+            sources?: string[];
+            /**
+             * Leave Out Used
+             * @description Leave out questions of saved tests.
+             * @default true
+             */
+            leave_out_used: boolean;
+            /**
+             * Other Chapters
+             * @description A short place may take from another chosen chapter.
+             * @default false
+             */
+            other_chapters: boolean;
+            /**
+             * Near Difficulty
+             * @description A short place may take from a nearby difficulty.
+             * @default false
+             */
+            near_difficulty: boolean;
+            /** Language */
+            language?: string | null;
+            /** Seed */
+            seed?: number | null;
+            /** Group */
+            group: number;
+            /** Row */
+            row: number;
+            /**
+             * Chapter Id
+             * Format: uuid
+             */
+            chapter_id: string;
+            /**
+             * Band
+             * @enum {string}
+             */
+            band: "EASY" | "MIDDLE" | "HARD" | "ANY";
+            /**
+             * Avoid
+             * @description The paper's questions and those swapped out before: none of these comes back.
+             */
+            avoid?: string[];
         };
         /** TagsOut */
         TagsOut: {
@@ -25242,6 +25337,84 @@ export interface operations {
             };
             /** @description No such test, or the feature is off */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `BANK_TOO_SMALL`: `details.short` says which type and by how many */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    swap_api_v1_quick_tests_pattern_swap_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwapIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatternPickOut"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such test, or the feature is off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `TEST_NO_OTHER_QUESTION`: the bank has no other one */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

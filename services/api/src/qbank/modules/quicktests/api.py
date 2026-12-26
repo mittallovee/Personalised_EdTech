@@ -1,6 +1,6 @@
 """M14 14i. Routes of the quick test builder; all answer 404 until `test_builder` is on."""
 
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response
@@ -8,12 +8,22 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from qbank.core.auth import CurrentPrincipal
 from qbank.core.db import Database, get_database
-from qbank.core.errors import ValidationFailed
+from qbank.core.errors import Conflict, ValidationFailed
 from qbank.core.flags import require_flag
 from qbank.modules.questions.public import source_counts
 from qbank.modules.quicktests import service
+from qbank.modules.quicktests.blueprint import Band
 from qbank.modules.quicktests.models import QuickTest, QuickTestItem
-from qbank.modules.quicktests.paper import MOST_QUESTIONS, Group, Recipe, Row, draw_paper
+from qbank.modules.quicktests.paper import (
+    MOST_QUESTIONS,
+    Chosen,
+    Group,
+    PaperPick,
+    Recipe,
+    Row,
+    draw_paper,
+    swap_one,
+)
 from qbank.modules.search.public import DrawSpec
 
 router = APIRouter(prefix="/api/v1/quick-tests", tags=["quick-tests"])
@@ -222,9 +232,34 @@ class PatternIn(BaseModel):
     seed: int | None = Field(default=None, ge=0, le=2**31)
 
 
+class ChosenIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    group: int = Field(ge=0, le=3)
+    row: int = Field(ge=0, le=11)
+    master_id: UUID
+
+
 class SavePatternIn(PatternIn):
     name: str = Field(min_length=1, max_length=120)
     total_minutes: int | None = Field(default=None, ge=1, le=600)
+    picks: list[ChosenIn] | None = Field(
+        default=None,
+        max_length=MOST_QUESTIONS,
+        description="The previewed paper, in order, after swaps and removals. Checked again."
+        " None: draw it now (refused while anything is short).",
+    )
+
+
+class SwapIn(PatternIn):
+    group: int = Field(ge=0, le=3)
+    row: int = Field(ge=0, le=11)
+    chapter_id: UUID
+    band: Literal["EASY", "MIDDLE", "HARD", "ANY"]
+    avoid: list[UUID] = Field(
+        default_factory=list,
+        max_length=MOST_QUESTIONS * 3,
+        description="The paper's questions and those swapped out before: none of these comes back.",
+    )
 
 
 class PatternPickOut(BaseModel):
@@ -324,24 +359,7 @@ def draw_pattern(
         drawn = draw_paper(session, principal, recipe)
     return PatternDrawOut(
         seed=recipe.seed,
-        picks=[
-            PatternPickOut(
-                position=n,
-                group=p.group,
-                row=p.row,
-                master_id=p.master_id,
-                code=p.code,
-                question_type=p.question_type,
-                chapter_id=p.chapter_id,
-                difficulty=p.difficulty,
-                band=p.band.value,
-                marks_correct=p.marks_correct,
-                marks_wrong=p.marks_wrong,
-                borrowed=p.borrowed.value if p.borrowed else None,
-                wanted_chapter_id=p.wanted_chapter_id,
-            )
-            for n, p in enumerate(drawn.picks, 1)
-        ],
+        picks=[_pick_out(n, p) for n, p in enumerate(drawn.picks, 1)],
         shortages=[
             ShortageOut(
                 group=s.group, row=s.row, chapter_id=s.chapter_id, band=s.band.value, short=s.short
@@ -353,6 +371,57 @@ def draw_pattern(
             for s in drawn.shares
         ],
     )
+
+
+def _pick_out(position: int, p: PaperPick) -> PatternPickOut:
+    return PatternPickOut(
+        position=position,
+        group=p.group,
+        row=p.row,
+        master_id=p.master_id,
+        code=p.code,
+        question_type=p.question_type,
+        chapter_id=p.chapter_id,
+        difficulty=p.difficulty,
+        band=p.band.value,
+        marks_correct=p.marks_correct,
+        marks_wrong=p.marks_wrong,
+        borrowed=p.borrowed.value if p.borrowed else None,
+        wanted_chapter_id=p.wanted_chapter_id,
+    )
+
+
+@router.post(
+    "/pattern/swap",
+    summary="Another question for one place: same chapter, type and difficulty band",
+    responses={
+        **_ERRORS,
+        409: {"description": "`TEST_NO_OTHER_QUESTION`: the bank has no other one"},
+    },
+)
+def swap(
+    body: SwapIn,
+    principal: CurrentPrincipal,
+    _flag: BuilderOn,
+    database: Annotated[Database, Depends(get_database)],
+) -> PatternPickOut:
+    recipe = _recipe(body)
+    with database.transaction(principal.tenant_context) as session:
+        found = swap_one(
+            session,
+            principal,
+            recipe,
+            group=body.group,
+            row=body.row,
+            chapter_id=body.chapter_id,
+            band=Band(body.band),
+            avoid=body.avoid,
+        )
+    if found is None:
+        raise Conflict(
+            "The bank has no other question for this place.", code="TEST_NO_OTHER_QUESTION"
+        )
+    return _pick_out(0, found)
 
 
 @router.post(
@@ -377,6 +446,9 @@ def create_pattern(
             recipe,
             total_minutes=body.total_minutes,
             request_id=request.state.request_id,
+            chosen=None
+            if body.picks is None
+            else [Chosen(p.group, p.row, p.master_id) for p in body.picks],
         )
         return _out(test, items)
 
