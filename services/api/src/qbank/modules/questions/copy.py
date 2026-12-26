@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from qbank.core.auth import Principal
@@ -23,14 +23,18 @@ from qbank.core.etag import etag
 from qbank.core.storage import Storage
 from qbank.modules.assets.public import CleanImage, create_image, read_picture
 from qbank.modules.questions.context_checks import passage_pin
+from qbank.modules.questions.extras import put_extra
 from qbank.modules.questions.models import (
     PassageRevision,
     PublishedVersion,
+    QuestionExtra,
     QuestionMaster,
     QuestionRevision,
 )
 from qbank.modules.questions.passage_service import checkpoint, create_passage
-from qbank.modules.questions.service import create_question
+from qbank.modules.questions.service import create_question, set_archived
+
+COPIED_KEY = "src.copied"  # a free note, never copied on (M14-D6)
 
 # The metadata fields that name a syllabus item or concept, by the list they use.
 NODE_FIELDS = ("class_id", "subject_id", "chapter_id", "topic_id", "subtopic_id")
@@ -182,8 +186,16 @@ def write_drafts(
     chunk: PublishedChunk,
     remap: Remap,
     run: DraftRun,
+    *,
+    batch: UUID | None = None,
+    note: str = "",
 ) -> None:
-    """Make each published question a new draft in the actor's coaching (counted in ``run``)."""
+    """Make each published question a new draft in the actor's coaching (counted in ``run``).
+
+    With ``batch``, each draft gets the note ``src.copied`` (``note``, e.g. "Copied dataset,
+    26 Dec 2026") under that batch id, so a failed copy can be archived as a whole (M13-D7) and
+    the screens can show the label (M13-D8). It names neither the source nor anyone in it.
+    """
     run.counts["pictures_missing"] += chunk.missing_pictures
     for source_id, image in chunk.pictures.items():
         if source_id in run.pictures:
@@ -237,9 +249,44 @@ def write_drafts(
                     content["context"]["ordinal"] = context["ordinal"]
         try:
             with session.begin_nested():
-                create_question(session, actor, content, idempotency_key=None, request_id=None)
+                made = create_question(
+                    session, actor, content, idempotency_key=None, request_id=None
+                )
+                if batch is not None:
+                    put_extra(
+                        session,
+                        actor,
+                        made.master.id,
+                        COPIED_KEY,
+                        note,
+                        source="LOADER",
+                        batch_id=batch,
+                    )
         except _REFUSED as exc:
             run.counts["questions_skipped"] += 1
             run.counts[f"skipped:{exc.code}"] += 1
             continue
         run.counts["questions_copied"] += 1
+
+
+def count_published(session: Session) -> int:
+    """How many questions of the session's coaching a copy would read (M13-D6: shown before
+    the source's Owner approves)."""
+    query = (
+        select(func.count(QuestionMaster.id))
+        .where(QuestionMaster.archived_at.is_(None))
+        .where(QuestionMaster.published_version_id.is_not(None))
+    )
+    return int(session.scalar(query) or 0)
+
+
+def archive_batch(session: Session, actor: Principal, batch: UUID) -> int:
+    """Archive every draft a copy made (M13-D7: a failed copy goes as a whole, nothing deleted)."""
+    masters = session.scalars(
+        select(QuestionExtra.master_id).where(
+            QuestionExtra.key == COPIED_KEY, QuestionExtra.batch_id == batch
+        )
+    ).all()
+    for master in masters:
+        set_archived(session, actor, master, True, request_id=None)
+    return len(masters)

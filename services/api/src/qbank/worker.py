@@ -16,6 +16,7 @@ from qbank.core.telemetry import instrument_database, setup_tracing
 from qbank.modules.ai.jobs import register_jobs as register_ai_jobs
 from qbank.modules.ai.providers.registry import provider_for, use_demo_provider
 from qbank.modules.ai.variants_job import register_jobs as register_variant_jobs
+from qbank.modules.datasetcopy.service import register_jobs as register_copy_jobs
 from qbank.modules.health.jobs import register_jobs as register_health_jobs
 from qbank.modules.ingestion.extract.job import register_jobs as register_extract_jobs
 from qbank.modules.ingestion.public import SANDBOX_JOB_TYPES
@@ -44,6 +45,8 @@ def build_registry(
         register_extract_jobs(registry, database, ai_keyring, provider_for, storage)
     if storage is not None:  # deleting an original for good (M13, behind the flag)
         register_purge_jobs(registry, storage)
+    if database is not None and storage is not None:  # a one-time dataset copy (M13 13f)
+        register_copy_jobs(registry, database, storage)
     return registry
 
 
