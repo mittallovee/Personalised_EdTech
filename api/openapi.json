@@ -23094,6 +23094,18 @@
               "title": "Solutions"
             },
             "description": "Add the detailed solutions at the end."
+          },
+          {
+            "name": "solutions_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "The solutions booklet alone (M15 15d).",
+              "default": false,
+              "title": "Solutions Only"
+            },
+            "description": "The solutions booklet alone (M15 15d)."
           }
         ],
         "responses": {

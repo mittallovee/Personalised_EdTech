@@ -491,10 +491,18 @@ def print_view(
     _flag: BuilderOn,
     database: Annotated[Database, Depends(get_database)],
     solutions: Annotated[bool, Query(description="Add the detailed solutions at the end.")] = False,
+    solutions_only: Annotated[
+        bool, Query(description="The solutions booklet alone (M15 15d).")
+    ] = False,
 ) -> Response:
     with database.transaction(principal.tenant_context) as session:
         page = service.print_page(
-            session, principal, request.app.state.storage, test_id, solutions=solutions
+            session,
+            principal,
+            request.app.state.storage,
+            test_id,
+            solutions=solutions,
+            solutions_only=solutions_only,
         )
     return Response(
         content=page,
