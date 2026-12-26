@@ -4,6 +4,7 @@ Built from the frozen revisions a test points at, so a later edit never changes 
 uses the same escaping and equation conversion as the export (no script, text always escaped).
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from html import escape
 from typing import Any
@@ -17,8 +18,13 @@ from qbank.core.errors import NotFound
 from qbank.core.latexmathml import UnsupportedLatex
 from qbank.core.permissions import Action, require
 from qbank.core.storage import Storage
-from qbank.modules.assets.public import read_image
-from qbank.modules.questions.export_html import _entries, answer_text, blocks_html
+from qbank.modules.assets.public import CleanImage, read_picture
+from qbank.modules.questions.export_html import (
+    PictureLoader,
+    _entries,
+    answer_text,
+    blocks_html,
+)
 from qbank.modules.questions.models import PublishedVersion, QuestionMaster, QuestionRevision
 
 
@@ -70,17 +76,46 @@ def printable(session: Session, principal: Principal, revision_ids: list[UUID]) 
     return usable
 
 
-def _question(number: int, content: dict[str, Any], marks: PaperItem, picture: Any) -> str:
+Box = tuple[int, int]  # the most width and height a picture may take, in CSS pixels
+WIDE: Box = (520, 260)  # in a question's own text or a solution
+NARROW: Box = (320, 140)  # in an option, a statement or a matching entry
+
+
+def display_size(width: int, height: int, box: Box) -> tuple[int, int]:
+    """How large to print a picture. Scanned figures are far bigger than the text around them, so a
+    large one is shown at half size (never under 240 wide on that account), then fitted to its box.
+    """
+    target = min(width, max(width / 2, 240))
+    scale = min(target / width, box[0] / width, box[1] / height)
+    return max(1, round(width * scale)), max(1, round(height * scale))
+
+
+def _question(
+    number: int,
+    content: dict[str, Any],
+    marks: PaperItem,
+    picture: PictureLoader,
+    fit: Callable[[UUID, Box], tuple[int, int]] | None = None,
+) -> str:
+    wide = None if fit is None else lambda asset_id: fit(asset_id, WIDE)
+    narrow = None if fit is None else lambda asset_id: fit(asset_id, NARROW)
     parts = [
         f'<section class="q"><h2>Q{number}. '
         f'<span class="m">(+{marks.marks_correct}, &minus;{abs(marks.marks_wrong)})</span></h2>',
-        blocks_html(content.get("stem"), picture),
+        blocks_html(content.get("stem"), picture, wide),
     ]
     for field, heading in (("assertion", "Assertion"), ("reason", "Reason")):
         if content.get(field):
-            parts.append(f"<p><b>{heading}</b></p>{blocks_html(content[field], picture)}")
-    for field in ("statements", "left", "right", "options"):
-        parts.append(_entries(content, field, picture))
+            parts.append(f"<p><b>{heading}</b></p>{blocks_html(content[field], picture, wide)}")
+    for field, heading in (
+        ("statements", ""),
+        ("left", "List I"),
+        ("right", "List II"),
+        ("options", ""),
+    ):
+        if heading and content.get(field):
+            parts.append(f"<p><b>{heading}</b></p>")
+        parts.append(_entries(content, field, picture, narrow))
     parts.append("</section>")
     return "".join(parts)
 
@@ -91,7 +126,10 @@ _STYLE = (
     "background:#fff;color:#000}"
     ".q{break-inside:avoid;margin:1rem 0}h2{font-size:1rem}.m{font-weight:normal;color:#444}"
     ".q>div{display:flex;gap:.6rem;align-items:baseline}.q>div p{margin:.25rem 0}"
-    "img{max-width:100%}table{border-collapse:collapse}td{padding:.2rem .5rem}"
+    ".q>div:has(img){align-items:flex-start}"  # the label beside the top of its picture
+    "img{max-width:100%;height:auto}table{border-collapse:collapse}td{padding:.2rem .5rem}"
+    ".sec,.sec+p{break-after:avoid}"  # a heading is never left alone at the foot of a page
+    "[mathvariant=bold]{font-weight:bold}"  # browsers ignore the MathML attribute itself
     ".org{font-weight:bold;text-align:center;margin:0}.sec{border-bottom:1px solid #000;"
     "margin-top:1.5rem}h3.sec{border-bottom:none}.ins ol{padding-left:1.2rem}"
     "@media print{.key{break-before:page}}"
@@ -126,8 +164,23 @@ def paper_html(
     ``only_solutions`` gives the solutions booklet instead. Every text is escaped."""
     require(principal, Action.CREATE_QUESTIONS)
 
+    loaded: dict[UUID, CleanImage] = {}
+
+    def load(asset_id: UUID) -> CleanImage:
+        if asset_id not in loaded:
+            loaded[asset_id] = read_picture(session, storage, asset_id)
+        return loaded[asset_id]
+
     def picture(asset_id: UUID) -> tuple[str, bytes]:
-        return read_image(session, storage, asset_id)
+        found = load(asset_id)
+        return found.content_type, found.data
+
+    def fit(asset_id: UUID, box: Box) -> tuple[int, int]:
+        found = load(asset_id)
+        return display_size(found.width, found.height, box)
+
+    def solution(content: dict[str, Any]) -> str:
+        return blocks_html(content.get("solution"), picture, lambda asset_id: fit(asset_id, WIDE))
 
     contents: list[dict[str, Any]] = []
     for item in items:
@@ -156,7 +209,7 @@ def paper_html(
             + f'<{tag} class="sec">{escape(section.title)}</{tag}>{note}'
         )
     paper = [
-        before.get(n - 1, "") + _question(n, c, i, picture)
+        before.get(n - 1, "") + _question(n, c, i, picture, fit)
         for n, (c, i) in enumerate(zip(contents, items, strict=True), 1)
     ]
     key = "".join(
@@ -166,8 +219,7 @@ def paper_html(
     tail = f'<section class="key"><h1>Answer key</h1><table border="1">{key}</table></section>'
     if only_solutions:
         booklet = "".join(
-            f'<section class="q"><h2>Solution {n}</h2>{blocks_html(c.get("solution"), picture)}'
-            "</section>"
+            f'<section class="q"><h2>Solution {n}</h2>{solution(c)}</section>'
             if c.get("solution")
             else f'<section class="q"><h2>Solution {n}</h2><p class="m">No solution yet.</p>'
             "</section>"
@@ -183,8 +235,7 @@ def paper_html(
     if solutions:
         for n, c in enumerate(contents, 1):
             if c.get("solution"):
-                body = blocks_html(c.get("solution"), picture)
-                tail += f'<section class="q"><h2>Solution {n}</h2>{body}</section>'
+                tail += f'<section class="q"><h2>Solution {n}</h2>{solution(c)}</section>'
     return (
         '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">'
         f"<title>{escape(name)}</title><style>{_STYLE}</style></head><body>"
