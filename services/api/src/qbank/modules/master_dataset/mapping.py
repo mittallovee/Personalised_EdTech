@@ -90,6 +90,7 @@ def _extras(s: SourceQuestion, m: Mapped) -> None:
         m.flag("passage_unlinked")
     m.put("src.id", s.question_id)
     m.put("src.paper", s.paper_id)
+    m.put("src.name", s.source_name)
     m.put("src.original_qno", s.original_qno)
     m.put("src.tag_source", s.tag_source)
     m.put("src.tag_confidence", s.tag_confidence)

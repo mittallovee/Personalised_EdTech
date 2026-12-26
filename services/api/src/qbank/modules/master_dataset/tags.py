@@ -2,8 +2,9 @@
 
 The file has one JSON object per line: ``source_id`` (the dataset's question id), ``topic`` (a topic
 name of the chapter), ``primary`` and ``secondary`` (concept names), ``difficulty`` (1 to 10),
-``bloom`` and ``confidence``. Names are looked up in the Master's lists; a concept name that is not
-there yet is created under the question's subject. Nothing here reads question text.
+``bloom``, ``confidence`` and optionally ``tagger`` (which AI made the tag). Names are looked up in
+the Master's lists; a concept name that is not there yet is created under the question's subject.
+Nothing here reads question text.
 """
 
 import json
@@ -23,6 +24,7 @@ class Tag:
     difficulty: int | None = None
     bloom: str | None = None
     confidence: float = 0.0
+    tagger: str = ""
 
 
 def _text(value: object) -> str:
@@ -60,6 +62,7 @@ def read_tags(path: Path) -> dict[str, Tag]:
                 confidence=float(confidence)
                 if isinstance(confidence, int | float) and not isinstance(confidence, bool)
                 else 0.0,
+                tagger=_text(row.get("tagger"))[:40],
             )
     return found
 
