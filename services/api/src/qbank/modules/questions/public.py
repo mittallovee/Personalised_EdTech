@@ -47,6 +47,7 @@ from qbank.modules.questions.quick_publish import publish_ready_draft
 from qbank.modules.questions.routing import Reviewer, list_reviewers, my_subjects, set_subjects
 from qbank.modules.questions.rules import DEFAULT_RULES, Rules
 from qbank.modules.questions.service import check_storable, create_question
+from qbank.modules.questions.text_correction import ids_by_code, replace_untouched_text
 from qbank.modules.questions.translation import structure_matches
 from qbank.modules.questions.validate import QUESTION_TYPES, validate_content
 from qbank.modules.search.public import DuplicateCandidate
@@ -84,6 +85,7 @@ __all__ = [
     "duplicate_key",
     "duplicates_of_content",
     "get_passage",
+    "ids_by_code",
     "list_extras",
     "list_queue",
     "list_reviewers",
@@ -97,6 +99,7 @@ __all__ = [
     "queue_counts",
     "read_for_ai",
     "reindex_bank",
+    "replace_untouched_text",
     "save_passage",
     "set_subjects",
     "source_counts",

@@ -625,6 +625,45 @@ def _publish_loaded(args: argparse.Namespace) -> int:
     return 0
 
 
+def _correct_loaded(args: argparse.Namespace) -> int:
+    """Convert loaded questions again from the dataset (L-07); safe to run again."""
+    import json
+    import sqlite3
+
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from qbank.core.config import Settings
+    from qbank.modules.master_dataset.public import MasterRequired, correct_loaded
+
+    database = Database(Settings().database_url)
+    try:
+        codes = None
+        if args.codes is not None:  # one code a line, or a CSV whose first column is the code
+            lines = args.codes.read_text(encoding="utf-8-sig").splitlines()
+            values = [line.split(",")[0].strip() for line in lines]
+            codes = {value for value in values if value and value.lower() != "code"}
+        result = correct_loaded(
+            database,
+            args.source,
+            codes=codes,
+            preview=args.dry_run,
+            progress=lambda line: print(line, file=sys.stderr, flush=True),
+        )
+    except MasterRequired:
+        print("Master or active Owner missing. Run qbank ensure-master.", file=sys.stderr)
+        return 1
+    except SQLAlchemyError:
+        print("DATASET_DATABASE_FAILED", file=sys.stderr)
+        return 1
+    except sqlite3.Error, OSError, UnicodeError:
+        print("DATASET_READ_FAILED", file=sys.stderr)
+        return 1
+    finally:
+        database.dispose()
+    print(json.dumps(dict(result)))
+    return 0
+
+
 def _dataset_source_names(args: argparse.Namespace) -> int:
     """M15 15a2: a one-time update, safe to run again (it never changes a note already there)."""
     import json
@@ -697,6 +736,14 @@ def main(argv: list[str] | None = None) -> int:
     dataset.add_argument("--limit", type=int)
     dataset.add_argument("--json", action="store_true")
     dataset.set_defaults(handler=_load_dataset)
+    correct = commands.add_parser(
+        "correct-loaded",
+        help="Convert loaded questions again and publish the corrected ones; edited ones are kept",
+    )
+    correct.add_argument("--source", type=Path, required=True, help="The dataset file")
+    correct.add_argument("--codes", type=Path, help="Only these questions (one code per line)")
+    correct.add_argument("--dry-run", action="store_true", help="Count only; write nothing")
+    correct.set_defaults(handler=_correct_loaded)
     names = commands.add_parser(
         "dataset-source-names",
         help="Give questions loaded before 2026-12-26 their dataset source name (one-time)",
