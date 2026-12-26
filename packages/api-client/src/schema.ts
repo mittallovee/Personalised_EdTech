@@ -4240,6 +4240,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/dataset-copies/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The subjects and chapters a copy from this coaching can be limited to (M14-D6)
+         * @description Platform admin only. Names and ids of the active syllabus; nothing else.
+         */
+        get: operations["source_places_api_v1_platform_dataset_copies_places_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dataset-copies": {
         parameters: {
             query?: never;
@@ -8077,6 +8097,16 @@ export interface components {
              */
             role: "PAPER" | "KEY" | "SOLUTIONS" | "MIXED" | "OTHER";
         };
+        /** PlaceOut */
+        PlaceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** ProblemOut */
         ProblemOut: {
             /** Code */
@@ -9313,6 +9343,14 @@ export interface components {
             data: components["schemas"]["SourceOut"][];
             page: components["schemas"]["PageInfo"];
         };
+        /** SourcePlaces */
+        SourcePlaces: {
+            /**
+             * Subjects
+             * @description Each subject, named with its class, and its chapters, in syllabus order.
+             */
+            subjects: components["schemas"]["SubjectPlaces"][];
+        };
         /** StartLinkRun */
         StartLinkRun: {
             /**
@@ -9521,6 +9559,18 @@ export interface components {
              * @description What the numbers leave out: old file versions kept for 30 days and backups.
              */
             note: string;
+        };
+        /** SubjectPlaces */
+        SubjectPlaces: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Chapters */
+            chapters: components["schemas"]["PlaceOut"][];
         };
         /** SwapIn */
         SwapIn: {
@@ -27440,6 +27490,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DatasetCopyOut"];
+                };
+            };
+            /** @description The request is not valid (`MALFORMED_REQUEST`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed to do this (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such copy, or the feature is off (`NOT_FOUND`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not waiting for this step (`COPY_STATE`) or already open (`COPY_OPEN`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    source_places_api_v1_platform_dataset_copies_places_get: {
+        parameters: {
+            query: {
+                organization_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcePlaces"];
                 };
             };
             /** @description The request is not valid (`MALFORMED_REQUEST`) */
