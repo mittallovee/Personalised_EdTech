@@ -36,6 +36,7 @@ from qbank.modules.search.public import (
     ChapterDrawSpec,
     chapter_counts,
     draw_by_chapter,
+    published_facts,
 )
 from qbank.modules.taxonomy.public import syllabus_of
 
@@ -327,3 +328,153 @@ def _fill(
     result.shortages += [
         Shortage(g, row, chapter, band, n) for (row, chapter, band), n in short.items()
     ]
+
+
+# --- M15 15c: swap one question, and save exactly what was previewed -----------------------------
+
+
+def _usable_ref(
+    session: Session, principal: Principal, master_id: UUID
+) -> tuple[UUID, UUID] | None:
+    ref = published_refs(session, principal, [master_id]).get(master_id)
+    if ref is None or ref.revision_id not in printable(session, principal, [ref.revision_id]):
+        return None
+    return ref.version_id, ref.revision_id
+
+
+def _place_of(
+    session: Session, recipe: Recipe, group: int, row: int
+) -> tuple[Group, Row, list[UUID]]:
+    if not 0 <= group < len(recipe.groups) or not 0 <= row < len(recipe.rows):
+        raise _bad("No such place on the paper.")
+    chosen = recipe.groups[group]
+    return chosen, recipe.rows[row], _chapters(session, chosen)
+
+
+def swap_one(
+    session: Session,
+    principal: Principal,
+    recipe: Recipe,
+    *,
+    group: int,
+    row: int,
+    chapter_id: UUID,
+    band: Band,
+    avoid: list[UUID],
+) -> PaperPick | None:
+    """Another question for one place: same chapter, type and band (M15 design §2, step 6), not
+    one of ``avoid`` (the paper's questions and those already swapped out) nor of their families.
+    None when the bank has no other."""
+    require(principal, Action.CREATE_QUESTIONS)
+    _, wanted, chapters = _place_of(session, recipe, group, row)
+    if chapter_id not in chapters:
+        raise _bad("The chapter is not one of this subject's chosen chapters.")
+    only = (
+        masters_from_sources(session, principal, list(recipe.sources)) if recipe.sources else None
+    )
+    leave_out = (_used(session) if recipe.leave_out_used else ()) + tuple(avoid)
+    families = {f.family_id for f in published_facts(session, principal, avoid).values()}
+    low, high = BAND_RANGE[band]
+    found = draw_by_chapter(
+        session,
+        principal,
+        ChapterDrawSpec(
+            question_type=wanted.question_type,
+            chapter_ids=(chapter_id,),
+            per_chapter=25,
+            seed=recipe.seed + len(avoid),  # another order after each swap
+            difficulty_min=low,
+            difficulty_max=high,
+            language=recipe.language,
+            leave_out=leave_out,
+            only=only,
+        ),
+    ).get(chapter_id, [])
+    for drawn in found:
+        if drawn.family_id in families:
+            continue
+        ref = _usable_ref(session, principal, drawn.master_id)
+        if ref is None:
+            continue
+        return PaperPick(
+            group=group,
+            row=row,
+            master_id=drawn.master_id,
+            version_id=ref[0],
+            revision_id=ref[1],
+            code=drawn.code,
+            question_type=wanted.question_type,
+            chapter_id=chapter_id,
+            difficulty=drawn.difficulty,
+            band=band,
+            marks_correct=wanted.marks_correct,
+            marks_wrong=wanted.marks_wrong,
+        )
+    return None
+
+
+@dataclass(frozen=True, slots=True)
+class Chosen:
+    group: int
+    row: int
+    master_id: UUID
+
+
+def check_picks(
+    session: Session, principal: Principal, recipe: Recipe, chosen: list[Chosen]
+) -> list[PaperPick]:
+    """The previewed paper as the person left it (after swaps and removals), checked again: every
+    question published, readable, printable, of its row's type, in one of its group's chapters,
+    one per family, and no row with more questions than the pattern asks."""
+    require(principal, Action.CREATE_QUESTIONS)
+    if not chosen:
+        raise _bad("A paper needs at least one question.")
+    facts = published_facts(session, principal, [c.master_id for c in chosen])
+    counted: dict[tuple[int, int], int] = {}
+    families: set[UUID] = set()
+    picks: list[PaperPick] = []
+    for c in chosen:
+        _, wanted, chapters = _place_of(session, recipe, c.group, c.row)
+        fact = facts.get(c.master_id)
+        ref = _usable_ref(session, principal, c.master_id) if fact else None
+        if fact is None or ref is None:
+            raise _bad("A chosen question is no longer published, or cannot be printed.")
+        if fact.question_type != wanted.question_type or fact.chapter_id not in chapters:
+            raise _bad("A chosen question does not fit its place on the paper.")
+        if fact.family_id in families:
+            raise _bad("Two chosen questions are versions of the same question.")
+        families.add(fact.family_id)
+        counted[(c.group, c.row)] = counted.get((c.group, c.row), 0) + 1
+        if counted[(c.group, c.row)] > wanted.count:
+            raise _bad("A row has more questions than the pattern asks for.")
+        picks.append(
+            PaperPick(
+                group=c.group,
+                row=c.row,
+                master_id=c.master_id,
+                version_id=ref[0],
+                revision_id=ref[1],
+                code=fact.code,
+                question_type=fact.question_type,
+                chapter_id=fact.chapter_id,
+                difficulty=fact.difficulty,
+                band=_band_of(fact.difficulty),
+                marks_correct=wanted.marks_correct,
+                marks_wrong=wanted.marks_wrong,
+            )
+        )
+    picks.sort(key=lambda p: (p.group, p.row))
+    return picks
+
+
+def _band_of(difficulty: int | None) -> Band:
+    for band in (Band.EASY, Band.MIDDLE, Band.HARD):
+        low, high = BAND_RANGE[band]
+        if (
+            difficulty is not None
+            and low is not None
+            and high is not None
+            and low <= difficulty <= high
+        ):
+            return band
+    return Band.ANY

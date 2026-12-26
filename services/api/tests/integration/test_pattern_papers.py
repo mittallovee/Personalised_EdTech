@@ -11,6 +11,7 @@ from qbank.core.db import Database
 from qbank.core.ids import new_id
 from qbank.core.tenancy import TenantContext
 from qbank.modules.questions.models import QuestionExtra
+from qbank.modules.quicktests.models import QuickTest
 from qbank.modules.taxonomy.models import TaxonomyNode
 from tests.integration.conftest import Member, MigratedDatabase, make_member, sign_in
 from tests.integration.question_support import Catalogue, seed_catalogue
@@ -260,3 +261,72 @@ def test_another_coachings_subjects_and_questions_never_appear(
     # Their own empty subject draws nothing of ours: everything is short.
     empty = ok(client.post(DRAW, json=pattern(theirs, 2), headers=outsider))
     assert empty["picks"] == [] and sum(s["short"] for s in empty["shortages"]) == 2
+
+
+def test_a_swap_keeps_chapter_type_and_band_and_never_brings_back_a_paper_question(
+    client: TestClient, team: dict[str, Member], catalogue: Catalogue, bank: dict[str, Any]
+) -> None:
+    admin = as_(client, team, "admin")
+    easy = {"easy": 100, "middle": 0, "hard": 0}
+    body = pattern(catalogue, 2, mix=easy)
+    drawn = ok(client.post(DRAW, json=body, headers=admin))
+    kinematics = next(p for p in drawn["picks"] if chapter_of(p, catalogue, bank) == "kinematics")
+    paper = [p["master_id"] for p in drawn["picks"]]
+    place = {"group": 0, "row": 0, "chapter_id": kinematics["chapter_id"], "band": "EASY"}
+    swapped = ok(
+        client.post(f"{DRAW[:-5]}/swap", json={**body, **place, "avoid": paper}, headers=admin)
+    )
+    assert swapped["chapter_id"] == kinematics["chapter_id"]
+    assert 1 <= swapped["difficulty"] <= 3 and swapped["master_id"] not in paper
+    # Kinematics has 3 easy questions: after two swaps there is no other one.
+    seen = [*paper, swapped["master_id"]]
+    third = ok(
+        client.post(f"{DRAW[:-5]}/swap", json={**body, **place, "avoid": seen}, headers=admin)
+    )
+    none_left = client.post(
+        f"{DRAW[:-5]}/swap",
+        json={**body, **place, "avoid": [*seen, third["master_id"]]},
+        headers=admin,
+    )
+    assert none_left.status_code == 409
+    assert none_left.json()["error"]["code"] == "TEST_NO_OTHER_QUESTION"
+
+
+def test_the_previewed_paper_is_saved_as_it_was_left_and_checked_again(
+    client: TestClient,
+    team: dict[str, Member],
+    catalogue: Catalogue,
+    bank: dict[str, Any],
+    owner_db: Database,
+) -> None:
+    author = as_(client, team, "author")
+    draft = ok(client.post(QUESTIONS, json={"content": ready_for(catalogue)}, headers=author))
+    admin = as_(client, team, "admin")
+    body = pattern(catalogue, 3)
+    drawn = ok(client.post(DRAW, json=body, headers=admin))
+    # The person removed the last question: two of three are saved, in their order.
+    kept = [{"group": 0, "row": 0, "master_id": p["master_id"]} for p in drawn["picks"][:2]]
+    saved = ok(
+        client.post(f"{TESTS}/pattern", json={**body, "name": "Kept", "picks": kept}, headers=admin)
+    )
+    assert [q["master_id"] for q in saved["questions"]] == [k["master_id"] for k in kept]
+    with owner_db.transaction(TenantContext(organization_id=team["owner"].org_id)) as session:
+        spec = session.get(QuickTest, UUID(saved["id"])).spec  # type: ignore[union-attr]
+    assert spec["kind"] == "PATTERN" and spec["layout"] == [[0, 0], [0, 0]]
+
+    too_many = [{"group": 0, "row": 0, "master_id": m} for m in bank["kinematics"]]
+    refused = client.post(
+        f"{TESTS}/pattern", json={**body, "name": "X", "picks": too_many}, headers=admin
+    )
+    assert refused.json()["error"]["code"] == "TEST_PATTERN_INVALID"  # 4 in a row of 3
+    twice = [kept[0], kept[0]]
+    again = client.post(
+        f"{TESTS}/pattern", json={**body, "name": "X", "picks": twice}, headers=admin
+    )
+    assert again.json()["error"]["code"] == "TEST_PATTERN_INVALID"  # the same question twice
+
+    unpublished = [{"group": 0, "row": 0, "master_id": draft["id"]}]
+    bad = client.post(
+        f"{TESTS}/pattern", json={**body, "name": "X", "picks": unpublished}, headers=admin
+    )
+    assert bad.status_code == 422 and bad.json()["error"]["code"] == "TEST_PATTERN_INVALID"

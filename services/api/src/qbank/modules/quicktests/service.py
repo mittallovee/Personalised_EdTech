@@ -18,7 +18,7 @@ from qbank.core.storage import Storage
 from qbank.modules.audit.public import record_event
 from qbank.modules.questions.public import PaperItem, paper_html, printable, published_refs
 from qbank.modules.quicktests.models import QuickTest, QuickTestItem
-from qbank.modules.quicktests.paper import Recipe, draw_paper
+from qbank.modules.quicktests.paper import Chosen, Recipe, check_picks, draw_paper
 from qbank.modules.search.public import DrawSpec, draw_questions
 
 MOST_QUESTIONS = 200
@@ -188,22 +188,33 @@ def save_pattern(
     *,
     total_minutes: int | None,
     request_id: str | None,
+    chosen: list[Chosen] | None = None,
 ) -> tuple[QuickTest, list[QuickTestItem]]:
-    """M15 15a. Draw from a pattern and save, or refuse with what is short (never fill quietly)."""
+    """M15 15a, 15c. Save the paper the person previewed (``chosen``, checked again), or with no
+    ``chosen`` draw it now; a draw with anything short is refused (never filled quietly)."""
     organization_id = _organization(principal)
-    drawn = draw_paper(session, principal, recipe)
-    if drawn.shortages:
-        raise ValidationFailed(
-            "The bank does not have enough published questions for this test.",
-            code="BANK_TOO_SMALL",
-            details={"shortages": len(drawn.shortages)},
-        )
-    minutes = total_minutes or ceil(len(drawn.picks) * MINUTES_A_QUESTION)
+    if chosen is not None:
+        picks = check_picks(session, principal, recipe, chosen)
+    else:
+        drawn = draw_paper(session, principal, recipe)
+        if drawn.shortages:
+            raise ValidationFailed(
+                "The bank does not have enough published questions for this test.",
+                code="BANK_TOO_SMALL",
+                details={"shortages": len(drawn.shortages)},
+            )
+        picks = drawn.picks
+    minutes = total_minutes or ceil(len(picks) * MINUTES_A_QUESTION)
     test = QuickTest(
         organization_id=organization_id,
         name=name,
         seed=recipe.seed,
-        spec={"kind": "PATTERN", "recipe": recipe_json(recipe)},
+        spec={
+            "kind": "PATTERN",
+            "recipe": recipe_json(recipe),
+            # Each position's subject group and pattern row, for the printed sections (15d).
+            "layout": [[p.group, p.row] for p in picks],
+        },
         total_seconds=minutes * 60,
         created_by=principal.user_id,
     )
@@ -222,7 +233,7 @@ def save_pattern(
             marks_correct=p.marks_correct,
             marks_wrong=p.marks_wrong,
         )
-        for n, p in enumerate(drawn.picks, 1)
+        for n, p in enumerate(picks, 1)
     ]
     session.add_all(items)
     session.flush()
@@ -236,7 +247,12 @@ def save_pattern(
         actor_is_platform=principal.acting_organization_id is not None,
         request_id=request_id,
         before=None,
-        after={"seed": test.seed, "questions": len(items), "kind": "PATTERN"},
+        after={
+            "seed": test.seed,
+            "questions": len(items),
+            "kind": "PATTERN",
+            "previewed": chosen is not None,
+        },
     )
     return test, items
 

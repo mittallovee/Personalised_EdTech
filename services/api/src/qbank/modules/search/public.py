@@ -17,6 +17,7 @@ from qbank.modules.search.draw import (
     chapter_counts,
     draw_by_chapter,
     draw_questions,
+    published_facts,
 )
 from qbank.modules.search.duplicates import (
     MAX_CANDIDATES,
@@ -52,6 +53,7 @@ __all__ = [
     "embedding_progress",
     "family_rows",
     "find_duplicates",
+    "published_facts",
     "queue_backfill",
     "save_entry",
     "shared_codes",
