@@ -45,6 +45,7 @@ export type Page =
   | "trends"
   | "coverage"
   | "tests"
+  | "test-paper"
   | "review"
   | "notifications"
   | "passages"
@@ -77,7 +78,14 @@ function menu(me: Me): Group[] {
     show,
   });
   return [
-    { title: "Tests", open: true, entries: [link("tests", "/tests", "Create test", coaching)] },
+    {
+      title: "Tests",
+      open: true,
+      entries: [
+        link("test-paper", "/tests/paper", "Test paper", coaching),
+        link("tests", "/tests", "Quick test", coaching),
+      ],
+    },
     {
       title: "Questions",
       open: true,
