@@ -86,28 +86,66 @@ const ADVANCED: Record<string, RowForm[]> = {
     row("INTEGER", 6, 4, 0),
     row("NUMERICAL", 4, 3, 0),
   ],
+  "2022-1": [row("NUMERICAL", 8, 3, 0), row("MULTI_CORRECT", 6, 4, -2), row("MATCHING", 4, 3, -1)],
+  "2022-2": [row("SINGLE_DIGIT", 8, 3, -1), row("MULTI_CORRECT", 6, 4, -2), row("SCQ", 4, 3, -1)],
+  "2021-1": [
+    row("SCQ", 4, 3, -1),
+    row("NUMERICAL", 6, 2, 0),
+    row("MULTI_CORRECT", 6, 4, -2),
+    row("INTEGER", 3, 4, 0),
+  ],
+  "2021-2": [
+    row("MULTI_CORRECT", 6, 4, -2),
+    row("NUMERICAL", 6, 2, 0),
+    row("SCQ", 4, 3, -1),
+    row("INTEGER", 3, 4, 0),
+  ],
+  "2020-1": [row("SCQ", 6, 3, -1), row("MULTI_CORRECT", 6, 4, -2), row("NUMERICAL", 6, 4, 0)],
+  "2020-2": [
+    row("SINGLE_DIGIT", 6, 3, -1),
+    row("MULTI_CORRECT", 6, 4, -2),
+    row("NUMERICAL", 6, 4, 0),
+  ],
 };
 
-const PAIRS =
-  "Its last section is numerical questions in pairs on one paragraph; until the bank has such pairs they are drawn as ordinary numerical questions.";
+const UNTIL = "until the bank has linked questions they are drawn as ordinary ones.";
+const PAIRS = `Its last section is numerical questions in pairs on one paragraph; ${UNTIL}`;
+const STEMS = `Section 2 is three question stems with two numerical questions each; ${UNTIL}`;
+
+/** Papers whose sections share a paragraph or a question stem, which the bank cannot pair yet. */
+const NOTES: Record<string, string> = {
+  "2026-2": PAIRS,
+  "2024-2": PAIRS,
+  "2023-2": PAIRS,
+  "2021-1": STEMS,
+  "2021-2": `Section 2 is three question stems with two numerical questions each, and section 3 is two paragraphs with two single correct questions each; ${UNTIL}`,
+};
 
 function advanced(year: string): Preset[] {
   const one = ADVANCED[`${year}-1`]!;
   const two = ADVANCED[`${year}-2`]!;
-  const paired = year !== "2025";
+  const [noteOne, noteTwo] = [NOTES[`${year}-1`], NOTES[`${year}-2`]];
+  const both = [noteOne && `Paper 1: ${noteOne}`, noteTwo && `Paper 2: ${noteTwo}`]
+    .filter(Boolean)
+    .join(" ");
   return [
-    { key: `ADV-${year}-1`, label: `JEE Advanced ${year}, Paper 1`, rows: one },
+    {
+      key: `ADV-${year}-1`,
+      label: `JEE Advanced ${year}, Paper 1`,
+      rows: one,
+      ...(noteOne ? { note: noteOne } : {}),
+    },
     {
       key: `ADV-${year}-2`,
       label: `JEE Advanced ${year}, Paper 2`,
       rows: two,
-      ...(paired ? { note: PAIRS } : {}),
+      ...(noteTwo ? { note: noteTwo } : {}),
     },
     {
       key: `ADV-${year}-12`,
       label: `JEE Advanced ${year}, both papers`,
       rows: [...one, ...two],
-      ...(paired ? { note: PAIRS } : {}),
+      ...(both ? { note: both } : {}),
     },
   ];
 }
@@ -140,7 +178,7 @@ export const PRESETS: Preset[] = [
     rows: [row("SCQ", 35, 4, -1), row("SCQ", 15, 4, -1)],
     note: `${CHECK} The second section is the 15 that students choose 10 of.`,
   },
-  ...["2026", "2025", "2024", "2023"].flatMap(advanced),
+  ...["2026", "2025", "2024", "2023", "2022", "2021", "2020"].flatMap(advanced),
 ];
 
 export const CUSTOM = "CUSTOM";
