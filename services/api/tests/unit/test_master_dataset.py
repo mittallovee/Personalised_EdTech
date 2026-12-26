@@ -319,3 +319,24 @@ def test_a_subscript_after_a_bracket_is_kept() -> None:
     blocks, notes = convert("Pb(NO~3~)~2~ forms", lambda _: None)
     assert "~" not in blocks[0]["text"]
     assert notes == []
+
+
+@pytest.mark.parametrize(
+    ("source", "text"),
+    [
+        ("5m in first\\\n2 seconds", "5m in first\n2 seconds"),
+        ("so\\\n\nnow", "so"),  # before an empty line the backslash still goes
+        ("the end\\", "the end"),
+        ("a $x$\\\nb", "a \\(x\\)\nb"),
+        ("a real one\\\\\nb", "a real one\\\\\nb"),  # two make one written backslash
+        ("in text \\ and on", "in text \\\\ and on"),
+    ],
+)
+def test_a_backslash_that_only_breaks_the_line_is_not_printed(source: str, text: str) -> None:
+    blocks, _ = convert(source, lambda _: None)
+    assert blocks[0] == {"kind": "paragraph", "text": text}
+
+
+def test_line_ends_inside_an_equation_are_left_alone() -> None:
+    blocks, _ = convert("$$a \\\\\n b\\\n c$$", lambda _: None)
+    assert blocks == [{"kind": "equation", "format": "latex", "source": "a \\\\\nb\\\nc"}]
