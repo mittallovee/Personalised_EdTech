@@ -25428,6 +25428,105 @@
         ]
       }
     },
+    "/api/v1/platform/dataset-copies/places": {
+      "get": {
+        "tags": [
+          "dataset copy"
+        ],
+        "summary": "The subjects and chapters a copy from this coaching can be limited to (M14-D6)",
+        "description": "Platform admin only. Names and ids of the active syllabus; nothing else.",
+        "operationId": "source_places_api_v1_platform_dataset_copies_places_get",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Organization Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcePlaces"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid (`MALFORMED_REQUEST`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed to do this (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such copy, or the feature is off (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not waiting for this step (`COPY_STATE`) or already open (`COPY_OPEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/dataset-copies": {
       "get": {
         "tags": [
@@ -34218,6 +34317,25 @@
         ],
         "title": "PlaceFile"
       },
+      "PlaceOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "PlaceOut"
+      },
       "ProblemOut": {
         "properties": {
           "code": {
@@ -36873,6 +36991,23 @@
         ],
         "title": "SourcePage"
       },
+      "SourcePlaces": {
+        "properties": {
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectPlaces"
+            },
+            "type": "array",
+            "title": "Subjects",
+            "description": "Each subject, named with its class, and its chapters, in syllabus order."
+          }
+        },
+        "type": "object",
+        "required": [
+          "subjects"
+        ],
+        "title": "SourcePlaces"
+      },
       "StartLinkRun": {
         "properties": {
           "subject_id": {
@@ -37293,6 +37428,33 @@
           "note"
         ],
         "title": "StorageOut"
+      },
+      "SubjectPlaces": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "chapters": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceOut"
+            },
+            "type": "array",
+            "title": "Chapters"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "chapters"
+        ],
+        "title": "SubjectPlaces"
       },
       "SwapIn": {
         "properties": {
