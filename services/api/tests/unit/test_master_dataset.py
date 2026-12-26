@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+import time
 from contextlib import closing
 from dataclasses import asdict, replace
 from hashlib import sha256
@@ -244,6 +245,74 @@ def test_lettered_options_and_keys_are_read_like_numbered_ones() -> None:
 def test_markdown_escapes_become_plain_text(source: str, text: str) -> None:
     blocks, _ = convert(source, lambda _: None)
     assert blocks == [{"kind": "paragraph", "text": text}]
+
+
+@pytest.mark.parametrize(
+    ("source", "text"),
+    [
+        # A letter in italics or bold before the mark must not shift the pairing of the marks.
+        ("*x*^2^ + 1", r"\(x^{2}\) + 1"),
+        ("*x*^2^ – 2*x*^3^ = 0", r"\(x^{2}\) – 2\(x^{3}\) = 0"),  # noqa: RUF001
+        ("charges *Q*~1~, *Q*~2~", r"charges \(Q_{1}\), \(Q_{2}\)"),
+        ("**v**~0~ = 2 m/s", r"\(v_{0}\) = 2 m/s"),
+        ("2*^x^* – 1", r"\(2^{x}\) – 1"),  # noqa: RUF001
+        ("x^*n*^ terms", r"\(x^{n}\) terms"),
+        # Greek letters, bars, whole numbers, escaped brackets, and a mark with nothing before it.
+        ("θ^2^ and ρ~0~", r"\(θ^{2}\) and \(ρ_{0}\)"),  # noqa: RUF001
+        ("|z|^2^", r"|z\(|^{2}\)"),
+        ("10^3^ m", r"\(10^{3}\) m"),
+        (r"\[XeF~3~\]^+^", r"[Xe\(F_{3}\)\(]^{+}\)"),
+        ("^238^U decays", r"\({}^{238}\)U decays"),
+        ("O~7~^2–^", r"\(O_{7}\)\({}^{2–}\)"),  # noqa: RUF001
+        # One superscript written in two pieces is one superscript.
+        ("a^n^^–1^", r"\(a^{n–1}\)"),  # noqa: RUF001
+        ("*e^x^*^/*L*^", r"\(e^{x/L}\)"),
+        ("*T~1~*~/2~", r"\(T_{1/2}\)"),
+        ("5^#^ and 6^&^", r"\(5^{\#}\) and \(6^{\&}\)"),
+        # Not powers or subscripts: spaces inside, a doubled mark, an escaped mark, math.
+        ("about ~10 m and ~20 m", "about ~10 m and ~20 m"),
+        ("~~(0)~~ kept", "~~(0)~~ kept"),
+        (r"a\^b^ stays", "a^b^ stays"),
+        (r"$a^*$ and $b^*$", r"\(a^*\) and \(b^*\)"),
+    ],
+)
+def test_powers_and_subscripts(source: str, text: str) -> None:
+    blocks, _ = convert(source, lambda _: None)
+    assert blocks == [{"kind": "paragraph", "text": text}]
+
+
+@pytest.mark.parametrize(
+    ("source", "text"),
+    [
+        # Italics around math must not eat the asterisk inside the math.
+        ("*Find $2*3$ now*", r"Find \(2*3\) now"),
+        # Math is never rewritten.
+        (r"$\text{A~1~~2~B}$", r"\(\text{A~1~~2~B}\)"),
+        # Struck-through runs are not two halves of one subscript.
+        ("~~1~~+~~2~~", "~~1~~+~~2~~"),
+        # A doubled backslash must not close the math early.
+        (r"x^a\\)b^", r"x^a\\)b^"),
+        # An escaped space stays a space.
+        (r"x^a\ b^", r"\(x^{a\ b}\)"),
+        ("3.5^2^", r"\(3.5^{2}\)"),
+    ],
+)
+def test_powers_leave_other_text_alone(source: str, text: str) -> None:
+    blocks, _ = convert(source, lambda _: None)
+    assert blocks == [{"kind": "paragraph", "text": text}]
+
+
+def test_a_picture_name_with_marks_is_not_rewritten() -> None:
+    blocks, _ = convert("![A](asset:x~a~~b~)", {"x~a~~b~": IMAGE_ID}.get)
+    assert blocks == [{"kind": "image", "asset_id": IMAGE_ID, "alt_text": "A"}]
+
+
+def test_a_very_long_number_is_read_quickly() -> None:
+    # The match must not retry from every digit: this would take minutes if it did.
+    start = time.perf_counter()
+    blocks, _ = convert("1" * 100_000, lambda _: None)
+    assert blocks == [{"kind": "paragraph", "text": "1" * 100_000}]
+    assert time.perf_counter() - start < 5
 
 
 def test_a_subscript_after_a_bracket_is_kept() -> None:
