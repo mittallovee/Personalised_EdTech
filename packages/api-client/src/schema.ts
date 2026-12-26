@@ -8162,6 +8162,13 @@ export interface components {
             /** Bytes */
             bytes: number;
         };
+        /** QuestionSourceOut */
+        QuestionSourceOut: {
+            /** Name */
+            name: string;
+            /** Questions */
+            questions: number;
+        };
         /** QuestionSummary */
         QuestionSummary: {
             /**
@@ -9028,10 +9035,43 @@ export interface components {
              */
             distance: string | null;
         };
+        /** SourceOut */
+        SourceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "BOOK" | "MODULE" | "TEST_SERIES" | "PYQ_PAPER" | "OTHER";
+            /** Name */
+            name: string;
+            /**
+             * State
+             * @description DEPRECATED sources cannot be chosen for new questions.
+             * @enum {string}
+             */
+            state: "ACTIVE" | "DEPRECATED";
+            /** Revision */
+            revision: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** SourcePage */
         SourcePage: {
             /** Data */
-            data: components["schemas"]["qbank__modules__taxonomy__schemas__SourceOut"][];
+            data: components["schemas"]["SourceOut"][];
             page: components["schemas"]["PageInfo"];
         };
         /** StartLinkRun */
@@ -9788,46 +9828,6 @@ export interface components {
         VersionsOut: {
             /** Data */
             data: components["schemas"]["VersionSummary"][];
-        };
-        /** SourceOut */
-        qbank__modules__quicktests__api__SourceOut: {
-            /** Name */
-            name: string;
-            /** Questions */
-            questions: number;
-        };
-        /** SourceOut */
-        qbank__modules__taxonomy__schemas__SourceOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "BOOK" | "MODULE" | "TEST_SERIES" | "PYQ_PAPER" | "OTHER";
-            /** Name */
-            name: string;
-            /**
-             * State
-             * @description DEPRECATED sources cannot be chosen for new questions.
-             * @enum {string}
-             */
-            state: "ACTIVE" | "DEPRECATED";
-            /** Revision */
-            revision: number;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
         };
     };
     responses: never;
@@ -15593,7 +15593,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["qbank__modules__taxonomy__schemas__SourceOut"];
+                    "application/json": components["schemas"]["SourceOut"];
                 };
             };
             /** @description Not signed in (`UNAUTHENTICATED`) */
@@ -15660,7 +15660,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["qbank__modules__taxonomy__schemas__SourceOut"];
+                    "application/json": components["schemas"]["SourceOut"];
                 };
             };
             /** @description The request is not valid (`MALFORMED_REQUEST`) */
@@ -15734,7 +15734,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["qbank__modules__taxonomy__schemas__SourceOut"];
+                    "application/json": components["schemas"]["SourceOut"];
                 };
             };
             /** @description Not signed in (`UNAUTHENTICATED`) */
@@ -15831,7 +15831,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["qbank__modules__taxonomy__schemas__SourceOut"];
+                    "application/json": components["schemas"]["SourceOut"];
                 };
             };
             /** @description The request is not valid (`MALFORMED_REQUEST`) */
@@ -15919,7 +15919,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["qbank__modules__taxonomy__schemas__SourceOut"];
+                    "application/json": components["schemas"]["SourceOut"];
                 };
             };
             /** @description The request is not valid (`MALFORMED_REQUEST`) */
@@ -25177,7 +25177,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["qbank__modules__quicktests__api__SourceOut"][];
+                    "application/json": components["schemas"]["QuestionSourceOut"][];
                 };
             };
             /** @description Not signed in (`UNAUTHENTICATED`) */

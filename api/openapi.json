@@ -8403,7 +8403,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/qbank__modules__taxonomy__schemas__SourceOut"
+                  "$ref": "#/components/schemas/SourceOut"
                 }
               }
             }
@@ -8492,7 +8492,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/qbank__modules__taxonomy__schemas__SourceOut"
+                  "$ref": "#/components/schemas/SourceOut"
                 }
               }
             }
@@ -8609,7 +8609,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/qbank__modules__taxonomy__schemas__SourceOut"
+                  "$ref": "#/components/schemas/SourceOut"
                 }
               }
             }
@@ -8748,7 +8748,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/qbank__modules__taxonomy__schemas__SourceOut"
+                  "$ref": "#/components/schemas/SourceOut"
                 }
               }
             }
@@ -8876,7 +8876,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/qbank__modules__taxonomy__schemas__SourceOut"
+                  "$ref": "#/components/schemas/SourceOut"
                 }
               }
             }
@@ -22675,7 +22675,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/qbank__modules__quicktests__api__SourceOut"
+                    "$ref": "#/components/schemas/QuestionSourceOut"
                   },
                   "type": "array",
                   "title": "Response Sources Api V1 Quick Tests Sources Get"
@@ -33830,6 +33830,24 @@
         ],
         "title": "QuestionPicturesUsage"
       },
+      "QuestionSourceOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "questions": {
+            "type": "integer",
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "questions"
+        ],
+        "title": "QuestionSourceOut"
+      },
       "QuestionSummary": {
         "properties": {
           "id": {
@@ -35724,11 +35742,69 @@
         "title": "SimilarQuestion",
         "description": "A question whose meaning is close to the one asked about (F-04)."
       },
+      "SourceOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "BOOK",
+              "MODULE",
+              "TEST_SERIES",
+              "PYQ_PAPER",
+              "OTHER"
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "DEPRECATED"
+            ],
+            "title": "State",
+            "description": "DEPRECATED sources cannot be chosen for new questions."
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "state",
+          "revision",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SourceOut"
+      },
       "SourcePage": {
         "properties": {
           "data": {
             "items": {
-              "$ref": "#/components/schemas/qbank__modules__taxonomy__schemas__SourceOut"
+              "$ref": "#/components/schemas/SourceOut"
             },
             "type": "array",
             "title": "Data"
@@ -37500,82 +37576,6 @@
           "data"
         ],
         "title": "VersionsOut"
-      },
-      "qbank__modules__quicktests__api__SourceOut": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "questions": {
-            "type": "integer",
-            "title": "Questions"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "questions"
-        ],
-        "title": "SourceOut"
-      },
-      "qbank__modules__taxonomy__schemas__SourceOut": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "BOOK",
-              "MODULE",
-              "TEST_SERIES",
-              "PYQ_PAPER",
-              "OTHER"
-            ],
-            "title": "Kind"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "ACTIVE",
-              "DEPRECATED"
-            ],
-            "title": "State",
-            "description": "DEPRECATED sources cannot be chosen for new questions."
-          },
-          "revision": {
-            "type": "integer",
-            "title": "Revision"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Updated At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "kind",
-          "name",
-          "state",
-          "revision",
-          "created_at",
-          "updated_at"
-        ],
-        "title": "SourceOut"
       }
     },
     "securitySchemes": {

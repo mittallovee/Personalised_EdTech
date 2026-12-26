@@ -265,7 +265,7 @@ class PatternDrawOut(BaseModel):
     shares: list[ShareOut] = Field(description="How many questions each chapter was given.")
 
 
-class SourceOut(BaseModel):
+class QuestionSourceOut(BaseModel):
     name: str
     questions: int
 
@@ -301,9 +301,11 @@ def sources(
     principal: CurrentPrincipal,
     _flag: BuilderOn,
     database: Annotated[Database, Depends(get_database)],
-) -> list[SourceOut]:
+) -> list[QuestionSourceOut]:
     with database.transaction(principal.tenant_context) as session:
-        return [SourceOut(name=n, questions=c) for n, c in source_counts(session, principal)]
+        return [
+            QuestionSourceOut(name=n, questions=c) for n, c in source_counts(session, principal)
+        ]
 
 
 @router.post(
