@@ -34,7 +34,7 @@ class CopyReport:
     questions: Counter[str] = field(default_factory=Counter)
 
 
-def _target_owner(session: Session, target: UUID) -> Principal:
+def target_owner(session: Session, target: UUID) -> Principal:
     """The target's active Owner, who becomes the author of every copied item (M13-D8)."""
     user = active_owner(session, target)
     if user is None:
@@ -53,6 +53,8 @@ def copy_dataset(
     source: UUID,
     target: UUID,
     chunk: int = CHUNK,
+    batch: UUID | None = None,
+    note: str = "",
     progress: Callable[[str], None] | None = None,
 ) -> CopyReport:
     """Copy the source's published dataset into the target as drafts; return the counts."""
@@ -63,7 +65,7 @@ def copy_dataset(
     with database.transaction(TenantContext(organization_id=source)) as session:
         snapshot = read_syllabus(session)
     with database.transaction(TenantContext(organization_id=target)) as session:
-        mapped: SyllabusMap = write_syllabus(session, _target_owner(session, target), snapshot)
+        mapped: SyllabusMap = write_syllabus(session, target_owner(session, target), snapshot)
     report.syllabus = mapped.counts
 
     lists = {"node": mapped.nodes, "exam": mapped.exams}
@@ -77,12 +79,13 @@ def copy_dataset(
     after: UUID | None = None
     while True:
         with database.transaction(TenantContext(organization_id=source)) as session:
-            batch = read_published(session, storage, after=after, limit=chunk)
-        if not batch.questions:
+            found = read_published(session, storage, after=after, limit=chunk)
+        if not found.questions:
             break
         with database.transaction(TenantContext(organization_id=target)) as session:
-            write_drafts(session, _target_owner(session, target), storage, batch, remap, run)
-        after = batch.last
+            actor = target_owner(session, target)
+            write_drafts(session, actor, storage, found, remap, run, batch=batch, note=note)
+        after = found.last
         if progress:
             progress(f"questions {run.counts['questions_copied']}")
     report.questions = run.counts

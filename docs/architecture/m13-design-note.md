@@ -67,6 +67,12 @@
 
 - **13e** The copy engine as a function with no web in it: reads the source's published set (M13-D5) and writes drafts into the target. Its tests are M13-D9 and run on two coachings.
 - **13f** The batch job, the Approve and Accept steps (M13-D6), audit, archive-on-failure (M13-D7). Behind the flag `dataset_copy`.
+  Built in two pull requests: the service and the job first (no route, so nothing to switch on), then the routes behind the flag.
+  Each copy is one row in `dataset_copies`, which both coachings' Owners can read (row-level security: source or target). The row keeps
+  both coachings' names for the platform admin; the target's screens show only the counts, never the source's name (M13-D8). Every
+  copied question carries the free note `src.copied` ("Copied dataset, 26 Dec 2026") with the copy's id as its batch, so a failed copy
+  is archived as a whole and 13g can show the label. A copy that a stopped worker left half done is archived and marked failed on the
+  next pick-up, never resumed.
 - **13g** Platform-admin screen to start a copy; the two screens to approve and accept; the "Copied dataset" label.
 
 ## 6. Part 3: phone OTP (B-03, B-06)
