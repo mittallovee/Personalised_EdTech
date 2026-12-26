@@ -23,6 +23,10 @@ _SCRIPT = (
 _TOKEN = re.compile(IMAGE.pattern + "|" + _MATH + "|" + _SCRIPT)
 GENERIC_ALT = "Figure"  # the dataset has no picture descriptions; a person can improve it later
 _ESCAPE = re.compile(r"\\(.?)", re.DOTALL)
+# A lone backslash at a line's end is Markdown's "break the line here"; a pair is one written
+# backslash. The line break itself is kept, so only the odd backslash goes.
+_BREAK = re.compile(r"(?<!\\)((?:\\\\)*)\\(?=\n)")
+_BREAK_AT_END = re.compile(r"(?<!\\)((?:\\\\)*)\\(?=\n|\Z)")
 _PUNCTUATION = "`*_{}[]()#+-.!|~^<>$"
 # Pictures and math are read whole: nothing inside them is emphasis or a script to tidy.
 _WHOLE = r"!\[[^\]\n]*\]\(asset:[^\s)]+\)|\$\$[\s\S]+?\$\$|\$[^$\n]+\$"
@@ -106,8 +110,9 @@ def convert(text: str | None, resolve_asset: Resolver) -> tuple[Blocks, list[str
                 result.append({"kind": "paragraph", "text": value})
             parts.clear()
 
-        def plain(value: str) -> None:
-            parts.append(_unescape(value))
+        def plain(value: str, *, last: bool = False) -> None:
+            breaks = _BREAK_AT_END if last else _BREAK
+            parts.append(_unescape(breaks.sub(r"\1", value)))
 
         cleaned = _without_emphasis(line)
         if cleaned != line:
@@ -137,7 +142,7 @@ def convert(text: str | None, resolve_asset: Resolver) -> tuple[Blocks, list[str
                 parts.append(r"\(" + match["inline"] + r"\)")
             else:
                 parts.append(_script(match["base"], match["mark"], match["power"]))
-        plain(line[end:])
+        plain(line[end:], last=True)
         flush()
         return result
 
