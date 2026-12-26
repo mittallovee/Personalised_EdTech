@@ -113,7 +113,7 @@ jobs:
           # key (made here, used for this run only) lets the test store a fake provider key.
           AI_DEMO_PROVIDER: "true"
           # The test paper creator (M15) and deleting originals (M13 13d) are behind flags that are off by default.
-          FEATURE_FLAGS: "test_builder,original_deletion"
+          FEATURE_FLAGS: "test_builder,original_deletion,dataset_copy"
         run: |
           AI_KEYS_MASTER_KEY="$(python3 -c 'import base64,secrets;print(base64.b64encode(secrets.token_bytes(32)).decode())')"
           echo "::add-mask::$AI_KEYS_MASTER_KEY"

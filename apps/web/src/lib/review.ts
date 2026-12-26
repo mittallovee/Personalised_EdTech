@@ -100,6 +100,10 @@ export function describe(notification: Notification): {
       href: null,
     };
   }
+  const copy = COPY_NOTICES[notification.kind];
+  if (copy !== undefined) {
+    return { title: copy, detail: null, questionId: null, href: "/admin/dataset-copies" };
+  }
   const ai = describeAi(notification.kind, data, questionId);
   if (ai !== null) return ai;
   return {
@@ -109,6 +113,14 @@ export function describe(notification: Notification): {
     href: null,
   };
 }
+
+/** A dataset copy that needs the Owner, or has ended (A-08). The notice names no coaching. */
+const COPY_NOTICES: Record<string, string> = {
+  DATASET_COPY_REQUESTED: "A copy of your published dataset waits for your approval",
+  DATASET_COPY_APPROVED: "A copied dataset waits for you to accept it",
+  DATASET_COPY_DONE: "A copied dataset has arrived as drafts",
+  DATASET_COPY_FAILED: "A copied dataset stopped; what it made is archived",
+};
 
 const AI_WORK: Record<string, string> = {
   TAG: "tagging",
