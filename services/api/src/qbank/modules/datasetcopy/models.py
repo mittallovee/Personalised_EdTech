@@ -26,6 +26,7 @@ class DatasetCopy(Base):
     accepted_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
     declined_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
     counts: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    scope: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)  # M14-D6 (14h)
     result: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     failure: Mapped[str | None]
     revision: Mapped[int] = mapped_column(default=1)

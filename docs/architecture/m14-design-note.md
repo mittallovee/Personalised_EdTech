@@ -166,7 +166,7 @@ More you may want later, not built now: time-sensitive facts (constants or curre
 | **14f** | Loader part 2: writes (syllabus, concepts, passages, questions, pictures through the storage layer, extras), resumable, `publish-loaded` | 14e |
 | **14g** | In-app AI pass (only if you add a key): `structure-v1`, the 200-question measurement, proposals you apply; writes the corrections format of 14m | 14f, 14m, an API key |
 | **14m** | **Work from the chat:** `export-packet`, `apply-corrections` (dry run, services only, source recorded, never publishes), the corrections format, tests, a short guide | 14f |
-| **14h** | Sharing scope and the label copy rules | 13e to 13g |
+| **14h** | Sharing scope and the label copy rules (built: the scope is kept with the copy in `dataset_copies.scope`, the counts the Owners see follow it, a scoped copy brings only the chosen branch of the syllabus with what is above and below it, and registered labels travel while flags and `src.`/`qc.`/`tmp.` notes stay) | 13e to 13g |
 | **14i** | Quick test builder: tables, API, screen, print view, flag `test_builder` | 14d |
 | **14j** | Web: flag chips and filters in the bank, family counts and links | 14c, 14d |
 | **14k** | Runbook `master-dataset.md`, `dataset-staging.tf`, the AWS rehearsal notes | 14f |

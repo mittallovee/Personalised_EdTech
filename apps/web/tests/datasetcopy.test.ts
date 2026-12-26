@@ -19,6 +19,7 @@ function copy(over: Partial<DatasetCopy>): DatasetCopy {
     source_name: "Kota Physics",
     target_name: "Delhi Maths",
     counts: null,
+    scope: { with_solutions: true },
     not_copied: [],
     result: null,
     failure: null,

@@ -4519,6 +4519,7 @@ export interface components {
              * Format: uuid
              */
             target_organization_id: string;
+            scope?: components["schemas"]["CopyScopeIn"];
         };
         /**
          * AssetOut
@@ -5262,6 +5263,23 @@ export interface components {
              */
             code: string;
         };
+        /**
+         * CopyScopeIn
+         * @description What the copy takes (M14-D6). An empty list means every subject, chapter or type.
+         */
+        CopyScopeIn: {
+            /** Subject Ids */
+            subject_ids?: string[];
+            /** Chapter Ids */
+            chapter_ids?: string[];
+            /** Question Types */
+            question_types?: string[];
+            /**
+             * With Solutions
+             * @default true
+             */
+            with_solutions: boolean;
+        };
         /** CoverageCell */
         CoverageCell: {
             /**
@@ -5485,6 +5503,7 @@ export interface components {
             counts: {
                 [key: string]: number;
             } | null;
+            scope: components["schemas"]["CopyScopeIn"];
             /** Not Copied */
             not_copied: string[];
             /** Result */

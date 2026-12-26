@@ -26214,6 +26214,9 @@
             "type": "string",
             "format": "uuid",
             "title": "Target Organization Id"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/CopyScopeIn"
           }
         },
         "type": "object",
@@ -27874,6 +27877,44 @@
         ],
         "title": "ConfirmEnrolmentRequest"
       },
+      "CopyScopeIn": {
+        "properties": {
+          "subject_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Subject Ids"
+          },
+          "chapter_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Chapter Ids"
+          },
+          "question_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Question Types"
+          },
+          "with_solutions": {
+            "type": "boolean",
+            "title": "With Solutions",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "CopyScopeIn",
+        "description": "What the copy takes (M14-D6). An empty list means every subject, chapter or type."
+      },
       "CoverageCell": {
         "properties": {
           "concept_id": {
@@ -28364,6 +28405,9 @@
             "title": "Counts",
             "description": "What the copy brings: counted now for the source's Owner while it waits for their approval, and kept as they saw it once they approve."
           },
+          "scope": {
+            "$ref": "#/components/schemas/CopyScopeIn"
+          },
           "not_copied": {
             "items": {
               "type": "string"
@@ -28448,6 +28492,7 @@
           "source_name",
           "target_name",
           "counts",
+          "scope",
           "not_copied",
           "result",
           "failure",

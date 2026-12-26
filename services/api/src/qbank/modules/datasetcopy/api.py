@@ -22,6 +22,7 @@ from qbank.core.permissions import Action, require
 from qbank.core.tenancy import TenantContext
 from qbank.modules.datasetcopy import service
 from qbank.modules.datasetcopy.models import DatasetCopy
+from qbank.modules.questions.public import CopyScope
 
 platform_router = APIRouter(prefix="/api/v1/platform/dataset-copies", tags=["dataset copy"])
 router = APIRouter(prefix="/api/v1/dataset-copies", tags=["dataset copy"])
@@ -45,9 +46,27 @@ _RESPONSES: dict[int | str, dict[str, Any]] = {
 }
 
 
+class CopyScopeIn(BaseModel):
+    """What the copy takes (M14-D6). An empty list means every subject, chapter or type."""
+
+    subject_ids: list[UUID] = Field(default_factory=list, max_length=200)
+    chapter_ids: list[UUID] = Field(default_factory=list, max_length=500)
+    question_types: list[str] = Field(default_factory=list, max_length=20)
+    with_solutions: bool = True
+
+    def value(self) -> CopyScope:
+        return CopyScope(
+            frozenset(self.subject_ids),
+            frozenset(self.chapter_ids),
+            frozenset(self.question_types),
+            self.with_solutions,
+        )
+
+
 class AskCopy(BaseModel):
     source_organization_id: UUID
     target_organization_id: UUID
+    scope: CopyScopeIn = Field(default_factory=CopyScopeIn)
 
 
 class DatasetCopyOut(BaseModel):
@@ -66,6 +85,7 @@ class DatasetCopyOut(BaseModel):
             " approval, and kept as they saw it once they approve."
         )
     )
+    scope: CopyScopeIn
     not_copied: list[str]
     result: dict[str, Any] | None
     failure: str | None
@@ -80,6 +100,18 @@ class DatasetCopyList(BaseModel):
     data: list[DatasetCopyOut]
 
 
+def _not_copied(row: DatasetCopy) -> list[str]:
+    scope = CopyScope.from_json(row.scope)
+    extra = []
+    if scope.places:
+        extra.append("Subjects and chapters not chosen, and their questions")
+    if scope.question_types:
+        extra.append("Question types not chosen")
+    if not scope.with_solutions:
+        extra.append("Solutions and video links")
+    return [*NOT_COPIED, *extra]
+
+
 def _out(row: DatasetCopy, viewer: Principal, live: dict[str, int] | None = None) -> DatasetCopyOut:
     side: Literal["source", "target"] | None = None
     if not viewer.is_platform_admin or viewer.acting_organization_id is not None:
@@ -91,7 +123,8 @@ def _out(row: DatasetCopy, viewer: Principal, live: dict[str, int] | None = None
         source_name=None if side == "target" else row.source_name,
         target_name=row.target_name,
         counts=live if row.state == "REQUESTED" else row.counts,
-        not_copied=NOT_COPIED,
+        scope=CopyScopeIn.model_validate(row.scope),
+        not_copied=_not_copied(row),
         result=row.result,
         failure=row.failure,
         revision=row.revision,
@@ -131,6 +164,7 @@ def ask_copy(
             source=body.source_organization_id,
             target=body.target_organization_id,
             request_id=getattr(request.state, "request_id", None),
+            scope=body.scope.value(),
         )
         return _out(row, principal)
 
@@ -161,21 +195,12 @@ def list_mine(
     _owner(principal)
     with database.transaction(principal.tenant_context) as session:
         rows = session.scalars(select(DatasetCopy).order_by(DatasetCopy.id.desc()).limit(200)).all()
-        waiting = any(
-            row.state == "REQUESTED" and row.source_organization_id == principal.organization_id
+        live = {  # M13-D6: the source's Owner sees the counts before approving
+            row.id: service.source_counts(session, CopyScope.from_json(row.scope))
             for row in rows
-        )
-        live = service.source_counts(session) if waiting else None  # M13-D6: seen before approving
-        return DatasetCopyList(
-            data=[
-                _out(
-                    row,
-                    principal,
-                    live if row.source_organization_id == principal.organization_id else None,
-                )
-                for row in rows
-            ]
-        )
+            if row.state == "REQUESTED" and row.source_organization_id == principal.organization_id
+        }
+        return DatasetCopyList(data=[_out(row, principal, live.get(row.id)) for row in rows])
 
 
 def _step(name: str, summary: str, description: str) -> Any:
