@@ -20,8 +20,8 @@ test("a copy is asked for, approved by the source's Owner and accepted by the re
   await staff.goto("/admin/dataset-copies");
   await expect(staff.getByRole("heading", { name: "Dataset copies", level: 1 })).toBeVisible();
   const form = staff.getByRole("form", { name: "Ask for a copy" });
-  await form.getByLabel("Copy from").selectOption({ label: from });
-  await form.getByLabel("Into").selectOption({ label: into });
+  await form.getByLabel("Copy from", { exact: true }).selectOption({ label: from });
+  await form.getByLabel("Into", { exact: true }).selectOption({ label: into });
   await form.getByLabel("Copy the solutions too").uncheck();
   await expect(form).toContainText("This copy takes: without solutions");
   await form.getByRole("button", { name: "Ask for a copy" }).click();

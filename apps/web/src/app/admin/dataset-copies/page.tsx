@@ -254,9 +254,10 @@ function AskForm({
       }}
     >
       <div className="flex flex-wrap items-end gap-3">
-        <label className="text-sm">
-          Copy from
+        <div className="text-sm">
+          <label htmlFor="copy-source">Copy from</label>
           <select
+            id="copy-source"
             value={source}
             onChange={(e) => void chooseSource(e.target.value)}
             className={SELECT}
@@ -264,14 +265,19 @@ function AskForm({
             <option value="">Choose a coaching</option>
             {options}
           </select>
-        </label>
-        <label className="text-sm">
-          Into
-          <select value={target} onChange={(e) => setTarget(e.target.value)} className={SELECT}>
+        </div>
+        <div className="text-sm">
+          <label htmlFor="copy-target">Into</label>
+          <select
+            id="copy-target"
+            value={target}
+            onChange={(e) => setTarget(e.target.value)}
+            className={SELECT}
+          >
             <option value="">Choose a coaching</option>
             {options}
           </select>
-        </label>
+        </div>
       </div>
 
       {places && places.subjects.length > 0 && (
