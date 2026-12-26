@@ -8,6 +8,7 @@ import {
   platformAdminContext,
   signedInOwner,
   unique,
+  openMenu,
 } from "./helpers";
 
 // M3 (C-01, C-04): the Owner builds the syllabus on the Syllabus screen, one level at a time.
@@ -36,6 +37,7 @@ test("the Owner builds a syllabus level by level, renames, translates, retires a
   const { context } = await signedInOwner(browser, baseURL!, `Syllabus Classes ${unique()}`);
   const page = await context.newPage();
   await page.goto("/");
+  await openMenu(page);
   await page.getByRole("link", { name: "Syllabus" }).click();
   await expect(page.getByRole("heading", { name: "Syllabus", level: 1 })).toBeVisible();
   await expect(page.getByText("No classes yet.")).toBeVisible();
@@ -128,6 +130,7 @@ test("faculty can read the syllabus but have no controls to change it", async ({
   await owner.goto("/admin/users");
   const link = await invite(owner, "Anita Rao", `anita-${unique()}@example.com`);
   const faculty = await activate(browser, link, "Anita Rao");
+  await openMenu(faculty);
   await faculty.getByRole("link", { name: "Syllabus" }).click();
   await expect(item(faculty, "Class 11")).toBeVisible();
   await expect(faculty.getByRole("button", { name: "Open" })).toBeVisible();
@@ -194,10 +197,12 @@ test("the Syllabus link is for people in a coaching, not a platform admin outsid
   const platform = await (await platformAdminContext(browser, baseURL!)).newPage();
   await platform.goto("/");
   await expect(platform.getByRole("heading", { name: /Welcome/ })).toBeVisible();
+  await openMenu(platform);
   await expect(platform.getByRole("link", { name: "Syllabus" })).toHaveCount(0);
 
   const acting = await (await actingPlatformAdmin(browser, baseURL!, me.organization.id)).newPage();
   await acting.goto("/");
+  await openMenu(acting);
   await expect(acting.getByRole("link", { name: "Syllabus" })).toBeVisible();
 });
 

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { csrfOf, expectNoSeriousA11yViolations, signedInOwner, unique } from "./helpers";
+import { csrfOf, expectNoSeriousA11yViolations, signedInOwner, unique, openMenu } from "./helpers";
 
 // M3 PR 3i-2 (D-03): an admin changes the answer limits for the coaching and for one exam, and the
 // checks on a question follow.
@@ -23,6 +23,7 @@ test("an admin changes the answer limits, for the coaching and for one exam", as
 
   const page = await context.newPage();
   await page.goto("/");
+  await openMenu(page);
   await page.getByRole("link", { name: "Answer limits" }).click();
   await expect(page.getByRole("heading", { name: "Answer limits", level: 1 })).toBeVisible();
 

@@ -6,9 +6,6 @@ import type { Me } from "@qbank/api-client";
 import { NotificationBell } from "@/components/notification-bell";
 import { showsNotifications, showsReview } from "@/lib/review";
 
-// Modules arrive in later milestones (M5 AI, more admin screens).
-const UPCOMING: string[] = [];
-
 /**
  * Whether to show the Users & grants link. Only a hint for the menu: the API refuses everyone
  * else (403) whatever the menu shows, and decides what each person may do on the page.
@@ -66,8 +63,87 @@ export type Page =
   | "usage"
   | "profile";
 
-const ITEM = "block rounded-md px-3 py-2";
-const CURRENT = "bg-zinc-100 font-medium dark:bg-zinc-800";
+type Entry = { page: Page; href: string; label: string; show: boolean };
+type Group = { title: string; open: boolean; entries: Entry[] };
+
+/** The side bar. Who sees which link is only a hint: the API checks every request itself. */
+function menu(me: Me): Group[] {
+  const coaching = showsSyllabus(me);
+  const managers = showsUsers(me);
+  const link = (page: Page, href: string, label: string, show = true): Entry => ({
+    page,
+    href,
+    label,
+    show,
+  });
+  return [
+    { title: "Tests", open: true, entries: [link("tests", "/tests", "Create test", coaching)] },
+    {
+      title: "Questions",
+      open: true,
+      entries: [
+        link("questions", "/questions", "Question bank", coaching),
+        link("review", "/review", "Review", showsReview(me)),
+        link("passages", "/passages", "Passages", coaching),
+        link("uploads", "/uploads", "Uploads", coaching),
+        link("trends", "/trends", "Past papers", coaching),
+        link("coverage", "/coverage", "Coverage", coaching),
+      ],
+    },
+    {
+      title: "Syllabus",
+      open: false,
+      entries: [
+        link("syllabus", "/admin/syllabus", "Syllabus", coaching),
+        link("concepts", "/admin/concepts", "Concepts", coaching),
+        link("concept-links", "/admin/concept-links", "Concept links", coaching),
+        link("exams-sources", "/admin/exams-sources", "Exams & sources", coaching),
+        link("import", "/admin/syllabus-import", "Bulk import", managers),
+      ],
+    },
+    {
+      title: "AI",
+      open: false,
+      entries: [
+        link("ai", "/admin/ai", "AI", managers),
+        link("ai-quality", "/admin/ai-quality", "AI quality", managers),
+        link("usage", "/usage", "AI usage"),
+        link("prompts", "/prompts", "Prompt library"),
+      ],
+    },
+    {
+      title: "Admin",
+      open: false,
+      entries: [
+        link("coachings", "/platform/coachings", "Coachings", showsCoachings(me)),
+        link("users", "/admin/users", "Users & grants", managers),
+        link("audit", "/admin/audit", "Audit log", showsAudit(me)),
+        link("answer-limits", "/admin/answer-limits", "Answer limits", managers),
+        link("review-rules", "/admin/review-rules", "Review rules", managers),
+        link("storage", "/admin/storage", "Storage", managers),
+      ],
+    },
+  ];
+}
+
+const ITEM = "block rounded-md px-3 py-1.5";
+const IDLE = "text-slate-300 hover:bg-slate-800 hover:text-white";
+const CURRENT = "bg-teal-700 font-medium text-white";
+
+function NavLink({ entry, current }: { entry: Omit<Entry, "show">; current: Page }) {
+  const here = current === entry.page;
+  return (
+    <li>
+      <Link
+        href={entry.href}
+        aria-current={here ? "page" : undefined}
+        className={`${ITEM} ${here ? CURRENT : IDLE}`}
+      >
+        {entry.label}
+      </Link>
+    </li>
+  );
+}
 
 export function AppShell({
   me,
@@ -103,8 +179,10 @@ export function AppShell({
           </button>
         </div>
       )}
-      <header className="flex items-center justify-between border-b border-zinc-200 px-6 py-3 dark:border-zinc-800">
-        <span className="font-semibold">{me.organization?.display_name ?? "Question Bank"}</span>
+      <header className="flex items-center justify-between border-b border-zinc-200 bg-white px-6 py-3 dark:border-zinc-800 dark:bg-zinc-950">
+        <span className="text-lg font-semibold text-teal-800 dark:text-teal-300">
+          {me.organization?.display_name ?? "Question Bank"}
+        </span>
         <div className="flex items-center gap-4 text-sm">
           {showsNotifications(me) && <NotificationBell />}
           <span>{me.display_name}</span>
@@ -118,279 +196,38 @@ export function AppShell({
         </div>
       </header>
       <div className="flex flex-1">
-        <nav
-          aria-label="Modules"
-          className="w-52 border-r border-zinc-200 p-4 dark:border-zinc-800"
-        >
-          <ul className="space-y-1 text-sm">
-            <li>
-              <Link
-                href="/"
-                aria-current={current === "home" ? "page" : undefined}
-                className={`${ITEM} ${current === "home" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-              >
-                Home
-              </Link>
-            </li>
-            {showsCoachings(me) && (
-              <li>
-                <Link
-                  href="/platform/coachings"
-                  aria-current={current === "coachings" ? "page" : undefined}
-                  className={`${ITEM} ${current === "coachings" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-                >
-                  Coachings
-                </Link>
-              </li>
-            )}
-            {showsSyllabus(me) && (
-              <li>
-                <Link
-                  href="/questions"
-                  aria-current={current === "questions" ? "page" : undefined}
-                  className={`${ITEM} ${current === "questions" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-                >
-                  Questions
-                </Link>
-              </li>
-            )}
-            {showsSyllabus(me) && (
-              <li>
-                <Link
-                  href="/trends"
-                  aria-current={current === "trends" ? "page" : undefined}
-                  className={`${ITEM} ${current === "trends" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-                >
-                  Past papers
-                </Link>
-              </li>
-            )}
-            {showsSyllabus(me) && (
-              <li>
-                <Link
-                  href="/coverage"
-                  aria-current={current === "coverage" ? "page" : undefined}
-                  className={`${ITEM} ${current === "coverage" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-                >
-                  Coverage
-                </Link>
-              </li>
-            )}
-            {showsSyllabus(me) && (
-              <li>
-                <Link
-                  href="/tests"
-                  aria-current={current === "tests" ? "page" : undefined}
-                  className={`${ITEM} ${current === "tests" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-                >
-                  Tests
-                </Link>
-              </li>
-            )}
-            {showsReview(me) && (
-              <li>
-                <Link
-                  href="/review"
-                  aria-current={current === "review" ? "page" : undefined}
-                  className={`${ITEM} ${current === "review" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-                >
-                  Review
-                </Link>
-              </li>
-            )}
-            {showsSyllabus(me) && (
-              <li>
-                <Link
-                  href="/passages"
-                  aria-current={current === "passages" ? "page" : undefined}
-                  className={`${ITEM} ${current === "passages" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-                >
-                  Passages
-                </Link>
-              </li>
-            )}
-            {showsUsers(me) && (
-              <li>
-                <Link
-                  href="/admin/users"
-                  aria-current={current === "users" ? "page" : undefined}
-                  className={`${ITEM} ${current === "users" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-                >
-                  Users &amp; grants
-                </Link>
-              </li>
-            )}
-            {showsAudit(me) && (
-              <li>
-                <Link
-                  href="/admin/audit"
-                  aria-current={current === "audit" ? "page" : undefined}
-                  className={`${ITEM} ${current === "audit" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-                >
-                  Audit log
-                </Link>
-              </li>
-            )}
-            {showsSyllabus(me) && (
-              <li>
-                <Link
-                  href="/admin/syllabus"
-                  aria-current={current === "syllabus" ? "page" : undefined}
-                  className={`${ITEM} ${current === "syllabus" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-                >
-                  Syllabus
-                </Link>
-              </li>
-            )}
-            {showsSyllabus(me) && (
-              <li>
-                <Link
-                  href="/admin/concepts"
-                  aria-current={current === "concepts" ? "page" : undefined}
-                  className={`${ITEM} ${current === "concepts" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-                >
-                  Concepts
-                </Link>
-              </li>
-            )}
-            {showsSyllabus(me) && (
-              <li>
-                <Link
-                  href="/admin/concept-links"
-                  aria-current={current === "concept-links" ? "page" : undefined}
-                  className={`${ITEM} ${current === "concept-links" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-                >
-                  Concept links
-                </Link>
-              </li>
-            )}
-            {showsSyllabus(me) && (
-              <li>
-                <Link
-                  href="/admin/exams-sources"
-                  aria-current={current === "exams-sources" ? "page" : undefined}
-                  className={`${ITEM} ${current === "exams-sources" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-                >
-                  Exams &amp; sources
-                </Link>
-              </li>
-            )}
-            {showsUsers(me) && (
-              <li>
-                <Link
-                  href="/admin/syllabus-import"
-                  aria-current={current === "import" ? "page" : undefined}
-                  className={`${ITEM} ${current === "import" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-                >
-                  Bulk import
-                </Link>
-              </li>
-            )}
-            {showsUsers(me) && (
-              <li>
-                <Link
-                  href="/admin/answer-limits"
-                  aria-current={current === "answer-limits" ? "page" : undefined}
-                  className={`${ITEM} ${current === "answer-limits" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-                >
-                  Answer limits
-                </Link>
-              </li>
-            )}
-            {showsUsers(me) && (
-              <li>
-                <Link
-                  href="/admin/review-rules"
-                  aria-current={current === "review-rules" ? "page" : undefined}
-                  className={`${ITEM} ${current === "review-rules" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-                >
-                  Review rules
-                </Link>
-              </li>
-            )}
-            {showsUsers(me) && (
-              <li>
-                <Link
-                  href="/admin/ai"
-                  aria-current={current === "ai" ? "page" : undefined}
-                  className={`${ITEM} ${current === "ai" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-                >
-                  AI
-                </Link>
-              </li>
-            )}
-            {showsUsers(me) && (
-              <li>
-                <Link
-                  href="/admin/ai-quality"
-                  aria-current={current === "ai-quality" ? "page" : undefined}
-                  className={`${ITEM} ${current === "ai-quality" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-                >
-                  AI quality
-                </Link>
-              </li>
-            )}
-            {showsUsers(me) && (
-              <li>
-                <Link
-                  href="/admin/storage"
-                  aria-current={current === "storage" ? "page" : undefined}
-                  className={`${ITEM} ${current === "storage" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-                >
-                  Storage
-                </Link>
-              </li>
-            )}
-            <li>
-              <Link
-                href="/prompts"
-                aria-current={current === "prompts" ? "page" : undefined}
-                className={`${ITEM} ${current === "prompts" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-              >
-                Prompt library
-              </Link>
-            </li>
-            {showsSyllabus(me) && (
-              <li>
-                <Link
-                  href="/uploads"
-                  aria-current={current === "uploads" ? "page" : undefined}
-                  className={`${ITEM} ${current === "uploads" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-                >
-                  Uploads
-                </Link>
-              </li>
-            )}
-            <li>
-              <Link
-                href="/usage"
-                aria-current={current === "usage" ? "page" : undefined}
-                className={`${ITEM} ${current === "usage" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-              >
-                AI usage
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/profile"
-                aria-current={current === "profile" ? "page" : undefined}
-                className={`${ITEM} ${current === "profile" ? CURRENT : "hover:bg-zinc-50 dark:hover:bg-zinc-900"}`}
-              >
-                Profile
-              </Link>
-            </li>
-            {UPCOMING.map((name) => (
-              <li
-                key={name}
-                className="px-3 py-2 text-zinc-500 dark:text-zinc-400"
-                title="Coming in a later milestone"
-              >
-                {name}
-              </li>
-            ))}
+        <nav aria-label="Modules" className="w-56 shrink-0 bg-slate-900 p-3 text-sm">
+          <ul className="space-y-0.5">
+            <NavLink entry={{ page: "home", href: "/", label: "Home" }} current={current} />
+          </ul>
+          {menu(me).map((group) => {
+            const entries = group.entries.filter((entry) => entry.show);
+            if (entries.length === 0) return null;
+            const inside = entries.some((entry) => entry.page === current);
+            return (
+              <details key={group.title} open={group.open || inside} className="group mt-3">
+                <summary className="flex cursor-pointer list-none items-center justify-between rounded-md px-3 py-1 text-xs font-semibold tracking-wider text-slate-400 uppercase hover:text-white">
+                  {group.title}
+                  <span aria-hidden="true" className="transition-transform group-open:rotate-90">
+                    ›
+                  </span>
+                </summary>
+                <ul className="mt-1 space-y-0.5">
+                  {entries.map((entry) => (
+                    <NavLink key={entry.page} entry={entry} current={current} />
+                  ))}
+                </ul>
+              </details>
+            );
+          })}
+          <ul className="mt-4 space-y-0.5 border-t border-slate-700 pt-3">
+            <NavLink
+              entry={{ page: "profile", href: "/profile", label: "Profile" }}
+              current={current}
+            />
           </ul>
         </nav>
-        <main className="flex-1 p-8">{children}</main>
+        <main className="min-w-0 flex-1 bg-zinc-50 p-8 dark:bg-zinc-950">{children}</main>
       </div>
     </div>
   );
