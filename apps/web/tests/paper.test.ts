@@ -1,0 +1,158 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  PRESETS,
+  borrowedText,
+  paperProblem,
+  patternBody,
+  perSubject,
+  printLink,
+  shortageText,
+  stillToPlace,
+  type PaperForm,
+} from "../src/lib/paper";
+
+const main = PRESETS.find((p) => p.key === "MAIN-2025")!;
+
+const form: PaperForm = {
+  name: "Mock 1",
+  rows: main.rows,
+  subjects: [{ subjectIds: ["p11", "p12"], chapterIds: [], counts: {} }],
+  mix: ["30", "50", "20"],
+  sources: [],
+  leaveOutUsed: true,
+  otherChapters: false,
+  nearDifficulty: false,
+  seed: "",
+};
+
+describe("presets", () => {
+  it("JEE Main 2025-26 is 20 single correct and 5 integer per subject, +4 and -1", () => {
+    expect(perSubject(main.rows)).toBe(25);
+    expect(main.rows.map((r) => [r.type, r.right, r.wrong])).toEqual([
+      ["SCQ", "4", "-1"],
+      ["INTEGER", "4", "-1"],
+    ]);
+  });
+
+  it("JEE Advanced both papers joins the two papers' rows", () => {
+    const both = PRESETS.find((p) => p.key === "ADV-2026-12")!;
+    expect(perSubject(both.rows)).toBe(16 + 18);
+    expect(PRESETS.some((p) => p.key.startsWith("ADV-2022"))).toBe(false); // not guessed
+  });
+
+  it("presets taken from coaching websites say so", () => {
+    for (const key of ["MAIN-2025", "MAIN-2021", "NEET-2025", "NEET-2021"]) {
+      expect(PRESETS.find((p) => p.key === key)!.note).toMatch(/please check/);
+    }
+  });
+});
+
+describe("the request", () => {
+  it("is built from the rows, the subjects and the mix", () => {
+    expect(patternBody(form)).toEqual({
+      rows: [
+        { question_type: "SCQ", count: 20, marks_correct: 4, marks_wrong: -1 },
+        { question_type: "INTEGER", count: 5, marks_correct: 4, marks_wrong: -1 },
+      ],
+      groups: [{ subject_ids: ["p11", "p12"], chapter_ids: [], chapter_counts: {} }],
+      sources: [],
+      leave_out_used: true,
+      other_chapters: false,
+      near_difficulty: false,
+      mix: { easy: 30, middle: 50, hard: 20 },
+    });
+  });
+
+  it("keeps typed chapter numbers and counts what is still to place", () => {
+    const chosen = { subjectIds: ["p11"], chapterIds: ["a", "b"], counts: { a: "10", b: "" } };
+    expect(stillToPlace(main.rows, chosen)).toBe(15);
+    const body = patternBody({ ...form, subjects: [chosen] });
+    expect(typeof body !== "string" && body.groups[0]!.chapter_counts).toEqual({ a: 10 });
+    expect(patternBody({ ...form, subjects: [{ ...chosen, counts: { a: "30" } }] })).toMatch(
+      /more than the subject's total/,
+    );
+  });
+
+  it("says what to fix first", () => {
+    expect(patternBody({ ...form, subjects: [] })).toMatch(/at least one subject/);
+    expect(patternBody({ ...form, mix: ["50", "50", "10"] })).toMatch(/add up to 100/);
+    expect(patternBody({ ...form, rows: [{ ...main.rows[0]!, wrong: "2" }] })).toMatch(/negative/);
+    const five = Array.from({ length: 5 }, () => form.subjects[0]!);
+    expect(patternBody({ ...form, subjects: five })).toMatch(/four subjects/);
+    const big = [{ type: "SCQ", count: "90", right: "4", wrong: "-1" }];
+    expect(patternBody({ ...form, rows: big, subjects: [...five.slice(0, 3)] })).toMatch(/200/);
+    expect(patternBody({ ...form, mix: null, seed: "x" })).toMatch(/seed/);
+  });
+
+  it("leaves the difficulty open when no mix is chosen", () => {
+    const body = patternBody({ ...form, mix: null, seed: "42" });
+    expect(typeof body !== "string" && [body.mix, body.seed]).toEqual([undefined, 42]);
+  });
+});
+
+describe("words", () => {
+  const names = (id: string) => ({ a: "Kinematics", b: "Laws of motion" })[id] ?? id;
+
+  it("a shortage says where, how hard and how many", () => {
+    const text = shortageText(
+      { group: 0, row: 1, chapter_id: "b", band: "HARD", short: 2 },
+      main.rows,
+      () => "Physics",
+      names,
+    );
+    expect(text).toBe("Physics, Laws of motion: 2 hard integer questions short.");
+  });
+
+  it("a borrowed pick says why", () => {
+    const pick = {
+      position: 1,
+      group: 0,
+      row: 0,
+      master_id: "m",
+      code: "ABC123",
+      question_type: "SCQ",
+      chapter_id: "a",
+      difficulty: 5,
+      band: "EASY",
+      marks_correct: 4,
+      marks_wrong: -1,
+      borrowed: null,
+      wanted_chapter_id: null,
+    };
+    expect(borrowedText(pick, names)).toBeNull();
+    expect(
+      borrowedText({ ...pick, borrowed: "OTHER_CHAPTER", wanted_chapter_id: "b" }, names),
+    ).toBe("Taken from this chapter because Laws of motion ran short.");
+    expect(borrowedText({ ...pick, borrowed: "NEAR_DIFFICULTY" }, names)).toMatch(
+      /easy ones ran short/,
+    );
+  });
+
+  it("problems in words, and the print links", () => {
+    expect(paperProblem(undefined, 404)).toMatch(/switched off/);
+    const swap = { error: { code: "TEST_NO_OTHER_QUESTION", message: "", details: {} } };
+    expect(paperProblem(swap as never, 409)).toMatch(/no other question/);
+    expect(printLink("t 1", "booklet")).toBe("/api/v1/quick-tests/t%201/print?solutions_only=true");
+    expect(printLink("t", "solutions")).toBe("/api/v1/quick-tests/t/print?solutions=true");
+  });
+});
+
+describe("subjects by name", () => {
+  it("joins Physics in Class 11 and Class 12 into one choice, in class order", async () => {
+    const { bySubjectName } = await import("../src/lib/paper");
+    const node = (id: string, name: string, parent: string | null) =>
+      ({ id, name, parent_id: parent, kind: "SUBJECT", state: "ACTIVE" }) as never;
+    const classes = [node("c11", "Class 11", null), node("c12", "Class 12", null)];
+    const found = bySubjectName(classes, [
+      node("p12", "Physics", "c12"),
+      node("p11", "Physics ", "c11"),
+      node("ch11", "Chemistry", "c11"),
+    ]);
+    expect(found.map((s) => s.name)).toEqual(["Chemistry", "Physics"]);
+    expect(found[1]!.classes.map((c) => [c.className, c.subjectId])).toEqual([
+      ["Class 11", "p11"],
+      ["Class 12", "p12"],
+    ]);
+  });
+});

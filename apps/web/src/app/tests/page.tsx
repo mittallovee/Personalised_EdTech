@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { AppShell } from "@/components/app-shell";
@@ -55,6 +56,12 @@ export default function TestsPage() {
         Draw published questions into a paper (one question for each family of questions). The same
         seed gives the same paper. A saved test keeps the exact version of each question, so later
         edits never change it. Print it, or save it as PDF from the print window.
+      </p>
+      <p className="mt-2 text-sm">
+        <Link href="/tests/paper" className="underline">
+          Make a test paper to an exam pattern
+        </Link>{" "}
+        (subjects, chapters, sections with marks, difficulty, preview with swap).
       </p>
       <Builder />
     </AppShell>
