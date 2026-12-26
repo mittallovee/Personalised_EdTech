@@ -68,7 +68,7 @@ export default function PaperPage() {
   }
   if (!me) return <main className="p-8">Loading…</main>;
   return (
-    <AppShell me={me} current="tests" onSignOut={signOut} onStopActing={stopActing}>
+    <AppShell me={me} current="test-paper" onSignOut={signOut} onStopActing={stopActing}>
       <h1 className="text-2xl font-semibold">Make a test paper</h1>
       {shellError && (
         <p role="alert" className={`mt-4 max-w-2xl ${ALERT}`}>
