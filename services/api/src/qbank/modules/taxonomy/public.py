@@ -217,3 +217,10 @@ def syllabus_of(session: Session, subject_id: UUID) -> SubjectSyllabus | None:
 def bloom_keys() -> tuple[str, ...]:
     """The Bloom levels a question may carry, from lowest to highest."""
     return tuple(level.key for level in BLOOM_LEVELS)
+
+
+# M13 13e (A-08, ADR-0034): the syllabus part of a one-time copy to another coaching.
+from qbank.modules.taxonomy.copy import SyllabusMap as SyllabusMap  # noqa: E402
+from qbank.modules.taxonomy.copy import SyllabusSnapshot as SyllabusSnapshot  # noqa: E402
+from qbank.modules.taxonomy.copy import read_syllabus as read_syllabus  # noqa: E402
+from qbank.modules.taxonomy.copy import write_syllabus as write_syllabus  # noqa: E402

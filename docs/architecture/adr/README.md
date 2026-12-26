@@ -37,6 +37,7 @@ Status values: `Proposed` → `Accepted` (owner approved) → `Superseded by ADR
 | [0029](./0029-equations-converted-by-our-own-small-converter.md) | Equations from Word and the web are converted to LaTeX by our own small converter, after a 43-equation evaluation (D-06) | **Accepted** |
 | [0030](./0030-concept-graph-edges-cycle-rule-merge-by-redirect.md) | Concept graph: prerequisite links, a loop-free rule kept by the database, and merge by redirect (C-07, C-08, C-09) | **Accepted** |
 | [0031](./0031-embeddings-with-pgvector.md) | Embeddings: pgvector in the same database, the coaching's own key, and embedding models kept apart from the ones that answer (F-04, H-11) | **Accepted** |
+| [0034](./0034-one-time-dataset-copy.md) | A one-time copy of a coaching's published dataset is read and written in two separate transactions, with no link left behind (A-08) | **Accepted** |
 | [0035](./0035-question-extras-and-labels.md) | Labels, flags and working notes are "extras" kept outside the question's text (L-02, L-03) | **Accepted** |
 | [0036](./0036-dataset-staging-and-nightly-deploys.md) | Temporary dataset access and optional nightly deployments (L-07, K-16, K-19) | **Proposed** |
 | [0037](./0037-six-character-question-codes.md) | Question codes are 6 characters; existing questions are renumbered (D-11) | **Accepted** |
