@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { expectNoSeriousA11yViolations, signedInOwner, unique } from "./helpers";
+import { expectNoSeriousA11yViolations, signedInOwner, unique, openMenu } from "./helpers";
 
 // M3 (C-03): the Owner imports a syllabus from a file: template, upload, preview, apply.
 
@@ -19,6 +19,7 @@ async function pick(page: Page, name: string, text: string | Buffer) {
 
 async function openImport(page: Page) {
   await page.goto("/");
+  await openMenu(page);
   await page.getByRole("link", { name: "Bulk import" }).click();
   await expect(page.getByRole("heading", { name: "Import syllabus", level: 1 })).toBeVisible();
 }
@@ -61,6 +62,7 @@ test("the Owner downloads the template, previews it, applies it and finds nothin
   await expect(page.getByRole("button", { name: "Apply the import" })).toHaveCount(0);
 
   // The syllabus now has it.
+  await openMenu(page);
   await page.getByRole("link", { name: "Syllabus" }).click();
   await expect(page.getByRole("list", { name: "Syllabus items" })).toContainText("Class 11");
 
@@ -229,6 +231,7 @@ test("the Owner loads a built-in syllabus, and loading it again adds nothing", a
   await page.getByRole("button", { name: "Apply the import" }).click();
   await page.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("added", { timeout: 30_000 }); // 1,100+ rows
+  await openMenu(page);
   await page.getByRole("link", { name: "Syllabus" }).click();
   await expect(page.getByRole("list", { name: "Syllabus items" })).toContainText("Class 11");
 

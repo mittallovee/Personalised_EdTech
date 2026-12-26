@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { csrfOf, invite, person, setPassword, signedInOwner, unique } from "./helpers";
+import { csrfOf, invite, person, setPassword, signedInOwner, unique, openMenu } from "./helpers";
 
 // M2 (A-01, B-05, B-06, B-09, B-10): the Owner invites people, gives faculty their grants, and
 // makes links, on the Users & grants screen.
@@ -12,6 +12,7 @@ test("the Owner invites faculty, who activate, then gives them grants and a rese
   const { context } = await signedInOwner(browser, baseURL!, `Users Classes ${unique()}`);
   const owner = await context.newPage();
   await owner.goto("/");
+  await openMenu(owner);
   await owner.getByRole("link", { name: "Users & grants" }).click();
   await expect(owner.getByRole("heading", { name: "Users & grants" })).toBeVisible();
 
@@ -26,6 +27,7 @@ test("the Owner invites faculty, who activate, then gives them grants and a rese
   await faculty.goto(link);
   await setPassword(faculty, "a faculty passphrase");
   await expect(faculty.getByRole("heading", { name: "Welcome, Anita Rao" })).toBeVisible();
+  await openMenu(faculty);
   await expect(faculty.getByRole("link", { name: "Users & grants" })).toHaveCount(0);
   await faculty.goto("/admin/users");
   // `main`: Next.js keeps its own hidden alert region for page changes.

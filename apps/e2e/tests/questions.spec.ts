@@ -16,7 +16,7 @@ test("an author starts, writes, previews, checkpoints and archives a question", 
   const { context } = await signedInOwner(browser, baseURL!, `Questions ${unique()}`);
   const page = await context.newPage();
   await page.goto("/");
-  await page.getByRole("link", { name: "Questions" }).click();
+  await page.getByRole("link", { name: "Question bank" }).click();
   await expect(page.getByRole("heading", { name: "Questions", level: 1 })).toBeVisible();
   await expect(page.getByText("No questions yet.")).toBeVisible();
   await expectNoSeriousA11yViolations(page);

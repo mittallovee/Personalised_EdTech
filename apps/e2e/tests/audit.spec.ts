@@ -8,6 +8,7 @@ import {
   platformAdminContext,
   signedInOwner,
   unique,
+  openMenu,
 } from "./helpers";
 
 /** The events on the audit log page. */
@@ -109,6 +110,7 @@ test("faculty cannot open the audit log", async ({ browser, baseURL }) => {
   const { context } = await signedInOwner(browser, baseURL!, `No Access ${unique()}`);
   const faculty = await inviteByApi(context, baseURL!, "Anita Rao");
   const page = await activate(browser, faculty.link, "Anita Rao");
+  await openMenu(page);
   await expect(page.getByRole("link", { name: "Audit log" })).toHaveCount(0);
 
   await page.goto("/admin/audit");

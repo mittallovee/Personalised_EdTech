@@ -321,3 +321,11 @@ export async function chooseReadingModel(page: Page) {
   await reading.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Documents are read with this model from now on.")).toBeVisible();
 }
+
+/** Opens every group of the side bar, so a link that is only folded away is not taken for absent. */
+export async function openMenu(page: Page): Promise<void> {
+  const menu = page.getByRole("navigation", { name: "Modules" });
+  await expect(menu).toBeVisible();
+  const closed = menu.locator("details:not([open]) > summary");
+  while ((await closed.count()) > 0) await closed.first().click();
+}
