@@ -32,6 +32,8 @@ from qbank.modules.ai.usage_api import router as ai_usage_router
 from qbank.modules.ai.variants_api import router as ai_variants_router
 from qbank.modules.assets.api import router as assets_router
 from qbank.modules.audit.api import router as audit_router
+from qbank.modules.datasetcopy.api import platform_router as copy_platform_router
+from qbank.modules.datasetcopy.api import router as copy_router
 from qbank.modules.health.api import router as health_router
 from qbank.modules.identity.api import router as identity_router
 from qbank.modules.identity.authenticator import SessionCookieAuthenticator
@@ -189,5 +191,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(ingestion_golden_router)
     app.include_router(ingestion_groups_router)
     app.include_router(storage_router)
+    app.include_router(copy_platform_router)
+    app.include_router(copy_router)
     install_openapi(app)
     return app

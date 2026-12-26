@@ -40,6 +40,11 @@ KNOWN: dict[str, str] = {
         " infra/aws/purge-rights.tf is applied and the owner switches it on (the K-15 lawyer check"
         " was waived on 2026-12-21)."
     ),
+    "dataset_copy": (
+        "One-time copy of a coaching's published dataset into another: a platform admin asks, the"
+        " source's Owner approves, the target's Owner accepts (M13 13f, A-08, M13-D6). Off until"
+        " the owner switches it on."
+    ),
 }
 
 
