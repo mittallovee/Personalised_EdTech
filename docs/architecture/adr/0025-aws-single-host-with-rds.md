@@ -78,3 +78,9 @@ and starts them at 07:45 and 08:00 (Asia/Kolkata); every service restarts by its
 domain replaces `sslip.io`. About US$22 a month stopped half the day (server 6, database 6, disks 5, address 4, other 1), about
 US$34 always on. S3 stays (needs the Paid plan: the Free plan's policy denied bucket creation). Before real users: `t4g.medium`,
 no night stop, and the high-availability step above.
+
+## Revision 2026-12-25: no timed stop
+The owner asked to remove the timed night stop and to say when the server should be started or stopped. `schedule_enabled`
+is now `false` by default, and the four schedules were deleted from the live account the same day. Nothing stops the machines
+by itself any more: left on all the time the bill is about US$34 a month instead of US$22. RDS starts itself again after
+7 days stopped.

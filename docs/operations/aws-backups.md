@@ -19,7 +19,7 @@ Three layers, so no single mistake loses the data:
 | **R2 copy (this page)** | Once a day the server dumps the database, copies the files bucket, encrypts both with **restic** and uploads them to your **Cloudflare R2** bucket (a different company and account) | up to 24 hours | 14 daily, 8 weekly, 6 monthly |
 
 The R2 copy is the one that survives a mistake in your AWS account (deleted, locked or hacked). It runs at **20:30 India time**, before
-the nightly stop; if the server was off then, it runs soon after the next start.
+the server is usually stopped; if it was off then, the backup runs soon after the next start.
 
 ## Set it up once (you; about 30 minutes)
 
