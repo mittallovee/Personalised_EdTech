@@ -126,6 +126,34 @@ cd /opt/qbank/app
 sudo docker compose -f compose.yaml -f compose.aws.yaml run --rm -v /opt/qbank/dataset:/dataset:ro api qbank dataset-source-names --source /dataset/qbank.bin
 ```
 
+## Correct loaded questions after a converter fix (L-07)
+
+A question keeps the text the converter wrote on the day it was loaded. When the converter is
+fixed, `correct-loaded` converts the same dataset file again and puts the new text on the
+questions already in the Master:
+
+```bash
+qbank correct-loaded --source /path/to/dataset.sqlite --dry-run   # counts only, writes nothing
+qbank correct-loaded --source /path/to/dataset.sqlite [--codes codes.csv]
+```
+
+Only the text changes (question, options, solution and their other parts); the code, answer and
+labels stay. A published question gets a new version, published through the usual four steps as the
+Master's Owner; the old version stays in its history, and tests saved before keep it. A draft is
+simply saved. `--codes` limits it to the questions listed (one code a line, or a CSV whose first
+column is the code). It prints a count per outcome:
+
+| Outcome | Meaning |
+| --- | --- |
+| `corrected`, `draft_updated` | new text published, or saved on the draft |
+| `unchanged` | the text is already right |
+| `edited` | a person changed it, or it has a later version: left alone |
+| `archived`, `shape_differs`, `pictures_differ` | archived; the answer, type or parts would change; a picture would change: left alone |
+| `not_ready` (or another error code) | the new text fails a publication check: nothing changed |
+
+Passages (the shared text above a set of questions) are not converted again. It is safe to run
+again. On the server it is run like `dataset-source-names` below.
+
 ## Load the dataset on your AWS server: morning checklist (14k)
 
 **Not yet tried on the real server** (no AWS access from the build machine): the commands follow the
