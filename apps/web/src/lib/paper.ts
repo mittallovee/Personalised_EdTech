@@ -295,8 +295,12 @@ export function paperProblem(error: ErrorResponse | undefined, status: number): 
   }
 }
 
-export function printLink(id: string, kind: "paper" | "solutions" | "booklet"): string {
-  const base = `/api/v1/quick-tests/${encodeURIComponent(id)}/print`;
+export function printLink(
+  id: string,
+  kind: "paper" | "solutions" | "booklet",
+  format: "print" | "word" = "print",
+): string {
+  const base = `/api/v1/quick-tests/${encodeURIComponent(id)}/${format}`;
   if (kind === "solutions") return `${base}?solutions=true`;
   if (kind === "booklet") return `${base}?solutions_only=true`;
   return base;

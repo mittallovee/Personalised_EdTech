@@ -1,5 +1,7 @@
 """M15 15a (J-01; design note M15-D2 to D5): a paper drawn from a pattern. Invented questions."""
 
+import io
+import zipfile
 from typing import Any
 from uuid import UUID
 
@@ -11,6 +13,7 @@ from qbank.core.db import Database
 from qbank.core.ids import new_id
 from qbank.core.tenancy import TenantContext
 from qbank.modules.questions.models import QuestionExtra
+from qbank.modules.quicktests import word
 from qbank.modules.quicktests.models import QuickTest
 from qbank.modules.taxonomy.models import TaxonomyNode
 from tests.integration.conftest import Member, MigratedDatabase, make_member, sign_in
@@ -358,3 +361,37 @@ def test_a_pattern_paper_prints_with_its_coaching_subjects_sections_and_a_soluti
     booklet = client.get(f"{TESTS}/{saved['id']}/print?solutions_only=true", headers=admin).text
     assert "Mock &lt;1&gt;: solutions" in booklet and "Solution 3" in booklet
     assert "Answer key" not in booklet and "Q1." not in booklet
+
+
+def test_a_saved_paper_downloads_as_a_word_file_with_its_sections_and_equations(
+    client: TestClient, team: dict[str, Member], catalogue: Catalogue, bank: dict[str, Any]
+) -> None:
+    """M15 15e (ADR-0038): the print page, as .docx; sections and the key come through."""
+    admin = as_(client, team, "admin")
+    body = {**pattern(catalogue, 2), "name": "Mock: Physics/1"}
+    saved = ok(client.post(f"{TESTS}/pattern", json=body, headers=admin))
+    answer = client.get(f"{TESTS}/{saved['id']}/word", headers=admin)
+    assert answer.status_code == 200
+    assert answer.headers["content-type"] == word.DOCX
+    assert answer.headers["content-disposition"] == (
+        'attachment; filename="Mock-Physics-1-paper.docx"'
+    )
+    with zipfile.ZipFile(io.BytesIO(answer.content)) as docx:
+        document = docx.read("word/document.xml").decode()
+    assert "Section 1" in document and "Answer key" in document
+    booklet = client.get(f"{TESTS}/{saved['id']}/word?solutions_only=true", headers=admin)
+    assert booklet.headers["content-disposition"].endswith('-solutions.docx"')
+    with zipfile.ZipFile(io.BytesIO(booklet.content)) as docx:
+        assert "Answer key" not in docx.read("word/document.xml").decode()
+
+
+def test_the_word_file_turns_mathml_into_word_equations_and_reads_no_file() -> None:
+    page = (
+        '<html><body><p><math xmlns="http://www.w3.org/1998/Math/MathML"><mfrac><mi>a</mi>'
+        '<mi>b</mi></mfrac></math></p><img src="file:///etc/hostname"></body></html>'
+    )
+    with zipfile.ZipFile(io.BytesIO(word.to_docx(page))) as docx:
+        assert "<m:oMath" in docx.read("word/document.xml").decode()
+        assert not [n for n in docx.namelist() if n.startswith("word/media/")]
+    assert word.file_name("Ünit tëst <2>", "paper") == "Unit-test-2-paper.docx"
+    assert word.file_name("???", "paper") == "test-paper.docx"

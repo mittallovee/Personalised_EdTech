@@ -159,3 +159,4 @@ same pull request that introduces them.
 | `TEST_PATTERN_INVALID` | 422 | A paper's pattern cannot work: a subject or chapter that is not in the coaching's syllabus or not under the chosen subjects, chapter numbers that do not add up to the subject's total, or a difficulty mix that does not add up to 100 | M15 |
 | `BANK_TOO_SMALL` | 422 | The bank has too few published questions for the test. A quick test gives `details.short` (per type); a pattern paper's draw lists every short place in `shortages`, and saving it is refused with `details.shortages` (how many places) | M14, M15 |
 | `TEST_NO_OTHER_QUESTION` | 409 | A swap found no other published question for that place (same chapter, type and difficulty band) | M15 |
+| `WORD_UNAVAILABLE` | 503 | The Word copy of a paper could not be made just now (pandoc failed or took over 60 seconds, ADR-0038) | M15 |
