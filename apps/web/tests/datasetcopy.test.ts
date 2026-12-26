@@ -8,7 +8,9 @@ import {
   otherSideText,
   ownerStep,
   resultText,
+  scopeText,
   stateText,
+  toggled,
 } from "../src/lib/datasetcopy";
 
 function copy(over: Partial<DatasetCopy>): DatasetCopy {
@@ -68,6 +70,26 @@ describe("dataset copy words", () => {
       "1 draft was archived. Ask again to retry.",
     );
     expect(stateText(copy({ state: "RUNNING" }))).toBe("Copying now");
+  });
+
+  it("says what a copy takes", () => {
+    expect(scopeText({ with_solutions: true })).toBe("Everything published");
+    const places = {
+      subjects: [
+        { id: "s1", name: "Physics (Class 11)", chapters: [{ id: "c1", name: "Optics" }] },
+      ],
+    };
+    expect(
+      scopeText(
+        { chapter_ids: ["c1"], question_types: ["SCQ", "NUMERICAL"], with_solutions: false },
+        places,
+      ),
+    ).toBe("Optics; Single correct, Numerical; without solutions");
+    expect(scopeText({ subject_ids: ["x", "y"], with_solutions: true })).toBe(
+      "2 subjects and chapters",
+    );
+    expect(toggled(["a", "b"], "a")).toEqual(["b"]);
+    expect(toggled(["b"], "a")).toEqual(["b", "a"]);
   });
 
   it("asks for two different coachings", () => {
