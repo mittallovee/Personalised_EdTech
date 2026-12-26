@@ -10,6 +10,7 @@ from uuid import UUID
 
 from qbank.modules.master_dataset.drafts import metadata, tag_note
 from qbank.modules.master_dataset.loader import Run
+from qbank.modules.master_dataset.mapping import map_question
 from qbank.modules.master_dataset.pictures import Pictures
 from qbank.modules.master_dataset.reader import SourceQuestion, read_questions
 from qbank.modules.master_dataset.tags import read_tags
@@ -105,3 +106,25 @@ def test_the_tag_note_names_the_ai_that_made_the_tag(tmp_path: Path) -> None:
     # Files written before taggers were named were all made by this one.
     assert tag_note(tags["b"]) == "gpt-6.3-astra confidence=0.50"
     assert tag_note(tags["c"]) == "gpt-6.3-astra confidence=0.00"
+
+
+def test_the_source_name_is_read_and_kept_on_the_question(tmp_path: Path) -> None:
+    """L-07: a test paper can be limited to chosen sources only if each question says its source."""
+    path = tmp_path / "sources.sqlite"
+    with closing(sqlite3.connect(path)) as db:
+        db.executescript("""
+            CREATE TABLE questions (question_id, question_type, stem_md, original_qno,
+                passage_id, chapter_id, source_id);
+            CREATE TABLE assets (question_id, asset_id, role, file_path, sort_order,
+                sha256, mime, original_format, option_label);
+            CREATE TABLE passages (passage_id, text_md);
+            CREATE TABLE quality (question_id, status, reasons_json);
+            CREATE TABLE sources (source_id, name);
+            INSERT INTO sources VALUES ('s1', 'Practice Series');
+            INSERT INTO questions VALUES
+                ('a','INT','First',1,NULL,1,'s1'), ('b','INT','Second',2,NULL,1,'gone');
+        """)
+    first, second = read_questions(path)
+    assert (first.source_name, second.source_name) == ("Practice Series", None)
+    assert map_question(first, lambda _: None).extras["src.name"] == "Practice Series"
+    assert "src.name" not in map_question(second, lambda _: None).extras

@@ -67,6 +67,7 @@ class SourceQuestion:
     shared: frozenset[str] = frozenset()
     chapter_id: str | None = None
     source_id: str | None = None
+    source_name: str | None = None
     section: str | None = None
     has_diagram: int | None = None
     prerequisites_json: str | None = None
@@ -130,6 +131,14 @@ _COUNT = (
 )
 
 
+def _source_names(db: sqlite3.Connection) -> dict[str, str]:
+    """The dataset's source names by id. Small rehearsal files may have no such table."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name = 'sources'").fetchone():
+        return {}
+    rows = db.execute("SELECT source_id, name FROM sources")
+    return {str(row["source_id"]): row["name"] for row in rows if row["name"]}
+
+
 def question_count(path: Path, chapter: str | None, text_only: bool = False) -> int:
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
         row = db.execute(_COUNT, (chapter, chapter, int(text_only))).fetchone()
@@ -159,8 +168,10 @@ def read_questions(
             )
             and row["question_id"] not in printed
         )
+        names = _source_names(db)
         for rows in batched(islice(selected, limit), 256, strict=False):
             batch = [_question(row) for row in rows]
+            batch = [replace(s, source_name=names.get(s.source_id or "")) for s in batch]
             refs = {s.question_id: s.references() for s in batch}
             ids = {key for keys in refs.values() for key in keys}
             params = json.dumps(list(refs)), json.dumps(sorted(ids))

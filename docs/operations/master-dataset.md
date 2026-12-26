@@ -75,7 +75,7 @@ options (so the key points at real options); typed solutions are omitted. Rule n
 
 `--tags file.jsonl` adds topic, primary and secondary concepts, difficulty and Bloom made by an AI
 (one JSON object per line: `source_id` = the dataset question id, `topic`, `primary`, `secondary`,
-`difficulty`, `bloom`, `confidence`, and optionally `tagger`, the AI that made the tag). Concept names that do not exist yet are created under the
+`difficulty`, `bloom`, `confidence`, and optionally `tagger`, the AI that made the tag). The dataset's source name is kept as the note `src.name`, so a paper can later be limited to chosen sources. Concept names that do not exist yet are created under the
 question's subject; the tag is recorded on the question as the note `qc.ai_tag`. Only questions with
 readable text are tagged; questions that are only a picture keep the dataset's own labels.
 
