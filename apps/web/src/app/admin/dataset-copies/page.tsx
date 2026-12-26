@@ -7,13 +7,18 @@ import { api, errorMessage } from "@/lib/api";
 import {
   askProblem,
   canDecline,
+  COPY_TYPES,
+  type CopyScope,
   countLines,
   type DatasetCopy,
   FLAG,
   otherSideText,
   ownerStep,
   resultText,
+  scopeText,
+  type SourcePlaces,
   stateText,
+  toggled,
 } from "@/lib/datasetcopy";
 import { useMe } from "@/lib/use-me";
 
@@ -107,7 +112,7 @@ export default function DatasetCopiesPage() {
     }
   }
 
-  async function ask(source: string, target: string) {
+  async function ask(source: string, target: string, scope: CopyScope) {
     const wrong = askProblem(source, target);
     if (wrong) {
       setProblem(wrong);
@@ -118,7 +123,7 @@ export default function DatasetCopiesPage() {
     setNotice(null);
     try {
       const { data, error, response } = await api().POST("/api/v1/platform/dataset-copies", {
-        body: { source_organization_id: source, target_organization_id: target },
+        body: { source_organization_id: source, target_organization_id: target, scope },
       });
       if (!data) {
         setProblem(errorMessage(error, response.status));
@@ -200,46 +205,143 @@ function AskForm({
 }: {
   coachings: Coaching[];
   busy: boolean;
-  onAsk: (source: string, target: string) => void;
+  onAsk: (source: string, target: string, scope: CopyScope) => void;
 }) {
   const [source, setSource] = useState("");
   const [target, setTarget] = useState("");
+  const [places, setPlaces] = useState<SourcePlaces | null>(null);
+  const [subjects, setSubjects] = useState<string[]>([]);
+  const [chapters, setChapters] = useState<string[]>([]);
+  const [types, setTypes] = useState<string[]>([]);
+  const [solutions, setSolutions] = useState(true);
+  const scope: CopyScope = {
+    subject_ids: subjects,
+    chapter_ids: chapters,
+    question_types: types,
+    with_solutions: solutions,
+  };
+
+  async function chooseSource(id: string) {
+    setSource(id);
+    setSubjects([]);
+    setChapters([]);
+    setPlaces(null);
+    if (!id) return;
+    try {
+      const { data } = await api().GET("/api/v1/platform/dataset-copies/places", {
+        params: { query: { organization_id: id } },
+      });
+      if (data) setPlaces(data);
+    } catch {
+      // The choice of subjects is optional: without the list, the copy takes everything.
+    }
+  }
+
   const options = coachings.map((c) => (
     <option key={c.id} value={c.id}>
       {c.display_name}
     </option>
   ));
+  const SELECT =
+    "mt-1 block rounded-md border border-zinc-300 px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900";
   return (
     <form
       aria-label="Ask for a copy"
-      className="mt-6 flex max-w-4xl flex-wrap items-end gap-3"
+      className="mt-6 max-w-4xl space-y-4 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
       onSubmit={(event) => {
         event.preventDefault();
-        onAsk(source, target);
+        onAsk(source, target, scope);
       }}
     >
-      <label className="text-sm">
-        Copy from
-        <select
-          value={source}
-          onChange={(e) => setSource(e.target.value)}
-          className="mt-1 block rounded-md border border-zinc-300 px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900"
-        >
-          <option value="">Choose a coaching</option>
-          {options}
-        </select>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="text-sm">
+          Copy from
+          <select
+            value={source}
+            onChange={(e) => void chooseSource(e.target.value)}
+            className={SELECT}
+          >
+            <option value="">Choose a coaching</option>
+            {options}
+          </select>
+        </label>
+        <label className="text-sm">
+          Into
+          <select value={target} onChange={(e) => setTarget(e.target.value)} className={SELECT}>
+            <option value="">Choose a coaching</option>
+            {options}
+          </select>
+        </label>
+      </div>
+
+      {places && places.subjects.length > 0 && (
+        <fieldset>
+          <legend className="text-sm font-medium">
+            Subjects and chapters (none ticked: all of them)
+          </legend>
+          <ul className="mt-1 grid gap-2 sm:grid-cols-2">
+            {places.subjects.map((subject) => (
+              <li key={subject.id} className="text-sm">
+                <label className="font-medium">
+                  <input
+                    type="checkbox"
+                    className="mr-2"
+                    checked={subjects.includes(subject.id)}
+                    onChange={() => setSubjects(toggled(subjects, subject.id))}
+                  />
+                  {subject.name}
+                </label>
+                <ul className="ml-6">
+                  {subject.chapters.map((chapter) => (
+                    <li key={chapter.id}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          className="mr-2"
+                          checked={chapters.includes(chapter.id)}
+                          onChange={() => setChapters(toggled(chapters, chapter.id))}
+                        />
+                        {chapter.name}
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+      )}
+
+      <fieldset>
+        <legend className="text-sm font-medium">Question types (none ticked: all of them)</legend>
+        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {COPY_TYPES.map((type) => (
+            <label key={type.key}>
+              <input
+                type="checkbox"
+                className="mr-1"
+                checked={types.includes(type.key)}
+                onChange={() => setTypes(toggled(types, type.key))}
+              />
+              {type.label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <label className="block text-sm">
+        <input
+          type="checkbox"
+          className="mr-2"
+          checked={solutions}
+          onChange={(e) => setSolutions(e.target.checked)}
+        />
+        Copy the solutions too
       </label>
-      <label className="text-sm">
-        Into
-        <select
-          value={target}
-          onChange={(e) => setTarget(e.target.value)}
-          className="mt-1 block rounded-md border border-zinc-300 px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900"
-        >
-          <option value="">Choose a coaching</option>
-          {options}
-        </select>
-      </label>
+
+      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        This copy takes: {scopeText(scope, places ?? undefined)}
+      </p>
       <button type="submit" disabled={busy} className={BUTTON}>
         Ask for a copy
       </button>
@@ -266,6 +368,7 @@ function CopyCard({
     >
       <h2 className="font-medium">{otherSideText(copy)}</h2>
       <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{stateText(copy)}</p>
+      <p className="mt-1 text-sm">Takes: {scopeText(copy.scope)}</p>
       {counts.length > 0 && (
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <div>

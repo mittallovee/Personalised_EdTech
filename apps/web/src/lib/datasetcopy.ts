@@ -5,7 +5,22 @@ import type { components } from "@qbank/api-client";
 
 export type DatasetCopy = components["schemas"]["DatasetCopyOut"];
 
+export type CopyScope = components["schemas"]["CopyScopeIn"];
+export type SourcePlaces = components["schemas"]["SourcePlaces"];
+
 export const FLAG = "dataset_copy";
+
+/** The eight question formats, as the server names them. */
+export const COPY_TYPES: { key: string; label: string }[] = [
+  { key: "SCQ", label: "Single correct" },
+  { key: "MULTI_CORRECT", label: "Multiple correct" },
+  { key: "INTEGER", label: "Integer" },
+  { key: "SINGLE_DIGIT", label: "Single digit" },
+  { key: "NUMERICAL", label: "Numerical" },
+  { key: "MATCHING", label: "Matching" },
+  { key: "ASSERTION_REASON", label: "Assertion and reason" },
+  { key: "MULTIPLE_STATEMENT", label: "Multiple statement" },
+];
 
 const STATES: Record<DatasetCopy["state"], string> = {
   REQUESTED: "Waiting for the source's Owner to approve",
@@ -77,4 +92,34 @@ export function askProblem(source: string, target: string): string | null {
   if (!source || !target) return "Choose both coachings.";
   if (source === target) return "Choose two different coachings.";
   return null;
+}
+
+/** What a copy takes, in one line: "Everything", or the chosen parts. */
+export function scopeText(scope: CopyScope, places?: SourcePlaces): string {
+  const names = new Map<string, string>();
+  for (const subject of places?.subjects ?? []) {
+    names.set(subject.id, subject.name);
+    for (const chapter of subject.chapters) names.set(chapter.id, chapter.name);
+  }
+  const typeNames = new Map(COPY_TYPES.map((t) => [t.key, t.label]));
+  const parts: string[] = [];
+  const chosen = [...(scope.subject_ids ?? []), ...(scope.chapter_ids ?? [])];
+  if (chosen.length) {
+    const named = chosen.map((id) => names.get(id));
+    parts.push(
+      named.every(Boolean)
+        ? named.join(", ")
+        : `${chosen.length} ${chosen.length === 1 ? "subject or chapter" : "subjects and chapters"}`,
+    );
+  }
+  if (scope.question_types?.length) {
+    parts.push(scope.question_types.map((t) => typeNames.get(t) ?? t).join(", "));
+  }
+  if (!scope.with_solutions) parts.push("without solutions");
+  return parts.length ? parts.join("; ") : "Everything published";
+}
+
+/** Add or take away one id from a list, keeping the order it was chosen in. */
+export function toggled(list: string[], id: string): string[] {
+  return list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
 }
