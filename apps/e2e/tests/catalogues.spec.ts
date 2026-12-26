@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { csrfOf, expectNoSeriousA11yViolations, signedInOwner, unique } from "./helpers";
+import { csrfOf, expectNoSeriousA11yViolations, signedInOwner, unique, openMenu } from "./helpers";
 
 // M3 (C-02, C-03, C-11, C-13): the Owner keeps concepts (with aliases) per subject, and the exams
 // and sources questions can point to.
@@ -27,6 +27,7 @@ test("the Owner adds, edits, searches, retires and restores concepts with aliase
 
   const page = await context.newPage();
   await page.goto("/");
+  await openMenu(page);
   await page.getByRole("link", { name: "Concepts" }).click();
   await expect(page.getByRole("heading", { name: "Concepts", level: 1 })).toBeVisible();
   await page.getByLabel("Subject").selectOption({ label: "Class 11 › Physics" });
@@ -93,6 +94,7 @@ test("the Owner keeps exams and sources: add, edit, filter, retire and restore",
   const { context } = await signedInOwner(browser, baseURL!, `Exams ${unique()}`);
   const page = await context.newPage();
   await page.goto("/");
+  await openMenu(page);
   await page.getByRole("link", { name: "Exams & sources" }).click();
   await expect(page.getByRole("heading", { name: "Exams & sources", level: 1 })).toBeVisible();
   await expect(page.getByText("No exams yet.")).toBeVisible();

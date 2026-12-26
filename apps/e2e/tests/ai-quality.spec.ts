@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { expectNoSeriousA11yViolations, signedInOwner, unique } from "./helpers";
+import { expectNoSeriousA11yViolations, openMenu, signedInOwner, unique } from "./helpers";
 
 // M8 (H-16): the Owner opens the AI quality table. A new coaching has no finished AI runs yet, so
 // the table says so; the numbers themselves are checked against exact data in the API tests.
@@ -12,6 +12,7 @@ test("the Owner opens the AI quality table and a new coaching has no runs yet", 
   const { context } = await signedInOwner(browser, baseURL!, `Quality ${unique()}`);
   const page = await context.newPage();
   await page.goto("/");
+  await openMenu(page);
   await page.getByRole("link", { name: "AI quality" }).click();
 
   await expect(page).toHaveURL(/\/admin\/ai-quality$/);

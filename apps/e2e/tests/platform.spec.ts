@@ -8,6 +8,7 @@ import {
   platformAdminContext,
   signedInOwner,
   unique,
+  openMenu,
 } from "./helpers";
 
 // M2 (A-04, A-05, A-06, A-07): the platform admin's Coachings screen and the acting banner.
@@ -106,6 +107,7 @@ test("acting in a coaching shows a banner until the platform admin stops", async
 
   await expect(staff).toHaveURL(/\/platform\/coachings$/);
   await expect(banner).toHaveCount(0);
+  await openMenu(staff);
   await expect(staff.getByRole("link", { name: "Users & grants" })).toHaveCount(0);
 });
 
@@ -142,6 +144,7 @@ test("renaming the coaching you are acting in updates the banner", async ({ brow
   const organizationId = (await (await context.request.get("/api/v1/me")).json()).organization.id;
   const staff = await (await actingPlatformAdmin(browser, baseURL!, organizationId)).newPage();
   await staff.goto("/admin/users");
+  await openMenu(staff);
   await staff.getByRole("link", { name: "Coachings" }).click(); // still acting, on the platform list
 
   await coaching(staff, name).getByRole("button", { name: "Rename or change time zone" }).click();
