@@ -74,6 +74,9 @@
   is archived as a whole and 13g can show the label. A copy that a stopped worker left half done is archived and marked failed on the
   next pick-up, never resumed.
 - **13g** Platform-admin screen to start a copy; the two screens to approve and accept; the "Copied dataset" label.
+  Built as one screen, Admin › Dataset copies: a platform admin (not acting in a coaching) asks and follows every copy; an Owner
+  sees only the copies their coaching takes part in, with the counts and the list of what is not copied, and approves or accepts.
+  The label is the note `src.copied` in the question's extras panel.
 
 ## 6. Part 3: phone OTP (B-03, B-06)
 
