@@ -5,6 +5,7 @@ import {
   csrfOf,
   expectNoSeriousA11yViolations,
   inviteByApi,
+  openMenu,
   readyContent,
   signedInOwner,
   unique,
@@ -191,6 +192,7 @@ test("the Owner sets AI up, faculty use it, a budget stops a run, and an Economy
   await expect(
     ben.getByRole("alert").filter({ hasText: "This would pass your monthly AI budget." }),
   ).toBeVisible();
+  await openMenu(ben);
   await ben.getByRole("link", { name: "AI usage" }).click();
   await expect(ben.getByRole("region", { name: "Your usage" })).toContainText("used up");
 

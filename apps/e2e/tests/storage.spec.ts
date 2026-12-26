@@ -4,6 +4,7 @@ import {
   activate,
   expectNoSeriousA11yViolations,
   inviteByApi,
+  openMenu,
   samplePdf,
   signedInOwner,
   unique,
@@ -21,6 +22,7 @@ test("the Owner sees what is stored, and faculty do not see the Storage screen",
   const anitaLink = (await inviteByApi(context, baseURL!, "Anita Rao")).link;
   const owner = await context.newPage();
   await owner.goto("/");
+  await openMenu(owner);
   await owner.getByRole("link", { name: "Storage", exact: true }).click();
 
   await expect(owner).toHaveURL(/\/admin\/storage$/);
@@ -53,6 +55,7 @@ test("the Owner sees what is stored, and faculty do not see the Storage screen",
   await expectNoSeriousA11yViolations(owner);
 
   // Faculty have no Storage link, and the page says so in words if they open it by address.
+  await openMenu(anita);
   await expect(anita.getByRole("link", { name: "Storage", exact: true })).toHaveCount(0);
   await anita.goto("/admin/storage");
   await expect(anita.locator('main [role="alert"]')).toContainText("Only the Owner and admins");
