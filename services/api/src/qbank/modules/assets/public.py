@@ -31,6 +31,7 @@ __all__ = [
     "image_digests",
     "picture_usage",
     "read_image",
+    "read_picture",
 ]
 
 
@@ -74,3 +75,20 @@ def picture_usage(session: Session) -> tuple[int, int]:
         )
     ).one()
     return int(count), int(size)
+
+
+def read_picture(session: Session, storage: Storage, asset_id: UUID) -> CleanImage:
+    """One of the coaching's pictures with its size in pixels, for a one-time copy (M13 13e).
+
+    It was cleaned when it was stored, so it is not cleaned again; not found otherwise.
+    """
+    asset = session.scalars(
+        select(Asset).where(Asset.id == asset_id, Asset.kind == "IMAGE")
+    ).first()
+    if asset is None:
+        raise NotFound("No such picture.")
+    try:
+        data = storage.get(asset.storage_key)
+    except Missing as exc:
+        raise NotFound("No such picture.") from exc
+    return CleanImage(data, asset.content_type, asset.width, asset.height)

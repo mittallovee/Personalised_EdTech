@@ -107,3 +107,10 @@ __all__ = [
     "validate_content",
     "validate_passage",
 ]
+
+
+# M13 13e (A-08, ADR-0034): the questions part of a one-time copy to another coaching.
+from qbank.modules.questions.copy import DraftRun as DraftRun
+from qbank.modules.questions.copy import PublishedChunk as PublishedChunk
+from qbank.modules.questions.copy import read_published as read_published
+from qbank.modules.questions.copy import write_drafts as write_drafts
