@@ -112,8 +112,8 @@ jobs:
           # The AI journey (T55): the demo provider answers instead of a real one, and a throwaway master
           # key (made here, used for this run only) lets the test store a fake provider key.
           AI_DEMO_PROVIDER: "true"
-          # The test paper creator (M15) is behind a flag that is off by default.
-          FEATURE_FLAGS: "test_builder"
+          # The test paper creator (M15) and deleting originals (M13 13d) are behind flags that are off by default.
+          FEATURE_FLAGS: "test_builder,original_deletion"
         run: |
           AI_KEYS_MASTER_KEY="$(python3 -c 'import base64,secrets;print(base64.b64encode(secrets.token_bytes(32)).decode())')"
           echo "::add-mask::$AI_KEYS_MASTER_KEY"

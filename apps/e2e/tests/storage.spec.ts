@@ -60,3 +60,51 @@ test("the Owner sees what is stored, and faculty do not see the Storage screen",
   await anita.goto("/admin/storage");
   await expect(anita.locator('main [role="alert"]')).toContainText("Only the Owner and admins");
 });
+
+// M13 13d (G-10, M13-D4): with deletion switched on, the Owner deletes an original for good. The
+// warning lists what goes and what stays and says that backups keep the file; the button waits
+// for the file's name typed out. CI switches the flag on; the deletion itself is tested in the API.
+test("the Owner deletes an original for good after typing its name", async ({
+  browser,
+  baseURL,
+}) => {
+  const { context } = await signedInOwner(browser, baseURL!, `Purge ${unique()}`);
+  const page = await context.newPage();
+  await page.goto("/uploads");
+  await page.getByLabel("Choose files to upload").setInputFiles({
+    name: "delete-me.pdf",
+    mimeType: "application/pdf",
+    buffer: samplePdf(["What is 4 plus 4?"]),
+  });
+  const documents = page.getByRole("region", { name: "Your documents" });
+  await expect(documents).toContainText("Pages ready", { timeout: 90_000 });
+
+  await page.goto("/admin/storage");
+  const row = page.getByRole("row", { name: /delete-me\.pdf/ });
+  await row.getByRole("button", { name: "Delete…" }).click();
+  const dialog = page.getByRole("dialog", { name: /delete-me\.pdf/ });
+  await expect(dialog).toContainText("The original file and every stored copy of it");
+  await expect(dialog).toContainText("Backups keep this file until they expire, up to 6 months.");
+  const button = dialog.getByRole("button", { name: "Delete for good" });
+  await dialog.getByLabel("Type the file's name to confirm").fill("delete-me");
+  await expect(button).toBeDisabled();
+  await dialog.getByLabel("Type the file's name to confirm").fill("delete-me.pdf");
+  await expect(button).toBeEnabled();
+  await expectNoSeriousA11yViolations(page);
+  await button.click();
+  await expect(
+    page.getByRole("status").filter({ hasText: /Deleting "delete-me\.pdf" has started/ }),
+  ).toBeVisible();
+
+  // The background job removes it; the list no longer shows it.
+  await expect
+    .poll(
+      async () => {
+        await page.reload();
+        return page.getByRole("row", { name: /delete-me\.pdf/ }).count();
+      },
+      { timeout: 60_000, intervals: [2_000] },
+    )
+    .toBe(0);
+  await context.close();
+});
