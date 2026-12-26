@@ -110,6 +110,8 @@ __all__ = [
 
 
 # M13 13e (A-08, ADR-0034): the questions part of a one-time copy to another coaching.
+from qbank.modules.questions.copy import EVERYTHING as EVERYTHING
+from qbank.modules.questions.copy import CopyScope as CopyScope
 from qbank.modules.questions.copy import DraftRun as DraftRun
 from qbank.modules.questions.copy import PublishedChunk as PublishedChunk
 from qbank.modules.questions.copy import archive_batch as archive_batch

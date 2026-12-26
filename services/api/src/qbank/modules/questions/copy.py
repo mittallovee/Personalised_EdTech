@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
 from qbank.core.auth import Principal
@@ -24,6 +24,7 @@ from qbank.core.storage import Storage
 from qbank.modules.assets.public import CleanImage, create_image, read_picture
 from qbank.modules.questions.context_checks import passage_pin
 from qbank.modules.questions.extras import put_extra
+from qbank.modules.questions.extras_registry import LABELS, is_copied
 from qbank.modules.questions.models import (
     PassageRevision,
     PublishedVersion,
@@ -44,11 +45,48 @@ type Remap = Callable[[str, UUID], UUID | None]  # (list, source id) -> target i
 
 
 @dataclass(frozen=True, slots=True)
+class CopyScope:
+    """What one copy takes (M14-D6): empty lists mean every subject, chapter or type."""
+
+    subject_ids: frozenset[UUID] = frozenset()
+    chapter_ids: frozenset[UUID] = frozenset()
+    question_types: frozenset[str] = frozenset()
+    with_solutions: bool = True
+
+    def as_json(self) -> dict[str, Any]:
+        return {
+            "subject_ids": sorted(str(i) for i in self.subject_ids),
+            "chapter_ids": sorted(str(i) for i in self.chapter_ids),
+            "question_types": sorted(self.question_types),
+            "with_solutions": self.with_solutions,
+        }
+
+    @classmethod
+    def from_json(cls, data: dict[str, Any] | None) -> CopyScope:
+        data = data or {}
+        return cls(
+            frozenset(UUID(i) for i in data.get("subject_ids", [])),
+            frozenset(UUID(i) for i in data.get("chapter_ids", [])),
+            frozenset(data.get("question_types", [])),
+            bool(data.get("with_solutions", True)),
+        )
+
+    @property
+    def places(self) -> frozenset[UUID]:
+        return self.subject_ids | self.chapter_ids
+
+
+EVERYTHING = CopyScope()
+SOLUTION_FIELDS = ("solution", "video_solution_url")
+
+
+@dataclass(frozen=True, slots=True)
 class PublishedQuestion:
     master_id: UUID  # only to read the next chunk; never written
     content: dict[str, Any]
     passage_revision_id: UUID | None
     passage_content: dict[str, Any] | None
+    labels: dict[str, Any] = field(default_factory=dict)  # registered labels that travel (M14-D4)
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,32 +138,76 @@ def _walk_pictures(node: Any, change: Callable[[UUID], str | None] | None = None
     return found
 
 
-def read_published(
-    session: Session, storage: Storage, *, after: UUID | None, limit: int
-) -> PublishedChunk:
-    """The next ``limit`` published questions of the session's coaching, ordered by id."""
+def _published(scope: CopyScope) -> Select[Any]:
+    """Published, not archived questions of the session's coaching, within ``scope``."""
     query = (
         select(QuestionMaster.id, QuestionRevision.content)
         .join(PublishedVersion, PublishedVersion.version_id == QuestionMaster.published_version_id)
         .join(QuestionRevision, QuestionRevision.id == PublishedVersion.revision_id)
         .where(QuestionMaster.archived_at.is_(None))
-        .order_by(QuestionMaster.id)
-        .limit(limit)
     )
+    meta = QuestionRevision.content["metadata"]
+    if scope.subject_ids:
+        query = query.where(meta["subject_id"].astext.in_([str(i) for i in scope.subject_ids]))
+    if scope.chapter_ids:
+        query = query.where(meta["chapter_id"].astext.in_([str(i) for i in scope.chapter_ids]))
+    if scope.question_types:
+        query = query.where(
+            QuestionRevision.content["question_type"].astext.in_(sorted(scope.question_types))
+        )
+    return query
+
+
+def _labels(session: Session, masters: list[UUID]) -> dict[UUID, dict[str, Any]]:
+    """The registered labels that travel with each question (M14-D4); flags and notes never do."""
+    keys = [key for key in LABELS if is_copied(key)]
+    found: dict[UUID, dict[str, Any]] = {}
+    if not masters or not keys:
+        return found
+    rows = session.execute(
+        select(QuestionExtra.master_id, QuestionExtra.key, QuestionExtra.value).where(
+            QuestionExtra.master_id.in_(masters), QuestionExtra.key.in_(keys)
+        )
+    )
+    for master, key, value in rows:
+        found.setdefault(master, {})[key] = value
+    return found
+
+
+def read_published(
+    session: Session,
+    storage: Storage,
+    *,
+    after: UUID | None,
+    limit: int,
+    scope: CopyScope = EVERYTHING,
+) -> PublishedChunk:
+    """The next ``limit`` published questions of the session's coaching in ``scope``, by id.
+
+    Without solutions, a question's solution and video link are left out before it travels.
+    """
+    query = _published(scope).order_by(QuestionMaster.id).limit(limit)
     if after is not None:
         query = query.where(QuestionMaster.id > after)
+    rows = session.execute(query).all()
+    labels = _labels(session, [master for master, _ in rows])
     questions: list[PublishedQuestion] = []
     wanted: set[UUID] = set()
-    for master_id, content in session.execute(query):
+    for master_id, content in rows:
+        content = copy.deepcopy(content)
+        if not scope.with_solutions:
+            for name in SOLUTION_FIELDS:
+                content.pop(name, None)
         pin = passage_pin(content)
         passage = session.get(PassageRevision, pin) if pin is not None else None
         passage_content = passage.content if passage is not None and passage.frozen_at else None
         questions.append(
             PublishedQuestion(
                 master_id,
-                copy.deepcopy(content),
+                content,
                 pin if passage_content is not None else None,
                 copy.deepcopy(passage_content),
+                labels.get(master_id, {}),
             )
         )
         wanted |= _walk_pictures(content) | _walk_pictures(passage_content)
@@ -252,6 +334,8 @@ def write_drafts(
                 made = create_question(
                     session, actor, content, idempotency_key=None, request_id=None
                 )
+                for key, value in question.labels.items():
+                    put_extra(session, actor, made.master.id, key, value, source="LOADER")
                 if batch is not None:
                     put_extra(
                         session,
@@ -269,14 +353,10 @@ def write_drafts(
         run.counts["questions_copied"] += 1
 
 
-def count_published(session: Session) -> int:
+def count_published(session: Session, scope: CopyScope = EVERYTHING) -> int:
     """How many questions of the session's coaching a copy would read (M13-D6: shown before
     the source's Owner approves)."""
-    query = (
-        select(func.count(QuestionMaster.id))
-        .where(QuestionMaster.archived_at.is_(None))
-        .where(QuestionMaster.published_version_id.is_not(None))
-    )
+    query = select(func.count()).select_from(_published(scope).subquery())
     return int(session.scalar(query) or 0)
 
 

@@ -26,10 +26,16 @@ from qbank.core.jobs import Job, JobRegistry, enqueue
 from qbank.core.storage import Storage
 from qbank.core.tenancy import TenantContext, apply_tenant_context
 from qbank.modules.audit.public import record_event
-from qbank.modules.datasetcopy.engine import copy_dataset, target_owner
+from qbank.modules.datasetcopy.engine import copy_dataset, narrow, target_owner
 from qbank.modules.datasetcopy.models import DatasetCopy
 from qbank.modules.organizations.public import get_organization
-from qbank.modules.questions.public import archive_batch, count_published
+from qbank.modules.questions.public import (
+    EVERYTHING,
+    QUESTION_TYPES,
+    CopyScope,
+    archive_batch,
+    count_published,
+)
 from qbank.modules.taxonomy.public import read_syllabus
 
 log = structlog.get_logger("qbank.datasetcopy")
@@ -79,12 +85,19 @@ def request_copy(
     source: UUID,
     target: UUID,
     request_id: str | None,
+    scope: CopyScope = EVERYTHING,
 ) -> DatasetCopy:
-    """A platform admin asks to copy ``source``'s published dataset into ``target``."""
+    """A platform admin asks to copy ``source``'s published dataset into ``target``, within
+    ``scope`` (M14-D6: subjects, chapters, types, with or without solutions)."""
     if not principal.is_platform_admin or principal.acting_organization_id is not None:
         raise PermissionDenied("Only a platform admin, not acting in a coaching, may ask.")
     if source == target:
         raise ValidationFailed("A coaching cannot be copied into itself.", code="COPY_SAME")
+    unknown = sorted(scope.question_types - set(QUESTION_TYPES))
+    if unknown:
+        raise ValidationFailed(
+            f"Unknown question type: {', '.join(unknown)}.", code="COPY_SCOPE_TYPE"
+        )
     found = {org: get_organization(session, org) for org in (source, target)}
     if any(info is None for info in found.values()):
         raise NotFound("No such coaching.")
@@ -103,6 +116,7 @@ def request_copy(
         source_name=found[source].display_name,  # type: ignore[union-attr]
         target_name=found[target].display_name,  # type: ignore[union-attr]
         requested_by=principal.user_id,
+        scope=scope.as_json(),
     )
     session.add(row)
     session.flush()
@@ -132,11 +146,11 @@ def _require_owner(principal: Principal, organization_id: UUID) -> None:
         raise PermissionDenied("Only the coaching's Owner may decide this.")
 
 
-def source_counts(session: Session) -> dict[str, int]:
+def source_counts(session: Session, scope: CopyScope = EVERYTHING) -> dict[str, int]:
     """What a copy of the session's coaching would bring, as counts (no names)."""
-    snap = read_syllabus(session)
+    snap = narrow(read_syllabus(session), scope)
     return {
-        "questions": count_published(session),
+        "questions": count_published(session, scope),
         "syllabus_items": len(snap.nodes),
         "concepts": len(snap.concepts),
         "concept_links": len(snap.edges),
@@ -152,7 +166,7 @@ def approve(
     _require_owner(principal, row.source_organization_id)
     if row.state != "REQUESTED":
         raise Conflict("This copy is not waiting for your approval.", code="COPY_STATE")
-    row.counts = source_counts(session)
+    row.counts = source_counts(session, CopyScope.from_json(row.scope))
     row.state, row.approved_by, row.approved_at = "APPROVED", principal.user_id, datetime.now(UTC)
     row.revision += 1
     session.flush()
@@ -239,6 +253,7 @@ def run_copy(database: Database, storage: Storage, session: Session, job: Job) -
                 target=target,
                 batch=copy_id,
                 note=copied_note(datetime.now(UTC)),
+                scope=CopyScope.from_json(row.scope),
             )
             result = {"syllabus": report.syllabus, "questions": dict(report.questions)}
         except Exception as exc:  # any failure: archive, never leave half a copy (M13-D7)
