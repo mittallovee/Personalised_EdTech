@@ -28,7 +28,8 @@ from qbank.core.tenancy import TenantContext, apply_tenant_context
 from qbank.modules.audit.public import record_event
 from qbank.modules.datasetcopy.engine import copy_dataset, narrow, target_owner
 from qbank.modules.datasetcopy.models import DatasetCopy
-from qbank.modules.organizations.public import get_organization
+from qbank.modules.notifications.public import notify
+from qbank.modules.organizations.public import active_owner, get_organization
 from qbank.modules.questions.public import (
     EVERYTHING,
     QUESTION_TYPES,
@@ -53,10 +54,12 @@ def _audit(
     request_id: str | None,
     after: dict[str, Any] | None = None,
     back: TenantContext | None = None,
+    tell: bool = False,
 ) -> None:
     """One audit event in ``organization_id``'s own log. With ``back`` (the caller's context), the
     event is written from inside that coaching and the caller's context restored after, because a
-    coaching's log only takes rows written in its own context."""
+    coaching's log only takes rows written in its own context. With ``tell``, the coaching's Owner
+    also gets a notification that links to the copy (ids and the state only, no names)."""
     if back is not None:
         session.flush()
         apply_tenant_context(
@@ -73,6 +76,15 @@ def _audit(
         request_id=request_id,
         after={"state": row.state, **(after or {})},
     )
+    owner = active_owner(session, organization_id) if tell else None
+    if owner is not None:
+        notify(
+            session,
+            organization_id=organization_id,
+            user_id=owner,
+            kind=action,
+            data={"copy_id": str(row.id), "state": row.state},
+        )
     if back is not None:
         session.flush()
         apply_tenant_context(session, back)
@@ -122,7 +134,10 @@ def request_copy(
     session.flush()
     back = TenantContext(user_id=principal.user_id, is_platform=True)
     for org in (source, target):
-        _audit(session, principal, row, "DATASET_COPY_REQUESTED", org, request_id, back=back)
+        tell = org == source  # the source's Owner decides first
+        _audit(
+            session, principal, row, "DATASET_COPY_REQUESTED", org, request_id, back=back, tell=tell
+        )
     return row
 
 
@@ -178,6 +193,17 @@ def approve(
         row.source_organization_id,
         request_id,
         {"counts": row.counts},
+    )
+    _audit(  # the target's Owner decides next: told, with the counts, never who approved
+        session,
+        None,  # no user id of the source in a target row (M13-D9)
+        row,
+        "DATASET_COPY_APPROVED",
+        row.target_organization_id,
+        request_id,
+        {"counts": row.counts},
+        back=TenantContext(organization_id=row.source_organization_id, user_id=principal.user_id),
+        tell=True,
     )
     return row
 
@@ -269,7 +295,7 @@ def run_copy(database: Database, storage: Storage, session: Session, job: Job) -
     row.revision += 1
     session.flush()
     note = {"failure": failure} if failure else None
-    _audit(session, None, row, f"DATASET_COPY_{row.state}", target, job.request_id, note)
+    _audit(session, None, row, f"DATASET_COPY_{row.state}", target, job.request_id, note, tell=True)
     _audit(  # the source's Owner sees how their approval ended, never what the target is called
         session,
         None,
