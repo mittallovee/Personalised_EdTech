@@ -105,6 +105,27 @@ without unpacking them. Keep all seven picture files in the folder given to `--p
    question and how many, optional difficulty range and seed, **Preview**, **Save test**, then the
    **Print paper and answer key** or **With solutions** links.
 
+## Source names for questions loaded before 2026-12-26 (M15 15a2)
+
+Loads since 2026-12-26 keep each question's dataset source name (the note `src.name`), which the
+test paper creator uses to filter by source. Questions loaded earlier have none. Once, with the
+same dataset file that was loaded:
+
+```bash
+qbank dataset-source-names --source /path/to/dataset.sqlite --dry-run   # counts only
+qbank dataset-source-names --source /path/to/dataset.sqlite
+```
+
+It prints `named` (notes written), `already_named` (left as they are) and `no_source` (the
+dataset gives no name). It never changes a note that is already there, so running it again is
+safe. On the AWS server, with the dataset copied to `/opt/qbank/dataset` as in the checklist below
+(so before its clean-up step):
+
+```bash
+cd /opt/qbank/app
+sudo docker compose -f compose.yaml -f compose.aws.yaml run --rm -v /opt/qbank/dataset:/dataset:ro api qbank dataset-source-names --source /dataset/qbank.bin
+```
+
 ## Load the dataset on your AWS server: morning checklist (14k)
 
 **Not yet tried on the real server** (no AWS access from the build machine): the commands follow the

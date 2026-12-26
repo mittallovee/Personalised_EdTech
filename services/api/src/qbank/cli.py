@@ -625,6 +625,39 @@ def _publish_loaded(args: argparse.Namespace) -> int:
     return 0
 
 
+def _dataset_source_names(args: argparse.Namespace) -> int:
+    """M15 15a2: a one-time update, safe to run again (it never changes a note already there)."""
+    import json
+    import sqlite3
+
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from qbank.core.config import Settings
+    from qbank.modules.master_dataset.public import MasterRequired, backfill_source_names
+
+    database = Database(Settings().database_url)
+    try:
+        result = backfill_source_names(
+            database,
+            args.source,
+            preview=args.dry_run,
+            progress=lambda line: print(line, file=sys.stderr, flush=True),
+        )
+    except MasterRequired:
+        print("Master or active Owner missing. Run qbank ensure-master.", file=sys.stderr)
+        return 1
+    except SQLAlchemyError:
+        print("DATASET_DATABASE_FAILED", file=sys.stderr)
+        return 1
+    except sqlite3.Error, OSError:
+        print("DATASET_READ_FAILED", file=sys.stderr)
+        return 1
+    finally:
+        database.dispose()
+    print(json.dumps(dict(result)))
+    return 0
+
+
 def _export_openapi(args: argparse.Namespace) -> int:
     # Builds the whole app, so it is imported only when this command runs.
     from qbank.contract import OPENAPI_FILE, render_openapi
@@ -664,6 +697,13 @@ def main(argv: list[str] | None = None) -> int:
     dataset.add_argument("--limit", type=int)
     dataset.add_argument("--json", action="store_true")
     dataset.set_defaults(handler=_load_dataset)
+    names = commands.add_parser(
+        "dataset-source-names",
+        help="Give questions loaded before 2026-12-26 their dataset source name (one-time)",
+    )
+    names.add_argument("--source", type=Path, required=True, help="The dataset file")
+    names.add_argument("--dry-run", action="store_true", help="Count only; write nothing")
+    names.set_defaults(handler=_dataset_source_names)
 
     admin = commands.add_parser("create-platform-admin", help="Create a platform admin account")
     admin.add_argument("--email", required=True)
