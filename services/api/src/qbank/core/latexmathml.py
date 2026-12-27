@@ -277,7 +277,12 @@ class _Parser:
         if name in ("text", "textrm", "mbox"):
             return self.text(self.raw_group()), False
         if name == "operatorname":
-            return _leaf("mi", self.raw_group(), mathvariant="normal"), False
+            start = self.i
+            raw = self.raw_group()
+            if not any(c in raw for c in "\\^_{"):
+                return _leaf("mi", raw, mathvariant="normal"), False
+            self.i = start  # a degree sign or another command inside: read it as mathematics
+            return _tag("mstyle", self.group(), mathvariant="normal"), False
         if name in _VARIANTS:
             return _tag("mstyle", self.group(), mathvariant=_VARIANTS[name]), False
         if name == "left":

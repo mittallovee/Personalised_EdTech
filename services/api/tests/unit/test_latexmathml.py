@@ -2,6 +2,7 @@
 
 # ruff: noqa: RUF001 - the expected MathML holds the real minus sign
 
+import re
 from pathlib import Path
 
 import pytest
@@ -67,3 +68,13 @@ def test_shapes(source: str, expected: str) -> None:
 def test_what_it_does_not_know_is_refused(source: str) -> None:
     with pytest.raises(UnsupportedLatex):
         latex_to_mathml(source)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [r"25\operatorname{^{\circ}C}", r"\operatorname{\pi } r", r"\operatorname{log_{10}} 100"],
+)
+def test_mathematics_inside_operatorname_is_read_not_printed_as_code(source: str) -> None:
+    written = latex_to_mathml(source)
+    shown = re.sub(r"<[^>]+>", "", written)
+    assert not set("\\^_{}") & set(shown), shown
