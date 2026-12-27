@@ -15,6 +15,7 @@ from uuid import UUID
 from qbank.core.latexmathml import latex_to_mathml
 
 PictureLoader = Callable[[UUID], tuple[str, bytes]]  # content type and bytes
+PictureSize = Callable[[UUID], tuple[int, int]]  # width and height to show it at, in CSS pixels
 
 
 def inline_html(text: str) -> str:
@@ -42,7 +43,7 @@ def inline_html(text: str) -> str:
     return "".join(out).replace("\n", "<br>")
 
 
-def blocks_html(blocks: object, picture: PictureLoader) -> str:
+def blocks_html(blocks: object, picture: PictureLoader, size: PictureSize | None = None) -> str:
     out: list[str] = []
     for block in blocks if isinstance(blocks, list) else []:
         kind = block.get("kind")
@@ -54,26 +55,36 @@ def blocks_html(blocks: object, picture: PictureLoader) -> str:
             content_type, data = picture(UUID(str(block.get("asset_id"))))
             encoded = base64.b64encode(data).decode("ascii")
             alt = escape(str(block.get("alt_text") or ""))
-            out.append(f'<p><img src="data:{escape(content_type)};base64,{encoded}" alt="{alt}">')
+            shown = ""
+            if size is not None:
+                width, height = size(UUID(str(block.get("asset_id"))))
+                shown = f' width="{width}" height="{height}"'
+            out.append(
+                f'<p><img src="data:{escape(content_type)};base64,{encoded}" alt="{alt}"{shown}>'
+            )
             if block.get("caption"):
                 out.append(f"<br>{escape(str(block['caption']))}")
             out.append("</p>")
         elif kind == "table":
             rows = "".join(
-                "<tr>" + "".join(f"<td>{blocks_html(cell, picture)}</td>" for cell in row) + "</tr>"
+                "<tr>"
+                + "".join(f"<td>{blocks_html(cell, picture, size)}</td>" for cell in row)
+                + "</tr>"
                 for row in block.get("rows", [])
             )
             out.append(f'<table border="1">{rows}</table>')
         elif kind == "list":
             tag = "ol" if block.get("ordered") else "ul"
             items = "".join(
-                f"<li>{blocks_html(item, picture)}</li>" for item in block.get("items", [])
+                f"<li>{blocks_html(item, picture, size)}</li>" for item in block.get("items", [])
             )
             out.append(f"<{tag}>{items}</{tag}>")
     return "".join(out)
 
 
-def _entries(content: dict[str, Any], field: str, picture: PictureLoader) -> str:
+def _entries(
+    content: dict[str, Any], field: str, picture: PictureLoader, size: PictureSize | None = None
+) -> str:
     """Options, matching items or statements: each with its label."""
     out = []
     for entry in content.get(field) or []:
@@ -88,8 +99,8 @@ def _entries(content: dict[str, Any], field: str, picture: PictureLoader) -> str
                 + "</p>"
             )
         else:
-            body = blocks_html(entry.get("content"), picture)
-        out.append(f"<div><p><b>({label})</b></p>{body}</div>")
+            body = blocks_html(entry.get("content"), picture, size)
+        out.append(f"<div><p><b>({label})</b></p><div>{body}</div></div>")
     return "".join(out)
 
 
