@@ -30,7 +30,7 @@ drawn questions and swap any; download the paper, the answer key and the solutio
 
 | ID | Question | Proposal |
 |---|---|---|
-| **M15-D1** | Which exam presets? | JEE Main 2025-26 and 2021-24; NEET 2025-26 and 2021-24; JEE Advanced every year from 2020 to 2026, Paper 1, Paper 2 or both (section 4) |
+| **M15-D1** | Which exam presets? | JEE Main 2025-27, 2022-24 and 2021 (split on 2026-12-28); NEET 2025-26 and 2021-24; JEE Advanced every year from 2020 to 2026, Paper 1, Paper 2 or both (section 4) |
 | **M15-D2** | What does "equal" mean when it does not divide? | Each subject's total is split over its chosen chapters; the spare questions go to the chapters with the most questions in the bank |
 | **M15-D3** | What are Easy, Medium and Hard? | Questions score 1 to 10: easy is 1-3, middle 4-6, hard 7-10. **Easy** paper 60/30/10, **Medium** 30/50/20, **Hard** 10/40/50 (percent easy/middle/hard) |
 | **M15-D4** | What if the bank runs short? | Never fill silently. Say which chapter and type is short and by how many, and offer: take from the other chosen chapters, or allow a nearby difficulty |
