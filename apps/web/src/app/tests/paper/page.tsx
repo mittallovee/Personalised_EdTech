@@ -14,6 +14,7 @@ import {
   paperProblem,
   patternBody,
   perSubject,
+  recipeKey,
   printLink,
   shortageText,
   stillToPlace,
@@ -106,6 +107,7 @@ function Creator() {
   const [draw, setDraw] = useState<PatternDraw | null>(null);
   const [paper, setPaper] = useState<PatternPick[]>([]);
   const [avoid, setAvoid] = useState<string[]>([]);
+  const [previewKey, setPreviewKey] = useState("");
   const [savedId, setSavedId] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -157,6 +159,7 @@ function Creator() {
     subjectIds: subjectIdsOf(p),
     chapterIds: p.full ? [] : p.chapterIds,
     counts: p.full ? {} : p.counts,
+    full: p.full,
   }));
 
   const form: PaperForm = {
@@ -170,6 +173,8 @@ function Creator() {
     nearDifficulty,
     seed,
   };
+
+  const stale = draw !== null && previewKey !== recipeKey(form);
 
   function changeRows(next: RowForm[]) {
     setRows(next);
@@ -218,6 +223,7 @@ function Creator() {
       setPaper(data.picks);
       setAvoid([]);
       setSeed(String(data.seed));
+      setPreviewKey(recipeKey({ ...form, seed: String(data.seed) }));
     } catch {
       setProblem(NETWORK);
     } finally {
@@ -250,6 +256,7 @@ function Creator() {
         return;
       }
       setAvoid([...avoid, pick.master_id]);
+      setSavedId(null); // the saved paper is not this one any more
       setPaper(
         paper.map((p) => (p.master_id === pick.master_id ? { ...data, position: p.position } : p)),
       );
@@ -272,6 +279,7 @@ function Creator() {
     }
     setBusy(true);
     setProblem(null);
+    setSavedId(null);
     try {
       const { data, error, response } = await api().POST("/api/v1/quick-tests/pattern", {
         body: {
@@ -327,6 +335,7 @@ function Creator() {
               <th className="pr-2 font-normal">How many</th>
               <th className="pr-2 font-normal">Right</th>
               <th className="pr-2 font-normal">Wrong</th>
+              <th className="pr-2 font-normal">Answer any</th>
               <th />
             </tr>
           </thead>
@@ -365,6 +374,20 @@ function Creator() {
                     />
                   </td>
                 ))}
+                <td className="pr-2">
+                  <input
+                    aria-label={`Section ${i + 1} answer any`}
+                    className={`${FIELD} w-16`}
+                    inputMode="numeric"
+                    placeholder="all"
+                    value={r.attempt}
+                    onChange={(e) =>
+                      changeRows(
+                        rows.map((x, j) => (j === i ? { ...x, attempt: e.target.value } : x)),
+                      )
+                    }
+                  />
+                </td>
                 <td>
                   <button
                     type="button"
@@ -384,7 +407,10 @@ function Creator() {
             className={BUTTON}
             disabled={rows.length >= 12}
             onClick={() =>
-              changeRows([...rows, { type: "SCQ", count: "5", right: "4", wrong: "-1" }])
+              changeRows([
+                ...rows,
+                { type: "SCQ", count: "5", right: "4", wrong: "-1", attempt: "" },
+              ])
             }
           >
             Add a section
@@ -645,6 +671,11 @@ function Creator() {
               </p>
             </div>
           )}
+          {stale && (
+            <p role="status" className={NOTE}>
+              You changed the choices after this preview. Press Preview again to swap or save.
+            </p>
+          )}
           <ol className="grid gap-1 text-sm">
             {paper.map((p, i) => {
               const startsSection =
@@ -674,7 +705,7 @@ function Creator() {
                     <button
                       type="button"
                       className={BUTTON}
-                      disabled={busy}
+                      disabled={busy || stale}
                       onClick={() => void swap(p)}
                     >
                       Swap
@@ -683,7 +714,10 @@ function Creator() {
                       type="button"
                       className={BUTTON}
                       disabled={busy}
-                      onClick={() => setPaper(paper.filter((x) => x.master_id !== p.master_id))}
+                      onClick={() => {
+                        setSavedId(null);
+                        setPaper(paper.filter((x) => x.master_id !== p.master_id));
+                      }}
                     >
                       Remove
                     </button>
@@ -705,7 +739,7 @@ function Creator() {
             <button
               type="button"
               className={PRIMARY}
-              disabled={busy || paper.length === 0}
+              disabled={busy || stale || paper.length === 0}
               onClick={() => void save()}
             >
               Save paper ({paper.length} questions)

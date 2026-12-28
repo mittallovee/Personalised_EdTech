@@ -7,6 +7,21 @@ from pydantic import BaseModel, Field
 from qbank.core.pagination import PageInfo
 
 
+class BankFlag(BaseModel):
+    name: str
+    blocking: bool = Field(description="An open blocking flag stops the question being published.")
+
+
+class BankFlagCount(BaseModel):
+    name: str
+    questions: int = Field(ge=0, description="Questions in the live bank you see with this flag.")
+    blocking: int = Field(ge=0, description="Of those, how many it blocks.")
+
+
+class BankFlags(BaseModel):
+    data: list[BankFlagCount]
+
+
 class BankItem(BaseModel):
     """One question as the bank shows it: the version everyone reads (the published one if there is
     one), with its labels. Open the question itself for the text."""
@@ -47,6 +62,11 @@ class BankItem(BaseModel):
     translation_count: int = Field(default=0, ge=0)
     variant_count: int = Field(default=0, ge=0)
     languages: list[str] = Field(default_factory=list, description="Published family languages.")
+    flags: list[BankFlag] = Field(
+        default_factory=list,
+        description="The question's flags, by name (M14 14j). Shown to admins and the Owner only;"
+        " empty for everyone else.",
+    )
     preview: str = Field(
         description="The beginning of the question's text (about 200 characters, plain text, with"
         " equations as their LaTeX). Empty until `qbank reindex-bank` has run once after 4f."

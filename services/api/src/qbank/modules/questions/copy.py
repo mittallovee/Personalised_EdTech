@@ -138,7 +138,7 @@ def _walk_pictures(node: Any, change: Callable[[UUID], str | None] | None = None
     return found
 
 
-def _published(scope: CopyScope) -> Select[Any]:
+def _published(scope: CopyScope) -> Select[UUID, dict[str, Any]]:
     """Published, not archived questions of the session's coaching, within ``scope``."""
     query = (
         select(QuestionMaster.id, QuestionRevision.content)

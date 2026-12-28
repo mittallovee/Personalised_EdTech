@@ -23,6 +23,11 @@ export type BankFilters = {
   video: boolean;
   mine: boolean;
   archived: boolean;
+  picture: boolean; // any picture in the question, its options or its solution
+  variants: boolean; // has at least one variant (M14 14j)
+  translatedTo: string; // "" or a language with a published translation in the family
+  origin: string; // "" or ORIGINAL, MODIFIED, VARIANT, TRANSLATION
+  flag: string; // "" or one flag's name (admins and the Owner only)
 };
 
 export const NO_FILTERS: BankFilters = {
@@ -41,7 +46,19 @@ export const NO_FILTERS: BankFilters = {
   video: false,
   mine: false,
   archived: false,
+  picture: false,
+  variants: false,
+  translatedTo: "",
+  origin: "",
+  flag: "",
 };
+
+export const ORIGINS: readonly { value: string; label: string }[] = [
+  { value: "ORIGINAL", label: "Original" },
+  { value: "MODIFIED", label: "Modified from another" },
+  { value: "VARIANT", label: "A variant" },
+  { value: "TRANSLATION", label: "A translation" },
+];
 
 export const BLOOM_LEVELS: readonly { value: string; label: string }[] = [
   { value: "REMEMBER", label: "Remember" },
@@ -85,6 +102,11 @@ export function bankQuery(filters: BankFilters, myId: string, cursor: string | n
   if (filters.solution) query.has_solution = true;
   if (filters.video) query.has_video = true;
   if (filters.archived) query.archived = true;
+  if (filters.picture) query.has_picture = true;
+  if (filters.variants) query.has_variants = true;
+  if (filters.translatedTo) query.has_translation = filters.translatedTo;
+  if (filters.origin) query.origin = [filters.origin as NonNullable<BankQuery["origin"]>[number]];
+  if (filters.flag) query.flag = [filters.flag];
   return query;
 }
 
@@ -102,4 +124,23 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function conceptFromSearch(search: string): string {
   const value = new URLSearchParams(search).get("concept") ?? "";
   return UUID.test(value) ? value : "";
+}
+
+/** A flag's name as people read it: "no_answer" is "no answer". */
+export function flagText(name: string): string {
+  return name.replaceAll("_", " ");
+}
+
+/** A question's family in a few words, or "" when it stands alone. */
+export function familyText(item: {
+  family_size?: number;
+  translation_count?: number;
+  variant_count?: number;
+}): string {
+  const parts: string[] = [];
+  const t = item.translation_count ?? 0;
+  const v = item.variant_count ?? 0;
+  if (t) parts.push(`${t} ${t === 1 ? "translation" : "translations"}`);
+  if (v) parts.push(`${v} ${v === 1 ? "variant" : "variants"}`);
+  return parts.join(", ");
 }
