@@ -357,7 +357,8 @@ def test_a_pattern_paper_prints_with_its_coaching_subjects_sections_and_a_soluti
         "Section 2: Single correct" in text and "+3 for a right answer, 0 for a wrong one" in text
     )
     assert "The paper has 3 questions in 1 subject" in text and "Answer key" in text
-    assert text.index("Section 1") < text.index("Q1.") < text.index("Section 2") < text.index("Q3.")
+    headings = [text.index(h) for h in ("Section 1: ", "Q1.", "Section 2: ", "Q3.")]
+    assert headings == sorted(headings)
     booklet = client.get(f"{TESTS}/{saved['id']}/print?solutions_only=true", headers=admin).text
     assert "Mock &lt;1&gt;: solutions" in booklet and "Solution 3" in booklet
     assert "Answer key" not in booklet and "Q1." not in booklet
@@ -395,3 +396,27 @@ def test_the_word_file_turns_mathml_into_word_equations_and_reads_no_file() -> N
         assert not [n for n in docx.namelist() if n.startswith("word/media/")]
     assert word.file_name("Ünit tëst <2>", "paper") == "Unit-test-2-paper.docx"
     assert word.file_name("???", "paper") == "test-paper.docx"
+
+
+def test_a_section_with_a_choice_says_so_and_counts_only_the_answered_questions(
+    client: TestClient, team: dict[str, Member], catalogue: Catalogue, bank: dict[str, Any]
+) -> None:
+    """JEE Main 2021-24 and NEET 2021-24: of the second section a student answers only some."""
+    admin = as_(client, team, "admin")
+    rows = [
+        {"question_type": "SCQ", "count": 1, "marks_correct": 3, "marks_wrong": 0},
+        {"question_type": "SCQ", "count": 2, "marks_correct": 4, "marks_wrong": -1, "attempt": 1},
+    ]
+    body = {**pattern(catalogue, 2), "rows": rows, "name": "Choice"}
+    saved = ok(client.post(f"{TESTS}/pattern", json=body, headers=admin))
+
+    text = client.get(f"{TESTS}/{saved['id']}/print", headers=admin).text
+
+    assert "3 questions &middot; 7 marks" in text  # 3 + one of the two at 4
+    assert "Answer any 1 of these 2 questions; +4 for a right answer" in text
+    assert "Section 1, Single correct: +3 for a right answer" in text
+    assert "Section 2, Single correct: answer any 1 of its 2 questions; +4" in text
+
+    too_many = [{**rows[1], "attempt": 3}]
+    refused = client.post(f"{TESTS}/pattern", json={**body, "rows": too_many}, headers=admin)
+    assert refused.json()["error"]["code"] == "TEST_PATTERN_INVALID"
