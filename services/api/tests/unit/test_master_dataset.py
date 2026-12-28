@@ -261,7 +261,6 @@ def test_markdown_escapes_become_plain_text(source: str, text: str) -> None:
         ("θ^2^ and ρ~0~", r"\(θ^{2}\) and \(ρ_{0}\)"),  # noqa: RUF001
         ("|z|^2^", r"|z\(|^{2}\)"),
         ("10^3^ m", r"\(10^{3}\) m"),
-        (r"\[XeF~3~\]^+^", r"[Xe\(F_{3}\)\(]^{+}\)"),
         ("^238^U decays", r"\({}^{238}\)U decays"),
         ("O~7~^2–^", r"\(O_{7}\)\({}^{2–}\)"),  # noqa: RUF001
         # One superscript written in two pieces is one superscript.
@@ -340,3 +339,93 @@ def test_a_backslash_that_only_breaks_the_line_is_not_printed(source: str, text:
 def test_line_ends_inside_an_equation_are_left_alone() -> None:
     blocks, _ = convert("$$a \\\\\n b\\\n c$$", lambda _: None)
     assert blocks == [{"kind": "equation", "format": "latex", "source": "a \\\\\nb\\\nc"}]
+
+
+@pytest.mark.parametrize(
+    ("source", "text"),
+    [
+        # Function names are one word, not a letter left behind and a letter raised.
+        ("cos^2^x + 2sin^-1^x", r"\(\cos^{2}\)x + 2\(\sin^{-1}\)x"),
+        ("log~e~ y and xsin^2^", r"\(\log_{e}\) y and x\(\sin^{2}\)"),
+        ("cosec^2^t", r"\(\operatorname{cosec}^{2}\)t"),
+        # Chemical formulae and units are upright and whole.
+        ("CH~3~OH", r"\(\mathrm{CH}_{3}\)OH"),
+        (r"\[XeF~3~\]^+^", r"[\(\mathrm{XeF}_{3}\)\(]^{+}\)"),
+        ("M*n*^+7^ and Fe^3+^", r"\(\mathrm{Mn}^{+7}\) and \(\mathrm{Fe}^{3+}\)"),
+        ("H~2~SO~4~", r"\(\mathrm{H}_{2}\)\(\mathrm{SO}_{4}\)"),
+        ("OH^–^", r"\(\mathrm{OH}^{–}\)"),  # noqa: RUF001
+        ("9 m^2^/cm^2^ kJmol^–1^", r"9 \(m^{2}\)/\(\mathrm{cm}^{2}\) \(\mathrm{kJmol}^{–1}\)"),  # noqa: RUF001
+        # Variables written together stay italic, and whole. A long word is a word.
+        ("ax^2^ + PV^γ^", r"\(ax^{2}\) + \(PV^{γ}\)"),  # noqa: RUF001
+        ("C~1~V~1~ = C~2~", r"\(C_{1}\)\(V_{1}\) = \(C_{2}\)"),
+        ("height^2^", r"\(\mathrm{height}^{2}\)"),
+        ("cosx^2^ and logK^+^", r"\(\cos x^{2}\) and \(\log K^{+}\)"),
+        ("R-CH~2~-X, 2 atm^2^", r"R-\(\mathrm{CH}_{2}\)-X, 2 \(\mathrm{atm}^{2}\)"),
+        # A raised dot is a free radical, not punctuation.
+        ("R^.^ + Cl^.^", r"\(R^{.}\) + \(\mathrm{Cl}^{.}\)"),
+        # A line that also labels things 1, 2 is physics, not a formula.
+        ("P~1~V~1~ = P~2~V~2~", r"\(P_{1}\)\(V_{1}\) = \(P_{2}\)\(V_{2}\)"),
+        # Minutes, and a word that merely ends like a function, are not functions.
+        ("k = 5 min^-1^ of resin~1~", r"k = 5 \(\mathrm{min}^{-1}\) of \(\mathrm{resin}_{1}\)"),
+        # A comma or a full stop typed as a subscript is only punctuation.
+        ("200 K~,~ then 5 m~.~", "200 K, then 5 m."),
+        # Marks wrapped around an equation are dropped; crossing-out stays as written.
+        ("so ~$x=1$~ here", r"so \(x=1\) here"),
+        ("~~$y$~~", r"~~\(y\)~~"),
+    ],
+)
+def test_words_formulae_and_stray_marks(source: str, text: str) -> None:
+    blocks, _ = convert(source, lambda _: None)
+    assert blocks == [{"kind": "paragraph", "text": text}]
+
+
+def test_an_equation_written_over_several_lines_is_read_as_one() -> None:
+    source = "so $\\begin{matrix}\na | b \\\\\nc\n\\end{matrix}$ holds"
+    blocks, _ = convert(source, lambda _: None)
+    text = "so \\(\\begin{matrix} a | b \\\\ c \\end{matrix}\\) holds"
+    assert blocks == [{"kind": "paragraph", "text": text}]
+
+
+def test_a_bar_inside_math_does_not_split_a_table_cell() -> None:
+    blocks, _ = convert("| a | $|x|$ |\n|---|---|\n| b | c |", lambda _: None)
+    cells = [[cell[0]["text"] for cell in row] for row in blocks[0]["rows"]]
+    assert cells == [["a", r"\(|x|\)"], ["b", "c"]]
+
+
+def test_the_earlier_conversion_can_still_be_asked_for() -> None:
+    # correct-loaded compares with it to know its own text from a person's.
+    source = "M*n*^+7^ K~,~ ~$x$~"
+    blocks, _ = convert(source, lambda _: None, earlier=True)
+    assert blocks == [{"kind": "paragraph", "text": r"M\(n^{+7}\) \(K_{,}\) ~\(x\)~"}]
+
+
+def test_a_very_long_word_is_read_quickly() -> None:
+    start = time.perf_counter()
+    blocks, _ = convert("a" * 100_000, lambda _: None)
+    assert blocks == [{"kind": "paragraph", "text": "a" * 100_000}]
+    assert time.perf_counter() - start < 5
+
+
+def test_a_table_of_nothing_but_math_is_still_a_table() -> None:
+    blocks, _ = convert("|$x$|$y$|\n|---|---|\n|$a$|$b$|", lambda _: None)
+    assert [len(row) for row in blocks[0]["rows"]] == [2, 2]
+
+
+def test_a_picture_name_is_not_unwrapped() -> None:
+    blocks, _ = convert("![A](asset:~$x$~)", {"~$x$~": IMAGE_ID}.get)
+    assert blocks == [{"kind": "image", "asset_id": IMAGE_ID, "alt_text": "A"}]
+
+
+def test_long_equations_keep_comments_and_take_windows_line_ends() -> None:
+    blocks, _ = convert("$\\begin{matrix}\r\na\r\n\\end{matrix}$", lambda _: None)
+    assert blocks == [{"kind": "paragraph", "text": "\\(\\begin{matrix} a \\end{matrix}\\)"}]
+    # A % starts a comment to the end of the line, so these lines must stay apart.
+    commented = convert("$\\begin{matrix}1 % one\n2\\end{matrix}$", lambda _: None)[0]
+    assert "% one 2" not in commented[0]["text"]
+
+
+@pytest.mark.parametrize("source", ["H~2~" + "9" * 40 + "!", "CH~2~" * 20_000])
+def test_a_long_run_of_formula_is_read_quickly(source: str) -> None:
+    start = time.perf_counter()
+    convert(source, lambda _: None)
+    assert time.perf_counter() - start < 5

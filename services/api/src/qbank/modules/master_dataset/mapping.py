@@ -221,9 +221,9 @@ def _matching(stem: Blocks, options: dict[str, str], m: Mapped) -> bool:
     return True
 
 
-def _typed(s: SourceQuestion, m: Mapped, resolve: Resolver) -> None:
+def _typed(s: SourceQuestion, m: Mapped, resolve: Resolver, *, earlier: bool) -> None:
     def blocks(text: str | None) -> Blocks:
-        result, notes = convert(text, resolve)
+        result, notes = convert(text, resolve, earlier=earlier)
         for note in notes:
             m.flag(note)
         return result
@@ -276,8 +276,11 @@ def _validate(m: Mapped) -> None:
             m.flag("shape_unparsed", finding.code)
 
 
-def map_question(src: SourceQuestion, resolve_asset: Resolver) -> Mapped:
-    """Convert one draft without inventing catalogue or passage revision ids."""
+def map_question(src: SourceQuestion, resolve_asset: Resolver, *, earlier: bool = False) -> Mapped:
+    """Convert one draft without inventing catalogue or passage revision ids.
+
+    ``earlier``: the text as the converter before this one wrote it (see ``convert``).
+    """
     key = (src.correct_answer or "").strip()
     interval = (src.answer_range or "").strip()
     kind = TYPES.get(src.question_type, "UNKNOWN")
@@ -320,10 +323,11 @@ def map_question(src: SourceQuestion, resolve_asset: Resolver) -> Mapped:
                 typed = {name: f"Option {name} (shown in the picture)" for name in "ABCD"}
                 m.rules.add("options_in_picture")
             m.content["options"] = [
-                {"id": k, "content": convert(v, resolve_asset)[0]} for k, v in typed.items()
+                {"id": k, "content": convert(v, resolve_asset, earlier=earlier)[0]}
+                for k, v in typed.items()
             ]
     else:
-        _typed(src, m, resolve_asset)
+        _typed(src, m, resolve_asset, earlier=earlier)
     structured = kind in ("ASSERTION_REASON", "MULTIPLE_STATEMENT", "MATCHING")
     if not m.content.get("stem") and not structured:
         m.flag("shape_unparsed")

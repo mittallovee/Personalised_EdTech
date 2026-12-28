@@ -6,6 +6,8 @@ import {
   bankQuery,
   conceptFromSearch,
   countLine,
+  familyText,
+  flagText,
   isFiltered,
 } from "../src/lib/bank";
 
@@ -61,6 +63,40 @@ describe("bankQuery", () => {
       MAX_WORDS,
     );
     expect(bankQuery({ ...NO_FILTERS, words: "   " }, "me", null)).toEqual({ limit: 50 });
+  });
+});
+
+describe("families, pictures and flags (M14 14j)", () => {
+  it("asks for each in the API's form, and each counts as a filter", () => {
+    const query = bankQuery(
+      {
+        ...NO_FILTERS,
+        picture: true,
+        variants: true,
+        translatedTo: "hi",
+        origin: "VARIANT",
+        flag: "no_answer",
+      },
+      "me",
+      null,
+    );
+    expect(query).toMatchObject({
+      has_picture: true,
+      has_variants: true,
+      has_translation: "hi",
+      origin: ["VARIANT"],
+      flag: ["no_answer"],
+    });
+    expect(isFiltered({ ...NO_FILTERS, flag: "no_answer" })).toBe(true);
+    expect(bankQuery(NO_FILTERS, "me", null)).not.toHaveProperty("flag");
+  });
+
+  it("words a flag and a family for people", () => {
+    expect(flagText("no_answer")).toBe("no answer");
+    expect(familyText({ family_size: 1 })).toBe("");
+    expect(familyText({ translation_count: 1, variant_count: 2 })).toBe(
+      "1 translation, 2 variants",
+    );
   });
 });
 

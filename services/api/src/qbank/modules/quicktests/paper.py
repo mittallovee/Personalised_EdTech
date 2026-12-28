@@ -49,6 +49,7 @@ class Row:
     count: int  # per group
     marks_correct: int
     marks_wrong: int
+    attempt: int | None = None  # how many of them a student answers; none: all
 
 
 @dataclass(frozen=True, slots=True)

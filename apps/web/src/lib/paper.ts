@@ -14,15 +14,29 @@ export type PatternDraw = components["schemas"]["PatternDrawOut"];
 export type PatternPick = components["schemas"]["PatternPickOut"];
 export type Shortage = components["schemas"]["ShortageOut"];
 
-export type RowForm = { type: string; count: string; right: string; wrong: string };
+/** ``attempt``: how many of the section's questions a student answers; empty means all. */
+export type RowForm = {
+  type: string;
+  count: string;
+  right: string;
+  wrong: string;
+  attempt: string;
+};
 
 export type Preset = { key: string; label: string; rows: RowForm[]; note?: string };
 
-const row = (type: string, count: number, right: number, wrong: number): RowForm => ({
+const row = (
+  type: string,
+  count: number,
+  right: number,
+  wrong: number,
+  attempt?: number,
+): RowForm => ({
   type,
   count: String(count),
   right: String(right),
   wrong: String(wrong),
+  attempt: attempt ? String(attempt) : "",
 });
 
 /** The question types a pattern row can ask for. */
@@ -163,8 +177,8 @@ export const PRESETS: Preset[] = [
   {
     key: "MAIN-2021",
     label: "JEE Main 2021-24",
-    rows: [row("SCQ", 20, 4, -1), row("INTEGER", 10, 4, -1)],
-    note: `${CHECK} The 10 integer questions are the ones students choose 5 of.`,
+    rows: [row("SCQ", 20, 4, -1), row("INTEGER", 10, 4, -1, 5)],
+    note: `${CHECK} Students answer 5 of the 10 integer questions.`,
   },
   {
     key: "NEET-2025",
@@ -175,8 +189,8 @@ export const PRESETS: Preset[] = [
   {
     key: "NEET-2021",
     label: "NEET 2021-24",
-    rows: [row("SCQ", 35, 4, -1), row("SCQ", 15, 4, -1)],
-    note: `${CHECK} The second section is the 15 that students choose 10 of.`,
+    rows: [row("SCQ", 35, 4, -1), row("SCQ", 15, 4, -1, 10)],
+    note: `${CHECK} Students answer 10 of the 15 questions in the second section.`,
   },
   ...["2026", "2025", "2024", "2023", "2022", "2021", "2020"].flatMap(advanced),
 ];
@@ -197,6 +211,8 @@ export type SubjectChoice = {
   chapterIds: string[];
   /** Numbers typed for some chapters, as typed. */
   counts: Record<string, string>;
+  /** False when "Full syllabus" is unticked: then no chapter is a mistake, not every chapter. */
+  full?: boolean;
 };
 
 export type PaperForm = {
@@ -243,7 +259,16 @@ export function patternBody(form: PaperForm): PatternBody | string {
     if (count === null) return "A row's number of questions must be a whole number from 0 to 200.";
     if (right === null) return "Marks for a right answer must be a whole number from 0 to 20.";
     if (wrong === null) return "Marks for a wrong answer must be 0 or a negative whole number.";
-    rows.push({ question_type: r.type, count, marks_correct: right, marks_wrong: wrong });
+    const attempt = r.attempt.trim() ? whole(r.attempt, 1, 200) : undefined;
+    if (attempt === null || (attempt !== undefined && attempt > count))
+      return "A row's number to answer must be from 1 to its number of questions, or empty.";
+    rows.push({
+      question_type: r.type,
+      count,
+      marks_correct: right,
+      marks_wrong: wrong,
+      attempt,
+    });
   }
   const total = rows.reduce((sum, r) => sum + r.count, 0);
   if (total === 0) return "The paper needs at least one question.";
@@ -253,6 +278,8 @@ export function patternBody(form: PaperForm): PatternBody | string {
   const groups: PatternBody["groups"] = [];
   for (const s of form.subjects) {
     if (s.subjectIds.length === 0) return "Choose a class for every subject.";
+    if (s.full === false && s.chapterIds.length === 0)
+      return "Choose at least one chapter, or tick Full syllabus.";
     const chapter_counts: Record<string, number> = {};
     for (const id of s.chapterIds) {
       const text = s.counts[id]?.trim() ?? "";
@@ -286,6 +313,14 @@ export function patternBody(form: PaperForm): PatternBody | string {
     body.seed = seed;
   }
   return body;
+}
+
+/**
+ * The choices a preview was made from. When they differ from the screen's, the preview is out of
+ * date: saving it would record a pattern the questions were not drawn for.
+ */
+export function recipeKey(form: PaperForm): string {
+  return JSON.stringify(patternBody(form));
 }
 
 const BANDS: Record<string, string> = {

@@ -11,7 +11,7 @@ test checks that the two agree for every state and role.
 import unicodedata
 from dataclasses import dataclass, replace
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from psycopg.errors import QueryCanceled
@@ -36,6 +36,9 @@ from qbank.core.errors import AppError, MalformedRequest, NotFound
 from qbank.core.permissions import Action, is_allowed, may_access_all_drafts, require
 from qbank.modules.search.models import BankRow, BankWord
 from qbank.modules.taxonomy.public import redirects, with_merged
+
+if TYPE_CHECKING:
+    from qbank.modules.questions.public import ExtraFilter
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,6 +74,7 @@ class BankFilters:
     has_variants: bool | None = None
     has_translation: str | None = None
     family_size_min: int | None = None
+    extras: ExtraFilter | None = None  # labels and flags (M14 14j); the caller checks the right
 
 
 @dataclass(frozen=True, slots=True)
@@ -182,7 +186,23 @@ def _conditions(principal: Principal, filters: BankFilters) -> list[ColumnElemen
         or filters.family_size_min is not None
     ):
         found.extend(_family_conditions(principal, filters))
+    if filters.extras is not None and not filters.extras.is_empty():
+        # Imported here: the questions module imports this one when it loads.
+        from qbank.modules.questions.public import extras_conditions
+
+        found += extras_conditions(
+            filters.extras, org=BankRow.organization_id, master=BankRow.master_id
+        )
     return found
+
+
+def bank_flags(session: Session, principal: Principal) -> list[tuple[str, int, int]]:
+    """The flags on the live bank this person sees: ``(name, questions, blocking)``."""
+    from qbank.modules.questions.public import flag_counts  # see _conditions
+
+    require(principal, Action.MANAGE_QUESTION_EXTRAS)
+    masters = select(BankRow.master_id).where(*_conditions(principal, BankFilters()))
+    return flag_counts(session, masters)
 
 
 def _widened(session: Session, filters: BankFilters) -> BankFilters:

@@ -14,6 +14,7 @@ from qbank.modules.audit.public import record_event
 from qbank.modules.questions import service
 from qbank.modules.questions.domain.workflow import State
 from qbank.modules.questions.export_html import page_html, question_html
+from qbank.modules.questions.passage_lookup import checkpoint_bodies, pinned_passage
 
 MOST_QUESTIONS = 100
 MOST_BYTES = 20_000_000  # pictures travel inside the page
@@ -40,10 +41,12 @@ def export(
         content = view.shown.content
         code = view.master.code
         why: str | None = None
+        pin = pinned_passage(content)
+        passages = checkpoint_bodies(session, [pin] if pin else [])
         if State(view.version.state) is not State.PUBLISHED or view.master.archived_at:
             why = "It is not published (or has a correction in progress, or is archived)."
-        elif content.get("question_type") == "PASSAGE_CHILD":
-            why = "It belongs to a passage, which this export cannot write yet."
+        elif pin and pin not in passages:
+            why = "Its passage could not be found."
         else:
             try:
                 page = question_html(
@@ -51,6 +54,7 @@ def export(
                     code,
                     content,
                     lambda asset_id: read_image(session, storage, asset_id),
+                    passages[pin] if pin else None,
                 )
             except UnsupportedLatex as unsupported:
                 why = f"An equation uses something that cannot be written as MathML: {unsupported}"
