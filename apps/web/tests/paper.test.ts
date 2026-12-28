@@ -28,7 +28,7 @@ const form: PaperForm = {
 };
 
 describe("presets", () => {
-  it("JEE Main 2025-26 is 20 single correct and 5 integer per subject, +4 and -1", () => {
+  it("JEE Main 2025-27 is 20 single correct and 5 integer per subject, +4 and -1", () => {
     expect(perSubject(main.rows)).toBe(25);
     expect(main.rows.map((r) => [r.type, r.right, r.wrong])).toEqual([
       ["SCQ", "4", "-1"],
