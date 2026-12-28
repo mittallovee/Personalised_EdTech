@@ -7,6 +7,7 @@ import {
   patternBody,
   perSubject,
   printLink,
+  recipeKey,
   shortageText,
   stillToPlace,
   type PaperForm,
@@ -195,5 +196,32 @@ describe("subjects by name", () => {
       ["Class 11", "p11"],
       ["Class 12", "p12"],
     ]);
+  });
+});
+
+describe("what a preview was made from", () => {
+  it("is the same while the choices are the same, whatever the paper is called", () => {
+    expect(recipeKey({ ...form, name: "Another name" })).toBe(recipeKey(form));
+  });
+
+  it("changes with the pattern, the subjects, the mix or the seed", () => {
+    const [first] = main.rows;
+    for (const changed of [
+      { rows: [{ ...first!, count: "5" }] },
+      { subjects: [{ subjectIds: ["c11"], chapterIds: [], counts: {} }] },
+      { mix: null },
+      { leaveOutUsed: false },
+      { seed: "9" },
+    ]) {
+      expect(recipeKey({ ...form, ...changed })).not.toBe(recipeKey(form));
+    }
+  });
+
+  it("an unticked full syllabus with no chapter is not the whole syllabus", () => {
+    const none = { subjectIds: ["p11"], chapterIds: [], counts: {}, full: false };
+    expect(patternBody({ ...form, subjects: [none] })).toMatch(/at least one chapter/);
+    expect(typeof patternBody({ ...form, subjects: [{ ...none, chapterIds: ["a"] }] })).toBe(
+      "object",
+    );
   });
 });

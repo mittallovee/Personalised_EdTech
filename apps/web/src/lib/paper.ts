@@ -211,6 +211,8 @@ export type SubjectChoice = {
   chapterIds: string[];
   /** Numbers typed for some chapters, as typed. */
   counts: Record<string, string>;
+  /** False when "Full syllabus" is unticked: then no chapter is a mistake, not every chapter. */
+  full?: boolean;
 };
 
 export type PaperForm = {
@@ -276,6 +278,8 @@ export function patternBody(form: PaperForm): PatternBody | string {
   const groups: PatternBody["groups"] = [];
   for (const s of form.subjects) {
     if (s.subjectIds.length === 0) return "Choose a class for every subject.";
+    if (s.full === false && s.chapterIds.length === 0)
+      return "Choose at least one chapter, or tick Full syllabus.";
     const chapter_counts: Record<string, number> = {};
     for (const id of s.chapterIds) {
       const text = s.counts[id]?.trim() ?? "";
@@ -309,6 +313,14 @@ export function patternBody(form: PaperForm): PatternBody | string {
     body.seed = seed;
   }
   return body;
+}
+
+/**
+ * The choices a preview was made from. When they differ from the screen's, the preview is out of
+ * date: saving it would record a pattern the questions were not drawn for.
+ */
+export function recipeKey(form: PaperForm): string {
+  return JSON.stringify(patternBody(form));
 }
 
 const BANDS: Record<string, string> = {

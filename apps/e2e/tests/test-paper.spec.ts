@@ -41,5 +41,14 @@ test("the paper creator takes a pattern, a subject and its chapters, and says wh
   ).toBeVisible();
   await expect(page.getByRole("button", { name: /Save paper \(0 questions\)/ })).toBeDisabled();
   await expectNoSeriousA11yViolations(page);
+
+  // M15: a preview belongs to the choices it was made from.
+  await page.getByLabel("Section 2 how many").fill("4");
+  await expect(page.getByText("You changed the choices after this preview")).toBeVisible();
+
+  // Full syllabus unticked and no chapter ticked is not the whole syllabus.
+  await physics.getByRole("checkbox", { name: "Kinematics" }).uncheck();
+  await page.getByRole("button", { name: "Preview" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "at least one chapter" })).toBeVisible();
   await context.close();
 });
