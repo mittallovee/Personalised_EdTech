@@ -229,17 +229,24 @@ from qbank.modules.taxonomy.copy import read_syllabus as read_syllabus  # noqa: 
 from qbank.modules.taxonomy.copy import write_syllabus as write_syllabus  # noqa: E402
 
 
+def find_exam(session: Session, principal: Principal, name: str) -> UUID | None:
+    """M16 16b. The coaching's exam of this name (compared like the screen does), if it has one."""
+    body = CreateExam.model_validate({"name": name})
+    found: UUID | None = session.scalar(
+        select(Exam.id).where(
+            Exam.organization_id == principal.organization_id, Exam.name_key == name_key(body.name)
+        )
+    )
+    return found
+
+
 def find_or_add_exam(
     session: Session, principal: Principal, name: str, short_code: str | None = None
 ) -> UUID:
     """M16 16b. The coaching's exam of this name (compared like the screen does), or a new one.
     A retired exam is used as it is: retiring hides it from new choices, not from old questions."""
     body = CreateExam.model_validate({"name": name, "short_code": short_code})
-    found = session.scalar(
-        select(Exam.id).where(
-            Exam.organization_id == principal.organization_id, Exam.name_key == name_key(body.name)
-        )
-    )
+    found = find_exam(session, principal, body.name)
     if found is not None:
         return found
     exam = catalogue_service.create_item(

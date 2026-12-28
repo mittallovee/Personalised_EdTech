@@ -333,6 +333,17 @@ def _record_pictures(session: Session, revision: QuestionRevision) -> None:
     )
 
 
+def content_findings(
+    session: Session, content: dict[str, Any], rules: Rules = DEFAULT_RULES
+) -> list[Finding]:
+    """The shape and answer findings of content not saved yet, under this coaching's answer
+    limits and its exam's (D-03), as a save would give them. Labels and pictures are not looked
+    up, so a preview with ids that do not exist yet can use it (the past-year loader's dry run)."""
+    return validate_content(
+        content, effective_rules(rules, load_overrides(session), exam_of(content))
+    )
+
+
 def _findings(
     session: Session, content: dict[str, Any], rules: Rules, master_id: UUID | None = None
 ) -> list[Finding]:

@@ -53,10 +53,11 @@ from qbank.modules.assets.public import ImageInvalid, ImageTooLarge, clean_image
 from qbank.modules.master_dataset.loader import MasterRequired, owner
 from qbank.modules.master_dataset.models import DatasetId
 from qbank.modules.organizations.public import master_id
-from qbank.modules.questions.public import create_question, put_extra, validate_content
+from qbank.modules.questions.public import content_findings, create_question, put_extra
 from qbank.modules.taxonomy.public import (
     bloom_keys,
     catalogue_match,
+    find_exam,
     find_or_add_exam,
     find_or_add_source,
     name_key,
@@ -269,7 +270,7 @@ def _one(
         report["labels"]["matched"] += 1
     report["flags"].update(flags.keys())
     if preview:
-        findings = validate_content(content)
+        findings = content_findings(session, content)
     else:
         view = create_question(session, actor, content, idempotency_key=None, request_id=None)
         findings = view.findings
@@ -323,8 +324,9 @@ def load_pyq(
         require(actor, Action.CREATE_QUESTIONS)
         require(actor, Action.MANAGE_QUESTION_EXTRAS)
         require(actor, Action.USE_ASSETS)
-        if preview:
-            exam = source = new_id()
+        if preview:  # an exam that is already there keeps its own answer limits in the counts
+            exam = find_exam(session, actor, paper.exam) or new_id()
+            source = new_id()
         else:
             exam = find_or_add_exam(session, actor, paper.exam, paper.exam_short)
             source = find_or_add_source(session, actor, "PYQ_PAPER", paper.source_name)

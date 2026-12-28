@@ -110,7 +110,8 @@ __all__ = [
 
 
 # Added after the list above, for M13 13e (copy to another coaching, A-08), M14 14j (flags in the
-# bank, L-02) and M14 14m (corrections made in the chat, M14-D11).
+# bank, L-02), M14 14m (corrections made in the chat, M14-D11) and M16 16b (the past-year loader's
+# dry run).
 from qbank.modules.questions.chat_corrections import (
     CORRECTABLE_METADATA as CORRECTABLE_METADATA,
 )
@@ -137,3 +138,4 @@ from qbank.modules.questions.extras_filter import (
 from qbank.modules.questions.extras_flags import FlagMark as FlagMark
 from qbank.modules.questions.extras_flags import flag_counts as flag_counts
 from qbank.modules.questions.extras_flags import flag_marks as flag_marks
+from qbank.modules.questions.service import content_findings as content_findings

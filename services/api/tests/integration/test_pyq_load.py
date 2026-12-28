@@ -20,7 +20,8 @@ from qbank.core.tenancy import TenantContext
 from qbank.modules.master_dataset.loader import owner
 from qbank.modules.organizations.public import master_id
 from qbank.modules.questions.service import get_question
-from qbank.modules.taxonomy.public import CreateNode, create_node
+from qbank.modules.questions.settings_service import save_settings
+from qbank.modules.taxonomy.public import CreateNode, create_node, find_or_add_exam
 from tests.integration.conftest import PLATFORM, MigratedDatabase, platform_admin
 
 
@@ -224,3 +225,77 @@ def test_a_paper_loads_as_labelled_drafts_once(
         assert second["flag.pyq_suspect"]["blocking"] is False
     finally:
         db.dispose()
+
+
+def test_the_dry_run_counts_an_answer_under_the_exams_own_limits(
+    tmp_path: Path,
+    isolated_database: MigratedDatabase,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A JEE answer above 999 is out of range by default, but not once the exam's limits allow it
+    (D-03): the dry run must say what the real load would, so it reads the same limits."""
+    folder = tmp_path / "bundle"
+    folder.mkdir()
+    paper = {
+        "paper": {
+            "exam": "JEE Main",
+            "exam_short": "JEEM",
+            "year": 2031,
+            "source_name": "JEE Main 2031 (03 Apr Shift 2)",
+            "key_prefix": "pyq:jee-main:2031-04-03:s2",
+            "text_source": "Invented paper",
+            "answer_source": "Invented key",
+        },
+        "questions": [
+            {
+                "key": "pyq:jee-main:2031-04-03:s2:201",
+                "number": 1,
+                "content": {
+                    "schema_version": 1,
+                    "question_type": "INTEGER",
+                    "stem": _para("How many grams?"),
+                    "answer": {"value": 2048},
+                },
+            }
+        ],
+    }
+    (folder / "paper.json").write_text(json.dumps(paper), "utf-8")
+    monkeypatch.setenv("STORAGE_DIR", str(tmp_path / "store"))
+    monkeypatch.setenv("STORAGE_BACKEND", "local")
+    monkeypatch.setenv("DATABASE_URL", isolated_database.app_url)
+    monkeypatch.setenv("MIGRATION_DATABASE_URL", isolated_database.owner_url)
+    admin = Database(isolated_database.owner_url)
+    try:
+        email = platform_admin(admin)
+    finally:
+        admin.dispose()
+    assert cli.main(["ensure-master", "--email", email]) == 0
+
+    def dry_run() -> dict[str, Any]:
+        capsys.readouterr()
+        assert cli.main(["load-pyq", "--bundle", str(folder), "--dry-run"]) == 0
+        report: dict[str, Any] = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+        return report
+
+    assert dry_run()["findings"].get("ANSWER_OUT_OF_RANGE") == 1  # default limits: 0 to 999
+
+    db = Database(isolated_database.app_url)
+    try:
+        with db.transaction(PLATFORM) as session:
+            org = master_id(session)
+        assert org is not None
+        with db.transaction(TenantContext(organization_id=org)) as session:
+            actor = owner(session, org)
+            exam = find_or_add_exam(session, actor, "JEE Main", "JEEM")
+            save_settings(
+                session,
+                actor,
+                {},
+                {str(exam): {"integer_max": 99999}},
+                if_match='"rev-0"',
+                request_id=None,
+            )
+    finally:
+        db.dispose()
+    assert "ANSWER_OUT_OF_RANGE" not in dry_run()["findings"]
