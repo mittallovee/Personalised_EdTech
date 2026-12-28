@@ -1,8 +1,8 @@
 """L-07. Convert loaded questions again from the dataset, after the converter has been fixed.
 
-Run as the Master's Owner. Only the text is replaced, and only on questions nobody has touched since
-the loader wrote them (see the questions module). Safe to run again. A dry run does the same work,
-publication checks included, and undoes it.
+Run as the Master's Owner. Only the text is replaced, and only on questions whose text no person has
+changed since the loader or an earlier run of this command wrote it (see the questions module). Safe
+to run again. A dry run does the same work, publication checks included, and undoes it.
 """
 
 from collections import Counter
@@ -68,10 +68,15 @@ def correct_loaded(
                 if "picture_refused" in mapped.flags:
                     result["pictures_differ"] += 1
                     continue
+                before = map_question(row, pictures.get, earlier=True)
                 point = session.begin_nested()
                 try:
                     outcome = replace_untouched_text(
-                        session, actor, questions[row.question_id], mapped.content
+                        session,
+                        actor,
+                        questions[row.question_id],
+                        mapped.content,
+                        earlier=before.content,
                     )
                 except AppError as exc:
                     point.rollback()
