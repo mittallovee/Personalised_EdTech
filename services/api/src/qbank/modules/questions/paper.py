@@ -252,25 +252,27 @@ def paper_html(
         for n, c in enumerate(contents, 1)
     )
     tail = f'<section class="key"><h1>Answer key</h1><table border="1">{key}</table></section>'
-    if only_solutions:
-        booklet = "".join(
+
+    def booklet() -> str:
+        """Every question's solution, or that there is none yet: the numbers never skip."""
+        return "".join(
             f'<section class="q"><h2>Solution {n}</h2>{solution(c)}</section>'
             if c.get("solution")
             else f'<section class="q"><h2>Solution {n}</h2><p class="m">No solution yet.</p>'
             "</section>"
             for n, c in enumerate(contents, 1)
         )
+
+    if only_solutions:
         title = f"{escape(name)}: solutions"
         org = f'<p class="org">{escape(coaching)}</p>' if coaching else ""
         return (
             '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">'
             f"<title>{title}</title><style>{_STYLE}</style></head><body>"
-            f"{org}<h1>{title}</h1>{booklet}</body></html>\n"
+            f"{org}<h1>{title}</h1>{booklet()}</body></html>\n"
         )
     if solutions:
-        for n, c in enumerate(contents, 1):
-            if c.get("solution"):
-                tail += f'<section class="q"><h2>Solution {n}</h2>{solution(c)}</section>'
+        tail += booklet()
     return (
         '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">'
         f"<title>{escape(name)}</title><style>{_STYLE}</style></head><body>"
