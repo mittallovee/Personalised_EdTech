@@ -156,3 +156,55 @@ def test_a_question_that_cannot_be_printed_is_passed_over_not_a_reason_to_fail(
     two = client.post(f"{TESTS}/draw", json=ask(2), headers=admin)
     assert two.status_code == 422
     assert two.json()["error"]["details"]["short"] == {"SCQ": 1}
+
+
+def child_of_a_passage(
+    client: TestClient, team: dict[str, Member], catalogue: Catalogue, passage: str, stem: str
+) -> dict[str, object]:
+    """Publish a question that depends on a new passage whose only paragraph is ``passage``."""
+    author = as_(client, team, "author")
+    body = [{"kind": "paragraph", "text": passage}]
+    started = ok(
+        client.post(
+            "/api/v1/passages",
+            json={"content": {"schema_version": 1, "title": "Tower", "body": body}},
+            headers=author,
+        )
+    )
+    saved = ok(
+        client.post(
+            f"/api/v1/passages/{started['id']}/checkpoints",
+            headers={**author, "If-Match": f'"rev-{started["revision"]}"'},
+        )
+    )
+    content = ready_for(catalogue)
+    content["stem"] = [{"kind": "paragraph", "text": stem}]
+    content["context"] = {"passage_revision_id": saved["latest_checkpoint"]["id"], "ordinal": 1}
+    made = ok(client.post(QUESTIONS, json={"content": content}, headers=author))
+    return publish_through(client, team, made)
+
+
+def test_a_question_on_a_passage_is_printed_under_that_passage(
+    client: TestClient, team: dict[str, Member], catalogue: Catalogue
+) -> None:
+    child_of_a_passage(
+        client, team, catalogue, "A stone falls from an <invented> tower.", "How long does it take?"
+    )
+    admin = as_(client, team, "admin")
+    saved = ok(client.post(TESTS, json=ask(1), headers=admin))
+
+    paper = client.get(f"{TESTS}/{saved['id']}/print", headers=admin).text
+
+    assert "A stone falls from an &lt;invented&gt; tower." in paper
+    assert paper.index("A stone falls") < paper.index("How long does it take?")
+
+
+def test_a_question_whose_passage_cannot_be_printed_is_not_drawn(
+    client: TestClient, team: dict[str, Member], catalogue: Catalogue
+) -> None:
+    child_of_a_passage(client, team, catalogue, r"Cancel \(\cancel{x}\) first.", "What is left?")
+
+    short = client.post(f"{TESTS}/draw", json=ask(1), headers=as_(client, team, "admin"))
+
+    assert short.status_code == 422
+    assert short.json()["error"]["code"] == "BANK_TOO_SMALL"

@@ -18,6 +18,7 @@ from tests.integration.test_bank_index import (
     settings,
     team,
 )
+from tests.integration.test_quick_tests import child_of_a_passage
 
 __all__ = ["catalogue", "client", "settings", "team"]
 
@@ -64,6 +65,16 @@ def test_each_question_is_followed_by_its_solution_with_mathml(
     order = [page.index(f'id="{anchor}"') for anchor in ("q1", "s1", "q2", "s2")]
     assert order == sorted(order)
     assert "Correct Answer:" in page
+
+
+def test_a_question_on_a_passage_is_exported_with_it(
+    client: TestClient, team: dict[str, Member], catalogue: Catalogue
+) -> None:
+    child = child_of_a_passage(client, team, catalogue, "A stone falls.", "How long does it take?")
+
+    page = export(client, as_(client, team, "admin"), child).text
+
+    assert page.index("A stone falls.") < page.index("How long does it take?")
 
 
 def test_nothing_is_written_when_one_cannot_be(
