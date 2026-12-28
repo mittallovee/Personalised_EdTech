@@ -159,11 +159,19 @@ def test_a_question_that_cannot_be_printed_is_passed_over_not_a_reason_to_fail(
 
 
 def child_of_a_passage(
-    client: TestClient, team: dict[str, Member], catalogue: Catalogue, passage: str, stem: str
+    client: TestClient,
+    team: dict[str, Member],
+    catalogue: Catalogue,
+    passage: str,
+    stem: str,
+    *,
+    picture: str | None = None,
 ) -> dict[str, object]:
     """Publish a question that depends on a new passage whose only paragraph is ``passage``."""
     author = as_(client, team, "author")
-    body = [{"kind": "paragraph", "text": passage}]
+    body: list[dict[str, str]] = [{"kind": "paragraph", "text": passage}]
+    if picture:
+        body.append({"kind": "image", "asset_id": picture, "alt_text": "A tower"})
     started = ok(
         client.post(
             "/api/v1/passages",
@@ -208,3 +216,38 @@ def test_a_question_whose_passage_cannot_be_printed_is_not_drawn(
 
     assert short.status_code == 422
     assert short.json()["error"]["code"] == "BANK_TOO_SMALL"
+
+
+def test_a_passage_whose_picture_is_missing_is_not_drawn(
+    client: TestClient, team: dict[str, Member], catalogue: Catalogue
+) -> None:
+    gone = "00000000-0000-7000-8000-000000000001"
+    child_of_a_passage(client, team, catalogue, "Look at the picture.", "What falls?", picture=gone)
+
+    short = client.post(f"{TESTS}/draw", json=ask(1), headers=as_(client, team, "admin"))
+
+    assert short.status_code == 422
+    assert short.json()["error"]["code"] == "BANK_TOO_SMALL"
+
+
+def test_a_test_saved_with_an_unprintable_passage_still_prints(
+    client: TestClient,
+    team: dict[str, Member],
+    catalogue: Catalogue,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Tests saved before passages were printed never had their passage checked."""
+    child_of_a_passage(client, team, catalogue, r"Cancel \(\cancel{x}\) first.", "What is left?")
+    admin = as_(client, team, "admin")
+    with monkeypatch.context() as before_the_check:
+        before_the_check.setattr(
+            "qbank.modules.quicktests.service.printable", lambda _s, _p, ids: set(ids)
+        )
+        saved = ok(client.post(TESTS, json=ask(1), headers=admin))
+
+    page = client.get(f"{TESTS}/{saved['id']}/print", headers=admin)
+    booklet = client.get(f"{TESTS}/{saved['id']}/print?solutions_only=true", headers=admin)
+
+    assert page.status_code == 200, page.text
+    assert "This passage could not be printed" in page.text and "What is left?" in page.text
+    assert booklet.status_code == 200

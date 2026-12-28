@@ -18,13 +18,14 @@ from qbank.core.errors import NotFound
 from qbank.core.latexmathml import UnsupportedLatex
 from qbank.core.permissions import Action, require
 from qbank.core.storage import Storage
-from qbank.modules.assets.public import CleanImage, read_picture
+from qbank.modules.assets.public import CleanImage, existing_image_ids, read_picture
 from qbank.modules.questions.export_html import (
     PictureLoader,
     _entries,
     answer_text,
     blocks_html,
 )
+from qbank.modules.questions.image_checks import image_ids
 from qbank.modules.questions.models import PublishedVersion, QuestionMaster, QuestionRevision
 from qbank.modules.questions.passage_lookup import checkpoint_bodies, pinned_passage
 
@@ -75,6 +76,10 @@ def printable(session: Session, principal: Principal, revision_ids: list[UUID]) 
             if pin is not None:
                 bodies = checkpoint_bodies(session, [pin])
                 if pin not in bodies:
+                    continue
+                # A passage can be frozen naming a picture the coaching does not have.
+                pictures = image_ids(bodies[pin])
+                if existing_image_ids(session, pictures) != pictures:
                     continue
                 blocks_html(bodies[pin], no_picture)
         except UnsupportedLatex:
@@ -223,13 +228,17 @@ def paper_html(
     def passage(index: int) -> str:
         """The passage above the first question that needs it; a note above the ones after."""
         pin = pins[index]
-        if pin is None:
+        if pin is None or only_solutions:
             return ""
         if index and pins[index - 1] == pin:
             return '<p class="m">Same passage as the question above.</p>'
         if pin not in bodies:
             raise NotFound("A passage of this test is no longer there.")
-        text = blocks_html(bodies[pin], picture, lambda asset_id: fit(asset_id, WIDE))
+        try:
+            text = blocks_html(bodies[pin], picture, lambda asset_id: fit(asset_id, WIDE))
+        except UnsupportedLatex, NotFound:
+            # A test saved before passages were printed: say so, do not refuse the whole paper.
+            text = '<p class="m">This passage could not be printed. Make the paper again.</p>'
         return f"<p><b>Passage</b></p>{text}"
 
     paper = [
