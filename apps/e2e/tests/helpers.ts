@@ -246,6 +246,40 @@ export async function finishedQuestion(context: BrowserContext, origin: string):
   return ((await res.json()) as { id: string }).id;
 }
 
+/**
+ * Publish questions with ``content``'s labels, one per stem, through the API as the Owner (who,
+ * in a new coaching, may take every step); returns their codes in order.
+ */
+export async function publishedQuestions(
+  context: BrowserContext,
+  origin: string,
+  content: Content,
+  stems: string[],
+): Promise<string[]> {
+  const headers = { Origin: origin, "X-CSRF-Token": await csrfOf(context) };
+  const codes: string[] = [];
+  for (const text of stems) {
+    const data = { content: { ...content, stem: [{ kind: "paragraph", text }] } };
+    const made = await context.request.post("/api/v1/questions", { headers, data });
+    expect(made.status()).toBe(201);
+    const { id, code, revision } = (await made.json()) as {
+      id: string;
+      code: string;
+      revision: number;
+    };
+    let ifMatch = `"rev-${revision}"`;
+    for (const step of ["submit", "pass-qc", "approve", "publish"]) {
+      const res = await context.request.post(`/api/v1/questions/${id}/${step}`, {
+        headers: { ...headers, "If-Match": ifMatch },
+      });
+      expect(res.status(), `${step} ${code}`).toBe(200);
+      ifMatch = ((await res.json()) as { flow_etag: string }).flow_etag;
+    }
+    codes.push(code);
+  }
+  return codes;
+}
+
 /** Invite someone through the API; returns what the tests need to change or activate them. */
 export async function inviteByApi(
   context: BrowserContext,
