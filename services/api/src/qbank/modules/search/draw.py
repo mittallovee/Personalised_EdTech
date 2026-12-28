@@ -29,6 +29,7 @@ class Drawn:
     master_id: UUID
     code: str
     question_type: str
+    family_id: UUID
 
 
 @dataclass(slots=True)
@@ -86,12 +87,14 @@ def draw_questions(session: Session, principal: Principal, spec: DrawSpec) -> Dr
         )
         across = func.md5(literal(f"{spec.seed}:out:") + cast(ranked.c.family, Text))
         rows = session.execute(
-            select(ranked.c.master_id, ranked.c.code)
+            select(ranked.c.master_id, ranked.c.code, ranked.c.family)
             .where(ranked.c.rank == 1)
             .order_by(across, ranked.c.master_id)
             .limit(wanted * 3 + 10)
         ).all()
-        result.picks[question_type] = [Drawn(r.master_id, r.code, question_type) for r in rows]
+        result.picks[question_type] = [
+            Drawn(r.master_id, r.code, question_type, r.family) for r in rows
+        ]
     return result
 
 

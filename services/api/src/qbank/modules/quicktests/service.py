@@ -71,13 +71,27 @@ def draw(session: Session, principal: Principal, build: Build) -> list[Pick]:
     usable = printable(session, principal, [r.revision_id for r in refs.values()])
     picks: list[Pick] = []
     short: dict[str, int] = {}
+    families: set[UUID] = set()  # across the types: a variant may be of another type
     for question_type, wanted in build.spec.per_type.items():
         right, wrong = build.marks.get(question_type, DEFAULT_MARKS)
-        chosen = [
-            Pick(d.master_id, ref.version_id, ref.revision_id, d.code, question_type, right, wrong)
-            for d in drawn.picks.get(question_type, [])
-            if (ref := refs.get(d.master_id)) is not None and ref.revision_id in usable
-        ][:wanted]
+        chosen: list[Pick] = []
+        for d in drawn.picks.get(question_type, []):
+            ref = refs.get(d.master_id)
+            if len(chosen) == wanted or ref is None or ref.revision_id not in usable:
+                continue
+            if d.family_id not in families:
+                families.add(d.family_id)
+                chosen.append(
+                    Pick(
+                        d.master_id,
+                        ref.version_id,
+                        ref.revision_id,
+                        d.code,
+                        question_type,
+                        right,
+                        wrong,
+                    )
+                )
         picks += chosen
         if len(chosen) < wanted:
             short[question_type] = wanted - len(chosen)
