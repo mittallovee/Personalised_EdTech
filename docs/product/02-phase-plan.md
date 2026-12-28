@@ -30,6 +30,8 @@ Confirmed (18 Oct): **P2 follows P1**. The order of P3–P8 can change; we re-pl
 
 **Phase 2 plan (draft, awaiting the owner's decisions):** [architecture/phase-2-plan.md](../architecture/phase-2-plan.md): milestones M8 to M13, gates, exit criteria and decisions D1 to D10.
 
+**Phase 4 plan (draft, decisions made by Claude on 2026-12-28 for the owner's review):** [architecture/phase-4-plan.md](../architecture/phase-4-plan.md): students, batches, parental consent, practice, assignments; milestones S1 to S7.
+
 ## 3. Phase 1 — Question Bank Core (in detail)
 
 **Goal:** a coaching can put its existing and new Physics questions into a clean, reviewed, searchable bank,
