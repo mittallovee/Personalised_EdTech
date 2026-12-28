@@ -71,6 +71,7 @@ test("a paper is drawn from published questions, a question is swapped, and it d
   browser,
   baseURL,
 }) => {
+  test.setTimeout(90_000); // four questions are published through the API first
   const { context } = await signedInOwner(browser, baseURL!, `Paper Made ${unique()}`);
   const content = await readyContent(context, baseURL!);
   const stems = [
@@ -90,7 +91,11 @@ test("a paper is drawn from published questions, a question is swapped, and it d
   await pattern.getByRole("button", { name: "Remove" }).last().click();
   await expect(page.getByText("3 questions in each subject.")).toBeVisible();
   await page.getByRole("checkbox", { name: "Physics" }).check();
-  await page.getByLabel("Difficulty", { exact: true }).selectOption("ANY");
+  // The label holds the select, so its text includes the options: look inside the section.
+  await page
+    .getByRole("region", { name: "Difficulty and sources" })
+    .getByLabel(/^Difficulty/)
+    .selectOption("ANY");
 
   await page.getByRole("button", { name: "Preview" }).click();
   const preview = page.getByRole("region", { name: "Preview" });
