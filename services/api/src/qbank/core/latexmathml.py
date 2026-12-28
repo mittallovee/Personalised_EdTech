@@ -20,7 +20,7 @@ _GREEK_NAMES = (
 )
 _GREEK = dict(zip(_GREEK_NAMES.split(), "αβγδϵεζηθϑικλμνξπρσςτυϕφχψωΓΔΘΛΞΠΣΦΨΩ", strict=True))
 _IDENTIFIERS = {"infty": "∞", "hbar": "ℏ", "ell": "ℓ", "emptyset": "∅", "partial": "∂",
-                "nabla": "∇"}  # fmt: skip
+                "nabla": "∇", "AA": "Å"}  # fmt: skip
 _OPERATORS = {
     "times": "×", "cdot": "⋅", "pm": "±", "mp": "∓", "div": "÷", "le": "≤", "leq": "≤",
     "ge": "≥", "geq": "≥", "ne": "≠", "neq": "≠", "approx": "≈", "sim": "∼", "simeq": "≃",
@@ -33,7 +33,11 @@ _OPERATORS = {
     "cdots": "⋯", "surd": "√", "langle": "⟨", "rangle": "⟩", "circ": "∘", "otimes": "⊗",
     "oplus": "⊕", "ll": "≪", "gg": "≫", "star": "⋆", "ast": "∗", "mid": "∣", "prime": "′",
     "{": "{", "}": "}", "%": "%", "&": "&", "#": "#", "$": "$", "_": "_", "|": "‖",
-    "backslash": "\\", "wedge": "∧", "vee": "∨", "neg": "¬",
+    "backslash": "\\", "wedge": "∧", "vee": "∨", "neg": "¬", "square": "□", "bullet": "∙",
+    "odot": "⊙", "vdots": "⋮", "ddots": "⋱", "rightleftarrows": "⇄", "frown": "⌢",
+    "varrho": "ϱ", "nearrow": "↗", "searrow": "↘",
+    "leftrightharpoons": "⇋", "lbrack": "[", "rbrack": "]", "lbrace": "{", "rbrace": "}",
+    "xrightleftharpoons": "⇌",
 }  # fmt: skip
 _LARGE = {"sum": "∑", "prod": "∏", "int": "∫", "iint": "∬", "iiint": "∭", "oint": "∮",
           "bigcup": "⋃", "bigcap": "⋂"}  # fmt: skip
@@ -44,19 +48,24 @@ _FUNCTION_NAMES = (
 )
 _FUNCTIONS = frozenset(_FUNCTION_NAMES.split())
 _SPACES = {",": "0.167em", ":": "0.222em", ";": "0.278em", " ": "0.333em", "quad": "1em",
-           "qquad": "2em", "!": "-0.167em"}  # fmt: skip
+           "qquad": "2em", "!": "-0.167em", "\n": "0.333em"}  # fmt: skip
 _ACCENTS = {"vec": "→", "overrightarrow": "→", "hat": "^", "widehat": "^", "tilde": "~",
             "bar": "¯", "overline": "¯", "dot": "˙", "ddot": "¨", "breve": "˘",
             "check": "ˇ"}  # fmt: skip
 _VARIANTS = {"mathrm": "normal", "mathbf": "bold", "mathit": "italic",
-             "mathbb": "double-struck"}  # fmt: skip
+             "mathbb": "double-struck", "mathcal": "script"}  # fmt: skip
 _DELIMITERS = {"(": "(", ")": ")", "[": "[", "]": "]", "|": "|", ".": "", "\\{": "{",
                "\\}": "}", "\\|": "‖", "\\langle": "⟨", "\\rangle": "⟩", "\\lfloor": "⌊",
-               "\\rfloor": "⌋", "\\lceil": "⌈", "\\rceil": "⌉"}  # fmt: skip
+               "\\rfloor": "⌋", "\\lceil": "⌈", "\\rceil": "⌉", "\\lbrack": "[",
+               "\\rbrack": "]", "\\lbrace": "{", "\\rbrace": "}", "\\vert": "|", "\u2329": "⟨",
+               "\u232a": "⟩", "\u3008": "⟨", "\u3009": "⟩"}  # fmt: skip
 _ENVIRONMENTS = {"matrix": ("", ""), "pmatrix": ("(", ")"), "bmatrix": ("[", "]"),
                  "Bmatrix": ("{", "}"), "vmatrix": ("|", "|"), "Vmatrix": ("‖", "‖"),
-                 "cases": ("{", ""), "aligned": ("", "")}  # fmt: skip
+                 "cases": ("{", ""), "aligned": ("", ""), "array": ("", "")}  # fmt: skip
 _PLAIN_OPERATORS = "+=<>()[]|,.;:!?/*-"
+_MINUSES = "-–−"  # a hyphen, an en dash and a minus sign: the dataset writes all three
+# The commands that end a list of items, as opposed to the characters "}", "]" and "&" that do.
+_ENDING_COMMANDS = frozenset({"\\", "right", "end", "middle"})
 _TEXT_ESCAPES = {"\\textbackslash{}": "\\", "\\textasciicircum{}": "^",
                  "\\textasciitilde{}": "~", "\\{": "{", "\\}": "}", "\\%": "%", "\\&": "&",
                  "\\#": "#", "\\$": "$", "\\_": "_"}  # fmt: skip
@@ -124,7 +133,10 @@ class _Parser:
             if self.end():
                 break
             name = self.peek_command()
-            if (name is not None and name in stops) or self.s[self.i] in stops:
+            if name is not None:
+                if name in stops and name in _ENDING_COMMANDS:
+                    break
+            elif self.s[self.i] in stops:
                 break
             items.append(self.scripted())
         self.depth -= 1
@@ -179,8 +191,8 @@ class _Parser:
             if self.end():
                 break
             char = self.s[self.i]
-            if char == "'":
-                primes += "′"
+            if char in "'\"":
+                primes += "′" if char == "'" else "″"
                 self.i += 1
             elif char == "_" and below is None:
                 self.i += 1
@@ -193,7 +205,7 @@ class _Parser:
             else:
                 break
         if primes:
-            mark = _leaf("mo", primes)
+            mark = _leaf("mo", "″" if primes == "′′" else primes)
             above = mark if above is None else _tag("mrow", mark, above)
         if below is not None and above is not None:
             return _tag("munderover" if under_over else "msubsup", base, below, above)
@@ -225,8 +237,14 @@ class _Parser:
             return _leaf("mi", char), False
         if char == "~":
             return _tag("mspace", width=_SPACES[" "]), False
-        if char in _PLAIN_OPERATORS:
-            return _leaf("mo", "−" if char == "-" else char), False
+        if char in "'\"":  # a quotation mark, or a prime with nothing before it
+            return _leaf("mo", "′" if char == "'" else "″"), False
+        if char in _MINUSES:
+            return _leaf("mo", "−"), False
+        # A sign typed as itself (→, ∈, °, …) is shown as itself; it is escaped like any input.
+        # An ASCII character not named above ($, `, a stray }) means broken source: refused.
+        if char in _PLAIN_OPERATORS or (not char.isascii() and char.isprintable()):
+            return _leaf("mo", char), False
         raise UnsupportedLatex(f"the character {char!r}")
 
     def from_command(self, name: str) -> tuple[str, bool]:
@@ -274,6 +292,23 @@ class _Parser:
             return _tag("mover", self.group(), mark, accent="true"), False
         if name == "underline":
             return _tag("munder", self.group(), _leaf("mo", "_")), False
+        if name == "underbrace":  # True: its label, written as a subscript, goes underneath
+            return _tag("munder", self.group(), _leaf("mo", "⏟")), True
+        if name == "overbrace":
+            return _tag("mover", self.group(), _leaf("mo", "⏞")), True
+        if name in ("overset", "underset"):
+            mark = self.group()
+            return _tag("mover" if name == "overset" else "munder", self.group(), mark), False
+        if name == "boxed":  # a border by style: browsers do not draw MathML's <menclose>
+            return _tag("mrow", self.group(), style="border:1px solid;padding:0 2px"), False
+        if name == "mspace":
+            written = self.raw_group().strip()
+            amount = written.removesuffix("mu")
+            if amount == written or not amount.isascii() or not amount.isdigit():
+                raise UnsupportedLatex("a space that is not in mu")
+            return _tag("mspace", width=f"{int(amount) / 18:.3f}em"), False
+        if name == "\\":  # a line break outside a table
+            return _tag("mspace", linebreak="newline", width="1em"), False
         if name in ("text", "textrm", "mbox"):
             return self.text(self.raw_group()), False
         if name == "operatorname":
@@ -292,6 +327,7 @@ class _Parser:
         raise UnsupportedLatex(f"\\{name}")
 
     def text(self, raw: str) -> str:
+        raw = raw.replace("{\\AA}", "Å").replace("\\AA", "Å")
         for written, meant in _TEXT_ESCAPES.items():
             raw = raw.replace(written, "\x00" + str(ord(meant)) + "\x00")
         if any(c in raw for c in "\\{}$"):
@@ -315,7 +351,12 @@ class _Parser:
 
     def fenced(self) -> str:
         opening = self.delimiter()
-        inside = self.sequence(("right",))
+        inside = self.sequence(("right", "middle"))
+        while self.peek_command() == "middle":
+            self.command()
+            between = self.delimiter()
+            inside.append(_leaf("mo", between, stretchy="true"))
+            inside += self.sequence(("right", "middle"))
         if self.peek_command() != "right":
             raise UnsupportedLatex("\\left without \\right")
         self.command()
@@ -330,6 +371,8 @@ class _Parser:
     def environment(self, name: str) -> str:
         if name not in _ENVIRONMENTS:
             raise UnsupportedLatex(f"the environment {name}")
+        if name == "array":
+            self.raw_group()  # the column letters: every column is shown centred
         rows: list[str] = []
         cells: list[str] = []
         while True:
@@ -367,7 +410,7 @@ def latex_to_mathml(source: str, *, block: bool = False) -> str:
     """``source`` as one ``<math>`` element, or ``UnsupportedLatex``."""
     if len(source) > MAX_INPUT_CHARS:
         raise UnsupportedLatex("the equation is too long")
-    parser = _Parser(source)
+    parser = _Parser(source.replace("\xad", ""))  # a soft hyphen shows nothing
     items = parser.sequence(())
     attributes = {"xmlns": "http://www.w3.org/1998/Math/MathML"}
     if block:
