@@ -18,14 +18,16 @@ from qbank.core.errors import NotFound
 from qbank.core.latexmathml import UnsupportedLatex
 from qbank.core.permissions import Action, require
 from qbank.core.storage import Storage
-from qbank.modules.assets.public import CleanImage, read_picture
+from qbank.modules.assets.public import CleanImage, existing_image_ids, read_picture
 from qbank.modules.questions.export_html import (
     PictureLoader,
     _entries,
     answer_text,
     blocks_html,
 )
+from qbank.modules.questions.image_checks import image_ids
 from qbank.modules.questions.models import PublishedVersion, QuestionMaster, QuestionRevision
+from qbank.modules.questions.passage_lookup import checkpoint_bodies, pinned_passage
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +72,16 @@ def printable(session: Session, principal: Principal, revision_ids: list[UUID]) 
             _question(1, revision.content, PaperItem(revision_id, 0, 0), no_picture)
             answer_text(revision.content.get("answer"))
             blocks_html(revision.content.get("solution"), no_picture)
+            pin = pinned_passage(revision.content)
+            if pin is not None:
+                bodies = checkpoint_bodies(session, [pin])
+                if pin not in bodies:
+                    continue
+                # A passage can be frozen naming a picture the coaching does not have.
+                pictures = image_ids(bodies[pin])
+                if existing_image_ids(session, pictures) != pictures:
+                    continue
+                blocks_html(bodies[pin], no_picture)
         except UnsupportedLatex:
             continue
         usable.add(revision_id)
@@ -96,12 +108,14 @@ def _question(
     marks: PaperItem,
     picture: PictureLoader,
     fit: Callable[[UUID, Box], tuple[int, int]] | None = None,
+    passage: str = "",
 ) -> str:
     wide = None if fit is None else lambda asset_id: fit(asset_id, WIDE)
     narrow = None if fit is None else lambda asset_id: fit(asset_id, NARROW)
     parts = [
         f'<section class="q"><h2>Q{number}. '
         f'<span class="m">(+{marks.marks_correct}, &minus;{abs(marks.marks_wrong)})</span></h2>',
+        passage,
         blocks_html(content.get("stem"), picture, wide),
     ]
     for field, heading in (("assertion", "Assertion"), ("reason", "Reason")):
@@ -208,8 +222,27 @@ def paper_html(
             before.get(section.first, "")
             + f'<{tag} class="sec">{escape(section.title)}</{tag}>{note}'
         )
+    pins = [pinned_passage(c) for c in contents]
+    bodies = checkpoint_bodies(session, {pin for pin in pins if pin})
+
+    def passage(index: int) -> str:
+        """The passage above the first question that needs it; a note above the ones after."""
+        pin = pins[index]
+        if pin is None or only_solutions:
+            return ""
+        if index and pins[index - 1] == pin:
+            return '<p class="m">Same passage as the question above.</p>'
+        if pin not in bodies:
+            raise NotFound("A passage of this test is no longer there.")
+        try:
+            text = blocks_html(bodies[pin], picture, lambda asset_id: fit(asset_id, WIDE))
+        except UnsupportedLatex, NotFound:
+            # A test saved before passages were printed: say so, do not refuse the whole paper.
+            text = '<p class="m">This passage could not be printed. Make the paper again.</p>'
+        return f"<p><b>Passage</b></p>{text}"
+
     paper = [
-        before.get(n - 1, "") + _question(n, c, i, picture, fit)
+        before.get(n - 1, "") + _question(n, c, i, picture, fit, passage(n - 1))
         for n, (c, i) in enumerate(zip(contents, items, strict=True), 1)
     ]
     key = "".join(
