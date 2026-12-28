@@ -238,6 +238,7 @@ def test_a_new_question_is_in_the_bank_with_its_labels(
         "translation_count": 0,
         "variant_count": 0,
         "languages": [],
+        "flags": [],  # shown to admins and the Owner only (M14 14j)
         "preview": "What is 2 + 3?",
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],

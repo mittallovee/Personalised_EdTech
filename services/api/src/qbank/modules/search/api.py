@@ -11,11 +11,16 @@ from qbank.core.db import Database, get_database
 from qbank.core.errors import MalformedRequest, TooManyRequests
 from qbank.core.metrics import RATE_LIMITED
 from qbank.core.pagination import DEFAULT_LIMIT, MAX_LIMIT, PageInfo, decode_cursor, encode_cursor
+from qbank.core.permissions import Action, is_allowed, require
 from qbank.core.ratelimit import SlidingWindowLimiter
+from qbank.modules.questions.public import FlagMark, flag_marks, parse_extras_filter
 from qbank.modules.search import coverage, service, similar, trends
 from qbank.modules.search.families import FamilyStats, family_stats
 from qbank.modules.search.models import BankRow
 from qbank.modules.search.schemas import (
+    BankFlag,
+    BankFlagCount,
+    BankFlags,
     BankItem,
     BankPage,
     ConceptCount,
@@ -48,11 +53,17 @@ _Origin = Literal["ORIGINAL", "MODIFIED", "VARIANT", "TRANSLATION"]
 
 def _items(session: Session, principal: Principal, rows: list[BankRow]) -> list[BankItem]:
     stats = family_stats(session, principal, rows)
-    return [_item(row, stats[row.master_id]) for row in rows]
+    marks = (
+        flag_marks(session, [row.master_id for row in rows])
+        if is_allowed(principal, Action.MANAGE_QUESTION_EXTRAS)
+        else {}
+    )
+    return [_item(row, stats[row.master_id], marks.get(row.master_id, [])) for row in rows]
 
 
-def _item(row: BankRow, family: FamilyStats) -> BankItem:
+def _item(row: BankRow, family: FamilyStats, marks: list[FlagMark]) -> BankItem:
     return BankItem(
+        flags=[BankFlag(name=mark.name, blocking=mark.blocking) for mark in marks],
         question_id=row.master_id,
         origin=row.origin,
         family_size=family.size,
@@ -163,6 +174,22 @@ def list_bank(
     ] = None,
     family_size_min: Annotated[int | None, Query(ge=1, le=_MAX_COUNT)] = None,
     origin: Annotated[list[_Origin] | None, _Several] = None,
+    extra: Annotated[
+        list[str] | None,
+        Query(max_length=_MAX_VALUES, description="`key:value` of a label or note (admins only)."),
+    ] = None,
+    has_extra: Annotated[
+        list[str] | None,
+        Query(max_length=_MAX_VALUES, description="The question has this extra (admins only)."),
+    ] = None,
+    flag: Annotated[
+        list[str] | None,
+        Query(max_length=_MAX_VALUES, description="The flag is set, open or not (admins only)."),
+    ] = None,
+    no_flag: Annotated[
+        list[str] | None,
+        Query(max_length=_MAX_VALUES, description="The flag is not set (admins only)."),
+    ] = None,
     archived: Annotated[bool, Query(description="List the archive instead.")] = False,
     q: Annotated[
         str | None,
@@ -184,7 +211,11 @@ def list_bank(
         and char_count_min > char_count_max
     ):
         raise MalformedRequest("char_count_min must not exceed char_count_max.")
+    if extra or has_extra or flag or no_flag:
+        require(principal, Action.MANAGE_QUESTION_EXTRAS)  # before parsing: a 403 says nothing
+    extras = parse_extras_filter(extra, has_extra, flag, no_flag)
     filters = service.BankFilters(
+        extras=extras,
         class_ids=tuple(class_id or ()),
         subject_ids=tuple(subject_id or ()),
         chapter_ids=tuple(chapter_id or ()),
@@ -424,3 +455,19 @@ def concept_counts(
         subject_id=subject_id,
         data=[ConceptCount(concept_id=concept, questions=n) for concept, n in ordered],
     )
+
+
+@router.get(
+    "/flags",
+    summary="The flags in the live bank, with how many questions carry each (M14 14j, L-02)",
+    description="Admins and the Owner only. Counts the questions you see in the live bank; the"
+    " most used flag first. Filter the bank by one with `flag=name`.",
+    responses=_DENIED,
+)
+def list_bank_flags(
+    principal: CurrentPrincipal,
+    database: Annotated[Database, Depends(get_database)],
+) -> BankFlags:
+    with database.transaction(principal.tenant_context) as session:
+        rows = service.bank_flags(session, principal)
+    return BankFlags(data=[BankFlagCount(name=n, questions=q, blocking=b) for n, q, b in rows])
