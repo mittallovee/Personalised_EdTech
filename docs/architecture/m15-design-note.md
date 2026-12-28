@@ -1,6 +1,6 @@
 # M15 Design Note: the test paper creator
 
-> Status: **Approved by the owner on 2026-12-26, with all the proposals (M15-D1 to D7); the JEE Main and NEET presets still need the owner's check.** Built in slices 15a to 15e (26 Dec 2026).
+> Status: **Approved by the owner on 2026-12-26, with all the proposals (M15-D1 to D7); the JEE Main and NEET presets were checked against NTA's bulletins on 2026-12-28 (JEE Main 2021 split from 2022-24).** Built in slices 15a to 15e (26 Dec 2026).
 > Requirement: **J-01** (test builder, planned for P3), brought forward at the owner's request; it grows the quick test
 > builder of M14 14i (**L-10**). · ADRs 0005 (tenant isolation), 0016 (content format), 0020 (frozen revisions) · a new
 > (Word copies with pandoc, slice 15e).
@@ -30,7 +30,7 @@ drawn questions and swap any; download the paper, the answer key and the solutio
 
 | ID | Question | Proposal |
 |---|---|---|
-| **M15-D1** | Which exam presets? | JEE Main 2025-26 and 2021-24; NEET 2025-26 and 2021-24; JEE Advanced every year from 2020 to 2026, Paper 1, Paper 2 or both (section 4) |
+| **M15-D1** | Which exam presets? | JEE Main 2025-27, 2022-24 and 2021 (split on 2026-12-28); NEET 2025-26 and 2021-24; JEE Advanced every year from 2020 to 2026, Paper 1, Paper 2 or both (section 4) |
 | **M15-D2** | What does "equal" mean when it does not divide? | Each subject's total is split over its chosen chapters; the spare questions go to the chapters with the most questions in the bank |
 | **M15-D3** | What are Easy, Medium and Hard? | Questions score 1 to 10: easy is 1-3, middle 4-6, hard 7-10. **Easy** paper 60/30/10, **Medium** 30/50/20, **Hard** 10/40/50 (percent easy/middle/hard) |
 | **M15-D4** | What if the bank runs short? | Never fill silently. Say which chapter and type is short and by how many, and offer: take from the other chosen chapters, or allow a nearby difficulty |
@@ -63,12 +63,13 @@ more options are correct and has part marks.
 2020 to 2022 were added on 2026-12-26 at the owner's request, read from the official papers on jeeadv.ac.in (each
 subject's section boxes; Mathematics, Physics and Chemistry have the same pattern).
 
-**JEE Main** and **NEET** come from coaching websites, not from the official NTA bulletin. **Please check them.**
+**JEE Main** and **NEET**: checked on 2026-12-28 against NTA's information bulletins (JEE Main 2021, 2023 Session 2 and 2027; NEET 2023 and 2026). The first version, taken from coaching websites, had JEE Main 2021 wrong: that year a wrong integer answer lost no marks, so 2021 is its own preset now.
 
 | Preset | Per subject | Marks |
 |---|---|---|
-| JEE Main 2025-26 (Physics, Chemistry, Maths) | 20 single, 5 integer | +4/-1 |
-| JEE Main 2021-24 | 20 single, then 10 integer of which the student answers 5 | +4/-1 |
+| JEE Main 2025-27 (Physics, Chemistry, Maths) | 20 single, 5 integer | +4/-1 |
+| JEE Main 2022-24 | 20 single, then 10 integer of which the student answers 5 | +4/-1 |
+| JEE Main 2021 | 20 single (+4/-1), then 10 integer of which the student answers 5 | integer +4/0 |
 | NEET 2025-26 | 45 Physics, 45 Chemistry, 90 Biology, all single | +4/-1 |
 | NEET 2021-24 | per subject 35 single, then 15 of which the student answers 10 | +4/-1 |
 

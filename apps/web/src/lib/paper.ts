@@ -164,33 +164,40 @@ function advanced(year: string): Preset[] {
   ];
 }
 
-const CHECK = "Taken from coaching websites, not the official bulletin: please check it.";
+// Checked against NTA's information bulletins (JEE Main 2021, 2023 and 2027; NEET 2023 and 2026)
+// on 2026-12-28. JEE Main's integer answers are whole numbers typed in, rounded to the nearest one.
+const CHOOSE = "Students answer 5 of the 10 integer questions.";
 
 /** Ready-made patterns, per subject (M15-D1). Changing any row makes the pattern "Custom". */
 export const PRESETS: Preset[] = [
   {
     key: "MAIN-2025",
-    label: "JEE Main 2025-26",
+    label: "JEE Main 2025-27",
     rows: [row("SCQ", 20, 4, -1), row("INTEGER", 5, 4, -1)],
-    note: CHECK,
+  },
+  {
+    key: "MAIN-2022",
+    label: "JEE Main 2022-24",
+    rows: [row("SCQ", 20, 4, -1), row("INTEGER", 10, 4, -1, 5)],
+    note: CHOOSE,
   },
   {
     key: "MAIN-2021",
-    label: "JEE Main 2021-24",
-    rows: [row("SCQ", 20, 4, -1), row("INTEGER", 10, 4, -1, 5)],
-    note: `${CHECK} Students answer 5 of the 10 integer questions.`,
+    label: "JEE Main 2021",
+    rows: [row("SCQ", 20, 4, -1), row("INTEGER", 10, 4, 0, 5)],
+    note: `${CHOOSE} In 2021 a wrong integer answer lost no marks.`,
   },
   {
     key: "NEET-2025",
     label: "NEET 2025-26",
     rows: [row("SCQ", 45, 4, -1)],
-    note: `${CHECK} Biology has 90 questions in the real paper; the bank has no Biology yet.`,
+    note: "Biology has 90 questions in the real paper (Botany and Zoology); the bank has no Biology yet.",
   },
   {
     key: "NEET-2021",
     label: "NEET 2021-24",
     rows: [row("SCQ", 35, 4, -1), row("SCQ", 15, 4, -1, 10)],
-    note: `${CHECK} Students answer 10 of the 15 questions in the second section.`,
+    note: "Students answer 10 of the 15 questions in the second section. Biology was Botany and Zoology, 50 each.",
   },
   ...["2026", "2025", "2024", "2023", "2022", "2021", "2020"].flatMap(advanced),
 ];
