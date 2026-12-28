@@ -17,7 +17,12 @@ test("the paper creator takes a pattern, a subject and its chapters, and says wh
   await expect(page.getByRole("heading", { name: "Make a test paper" })).toBeVisible();
   await expect(page.getByLabel("Exam pattern")).toHaveValue("MAIN-2025");
   await expect(page.getByText("25 questions in each subject.")).toBeVisible();
-  await expect(page.getByText(/please check it/)).toBeVisible();
+  await expect(page.getByText(/please check it/)).toHaveCount(0);
+  // JEE Main 2021 took no marks off a wrong integer answer (NTA's bulletin), and says so.
+  await page.getByLabel("Exam pattern").selectOption("MAIN-2021");
+  await expect(page.getByText(/In 2021 a wrong integer answer lost no marks/)).toBeVisible();
+  await page.getByLabel("Exam pattern").selectOption("MAIN-2025");
+  await expect(page.getByText("25 questions in each subject.")).toBeVisible();
 
   // Changing a row makes the pattern custom.
   await page.getByLabel("Section 2 how many").fill("3");

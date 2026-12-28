@@ -28,7 +28,7 @@ const form: PaperForm = {
 };
 
 describe("presets", () => {
-  it("JEE Main 2025-26 is 20 single correct and 5 integer per subject, +4 and -1", () => {
+  it("JEE Main 2025-27 is 20 single correct and 5 integer per subject, +4 and -1", () => {
     expect(perSubject(main.rows)).toBe(25);
     expect(main.rows.map((r) => [r.type, r.right, r.wrong])).toEqual([
       ["SCQ", "4", "-1"],
@@ -63,6 +63,7 @@ describe("presets", () => {
 
   it("a section with a choice of questions asks for it", () => {
     for (const [key, attempt] of [
+      ["MAIN-2022", 5],
       ["MAIN-2021", 5],
       ["NEET-2021", 10],
     ] as const) {
@@ -71,10 +72,27 @@ describe("presets", () => {
     }
   });
 
-  it("presets taken from coaching websites say so", () => {
-    for (const key of ["MAIN-2025", "MAIN-2021", "NEET-2025", "NEET-2021"]) {
-      expect(PRESETS.find((p) => p.key === key)!.note).toMatch(/please check/);
-    }
+  it("JEE Main and NEET follow NTA's bulletins, year by year", () => {
+    const rows = (key: string) =>
+      PRESETS.find((p) => p.key === key)!.rows.map((r) => [r.type, r.count, r.wrong, r.attempt]);
+    expect(rows("MAIN-2025")).toEqual([
+      ["SCQ", "20", "-1", ""],
+      ["INTEGER", "5", "-1", ""],
+    ]);
+    expect(rows("MAIN-2022")).toEqual([
+      ["SCQ", "20", "-1", ""],
+      ["INTEGER", "10", "-1", "5"],
+    ]);
+    expect(rows("MAIN-2021")).toEqual([
+      ["SCQ", "20", "-1", ""],
+      ["INTEGER", "10", "0", "5"],
+    ]);
+    expect(rows("NEET-2025")).toEqual([["SCQ", "45", "-1", ""]]);
+    expect(rows("NEET-2021")).toEqual([
+      ["SCQ", "35", "-1", ""],
+      ["SCQ", "15", "-1", "10"],
+    ]);
+    for (const preset of PRESETS) expect(preset.note ?? "").not.toMatch(/please check/);
   });
 });
 
