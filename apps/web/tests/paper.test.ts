@@ -7,6 +7,7 @@ import {
   patternBody,
   perSubject,
   printLink,
+  recipeKey,
   shortageText,
   stillToPlace,
   type PaperForm,
@@ -60,6 +61,16 @@ describe("presets", () => {
     expect(PRESETS.find((p) => p.key === "ADV-2025-12")!.note).toBeUndefined();
   });
 
+  it("a section with a choice of questions asks for it", () => {
+    for (const [key, attempt] of [
+      ["MAIN-2021", 5],
+      ["NEET-2021", 10],
+    ] as const) {
+      const rows = PRESETS.find((p) => p.key === key)!.rows;
+      expect(rows.map((r) => r.attempt)).toEqual(["", String(attempt)]);
+    }
+  });
+
   it("presets taken from coaching websites say so", () => {
     for (const key of ["MAIN-2025", "MAIN-2021", "NEET-2025", "NEET-2021"]) {
       expect(PRESETS.find((p) => p.key === key)!.note).toMatch(/please check/);
@@ -99,9 +110,18 @@ describe("the request", () => {
     expect(patternBody({ ...form, rows: [{ ...main.rows[0]!, wrong: "2" }] })).toMatch(/negative/);
     const five = Array.from({ length: 5 }, () => form.subjects[0]!);
     expect(patternBody({ ...form, subjects: five })).toMatch(/four subjects/);
-    const big = [{ type: "SCQ", count: "90", right: "4", wrong: "-1" }];
+    const big = [{ type: "SCQ", count: "90", right: "4", wrong: "-1", attempt: "" }];
     expect(patternBody({ ...form, rows: big, subjects: [...five.slice(0, 3)] })).toMatch(/200/);
     expect(patternBody({ ...form, mix: null, seed: "x" })).toMatch(/seed/);
+  });
+
+  it("sends how many to answer only when a section gives a choice", () => {
+    const [first] = main.rows;
+    const open = patternBody(form);
+    expect(typeof open !== "string" && open.rows[0]!.attempt).toBeUndefined();
+    const some = patternBody({ ...form, rows: [{ ...first!, attempt: "15" }] });
+    expect(typeof some !== "string" && some.rows[0]!.attempt).toBe(15);
+    expect(patternBody({ ...form, rows: [{ ...first!, attempt: "21" }] })).toMatch(/to answer/);
   });
 
   it("leaves the difficulty open when no mix is chosen", () => {
@@ -176,5 +196,32 @@ describe("subjects by name", () => {
       ["Class 11", "p11"],
       ["Class 12", "p12"],
     ]);
+  });
+});
+
+describe("what a preview was made from", () => {
+  it("is the same while the choices are the same, whatever the paper is called", () => {
+    expect(recipeKey({ ...form, name: "Another name" })).toBe(recipeKey(form));
+  });
+
+  it("changes with the pattern, the subjects, the mix or the seed", () => {
+    const [first] = main.rows;
+    for (const changed of [
+      { rows: [{ ...first!, count: "5" }] },
+      { subjects: [{ subjectIds: ["c11"], chapterIds: [], counts: {} }] },
+      { mix: null },
+      { leaveOutUsed: false },
+      { seed: "9" },
+    ]) {
+      expect(recipeKey({ ...form, ...changed })).not.toBe(recipeKey(form));
+    }
+  });
+
+  it("an unticked full syllabus with no chapter is not the whole syllabus", () => {
+    const none = { subjectIds: ["p11"], chapterIds: [], counts: {}, full: false };
+    expect(patternBody({ ...form, subjects: [none] })).toMatch(/at least one chapter/);
+    expect(typeof patternBody({ ...form, subjects: [{ ...none, chapterIds: ["a"] }] })).toBe(
+      "object",
+    );
   });
 });
