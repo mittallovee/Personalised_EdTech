@@ -37,7 +37,6 @@ _OPERATORS = {
     "odot": "⊙", "vdots": "⋮", "ddots": "⋱", "rightleftarrows": "⇄", "frown": "⌢",
     "varrho": "ϱ", "nearrow": "↗", "searrow": "↘",
     "leftrightharpoons": "⇋", "lbrack": "[", "rbrack": "]", "lbrace": "{", "rbrace": "}",
-    "xrightleftharpoons": "⇌",
 }  # fmt: skip
 _LARGE = {"sum": "∑", "prod": "∏", "int": "∫", "iint": "∬", "iiint": "∭", "oint": "∮",
           "bigcup": "⋃", "bigcap": "⋂"}  # fmt: skip
@@ -62,6 +61,7 @@ _DELIMITERS = {"(": "(", ")": ")", "[": "[", "]": "]", "|": "|", ".": "", "\\{":
 _ENVIRONMENTS = {"matrix": ("", ""), "pmatrix": ("(", ")"), "bmatrix": ("[", "]"),
                  "Bmatrix": ("{", "}"), "vmatrix": ("|", "|"), "Vmatrix": ("‖", "‖"),
                  "cases": ("{", ""), "aligned": ("", ""), "array": ("", "")}  # fmt: skip
+_LABELLED_ARROWS = {"xrightarrow": "→", "xleftarrow": "←", "xrightleftharpoons": "⇌"}
 _PLAIN_OPERATORS = "+=<>()[]|,.;:!?/*-"
 _MINUSES = "-–−"  # a hyphen, an en dash and a minus sign: the dataset writes all three
 # The commands that end a list of items, as opposed to the characters "}", "]" and "&" that do.
@@ -155,7 +155,12 @@ class _Parser:
         if self.s[self.i].isdigit():  # as in \frac12, one digit each
             self.i += 1
             return _leaf("mn", self.s[self.i - 1])
-        return self.atom()[0]
+        self.depth += 1  # \boxed\boxed\boxed… nests without a single brace
+        if self.depth > MAX_DEPTH:
+            raise UnsupportedLatex("too deeply nested")
+        item = self.atom()[0]
+        self.depth -= 1
+        return item
 
     def expect(self, wanted: str) -> None:
         self.space()
@@ -275,15 +280,17 @@ class _Parser:
                 self.expect("]")
                 return _tag("mroot", self.group(), degree), False
             return _tag("msqrt", self.group()), False
-        if name in ("xrightarrow", "xleftarrow"):  # reaction arrows: text above (and below)
+        if name in _LABELLED_ARROWS:  # reaction arrows: text above (and below)
             self.space()
+            if name == "xrightleftharpoons" and (self.end() or self.s[self.i] not in "[{"):
+                return _leaf("mo", _LABELLED_ARROWS[name]), False
             below: str | None = None
             if not self.end() and self.s[self.i] == "[":
                 self.i += 1
                 below = _row(self.sequence(("]",)))
                 self.expect("]")
             above = self.group()
-            arrow = _leaf("mo", "→" if name == "xrightarrow" else "←", stretchy="true")
+            arrow = _leaf("mo", _LABELLED_ARROWS[name], stretchy="true")
             if below is None:
                 return _tag("mover", arrow, above), False
             return _tag("munderover", arrow, below, above), False
@@ -304,7 +311,7 @@ class _Parser:
         if name == "mspace":
             written = self.raw_group().strip()
             amount = written.removesuffix("mu")
-            if amount == written or not amount.isascii() or not amount.isdigit():
+            if amount == written or not amount.isascii() or not amount.isdigit() or len(amount) > 3:
                 raise UnsupportedLatex("a space that is not in mu")
             return _tag("mspace", width=f"{int(amount) / 18:.3f}em"), False
         if name == "\\":  # a line break outside a table
@@ -371,8 +378,9 @@ class _Parser:
     def environment(self, name: str) -> str:
         if name not in _ENVIRONMENTS:
             raise UnsupportedLatex(f"the environment {name}")
-        if name == "array":
-            self.raw_group()  # the column letters: every column is shown centred
+        # Array columns are shown centred. Anything else in the style (rules, @{=}) would be lost.
+        if name == "array" and not set(self.raw_group()) <= set("lcr "):
+            raise UnsupportedLatex("an array column style")
         rows: list[str] = []
         cells: list[str] = []
         while True:

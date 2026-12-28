@@ -131,3 +131,25 @@ def test_commands_and_escaped_braces_inside_cells_and_groups(source: str) -> Non
 )
 def test_more_of_what_the_dataset_writes(source: str, expected: str) -> None:
     assert inner(source) == expected
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        r"\boxed" * 333 + "1",  # commands without braces still nest
+        r"\mspace{" + "9" * 400 + "mu}",
+        r"\begin{array}{c@{=}c}x&1\end{array}",  # the column style carries the "="
+        r"\begin{array}{c|c}a&b\end{array}",
+    ],
+)
+def test_input_that_would_crash_or_change_meaning_is_refused(source: str) -> None:
+    with pytest.raises(UnsupportedLatex):
+        latex_to_mathml(source)
+
+
+def test_the_labels_of_an_equilibrium_arrow_stay_on_the_arrow() -> None:
+    assert inner(r"A\xrightleftharpoons[k]{c}B") == (
+        '<mi>A</mi><munderover><mo stretchy="true">⇌</mo><mi>k</mi><mi>c</mi></munderover>'
+        "<mi>B</mi>"
+    )
+    assert inner(r"A\xrightleftharpoons B") == "<mi>A</mi><mo>⇌</mo><mi>B</mi>"
