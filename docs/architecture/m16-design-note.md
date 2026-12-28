@@ -54,7 +54,7 @@ The bundles and the papers stay out of this repository (AGENTS.md §3: no real c
 | **M16-D2** | Hindi too? | English only for now; NTA's Hindi copy can be added later as a translation (L-06 families) |
 | **M16-D3** | Solutions? | Answers only, from the official final keys. No coaching solutions (they are not the paper, and are someone else's work) |
 | **M16-D4** | Syllabus labels | The typist proposes class, subject, chapter, topic, concepts, difficulty and Bloom; the loader matches them by name in the Master catalogue and leaves anything unmatched blank with `flag.pyq_tags_unmatched` and the proposed names in a note |
-| **M16-D5** | Suspected errors | Note-only flags (§3): the question stays as printed and can still be used; you review them with the bank's flag filter |
+| **M16-D5** | Suspected errors | Note-only flags (§3): the question stays as printed and can still be used; you review them with the bank's flag filter. **Amended 2026-12-28:** when the answer comes from a coaching copy and the check disputes it, `pyq_answer_doubt` is stored as a *blocking* flag, so `publish-loaded` leaves that question as a draft until someone reviews it (a wrong key is worse than a missing one). Answers from NTA's or IIT's final keys stay note-only |
 | **M16-D6** | Publish? | Load as drafts; publish with the existing `qbank publish-loaded` once a paper's labels are complete |
 | **M16-D7** | Bold words in a question | The content format has no bold (ADR-0016), so bold words become plain text |
 
