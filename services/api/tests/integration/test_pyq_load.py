@@ -95,7 +95,11 @@ def _bundle(folder: Path) -> None:
                 },  # the official key dropped it: no answer, so it cannot be published yet
                 "tags": {"class": "11", "subject": "Physics", "chapter": "Kinematics"},
                 "notes": {"src.name": "JEE Main 2031 (02 Apr Shift 1)"},
-                "flags": {"pyq_suspect": "A square is not defined."},
+                "flags": {
+                    "pyq_suspect": "A square is not defined.",
+                    "pyq_answer_doubt": "The copy's answer is disputed.",
+                },
+                "blocking": ["pyq_answer_doubt"],  # held for review: never published by itself
             },
             {  # its picture is not in the bundle: refused, the others still load
                 "key": "pyq:jee-main:2031-04-02:s1:103",
@@ -175,7 +179,7 @@ def test_a_paper_loads_as_labelled_drafts_once(
         first = run()
         assert first["QUESTION"] == {"created": 2, "refused": 1}
         assert first["labels"] == {"unmatched": 1, "matched": 1}  # no topic or concept in Q1
-        assert first["flags"] == {"pyq_suspect": 2, "pyq_tags_unmatched": 1}
+        assert first["flags"] == {"pyq_suspect": 2, "pyq_tags_unmatched": 1, "pyq_answer_doubt": 1}
         again = run()
         assert again["QUESTION"] == {"already_there": 2, "refused": 1}
 
@@ -214,6 +218,9 @@ def test_a_paper_loads_as_labelled_drafts_once(
         assert notes["flag.pyq_suspect"] == {"blocking": False, "note": "The figure has no scale."}
         assert notes["flag.pyq_tags_unmatched"]["blocking"] is False
         assert notes["src.pyq.tags"]["topic"] == "Rolling"
-        assert "flag.pyq_tags_unmatched" not in _extras(db, tenant, two.master.id)
+        second = _extras(db, tenant, two.master.id)
+        assert "flag.pyq_tags_unmatched" not in second
+        assert second["flag.pyq_answer_doubt"]["blocking"] is True
+        assert second["flag.pyq_suspect"]["blocking"] is False
     finally:
         db.dispose()

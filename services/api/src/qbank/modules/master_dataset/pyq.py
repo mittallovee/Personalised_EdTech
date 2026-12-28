@@ -7,8 +7,9 @@ the same services as the editor, as the Master's Owner:
 - the exam (JEE Main, JEE Advanced) and one ``PYQ_PAPER`` source per paper are found or added;
 - each question becomes a draft with the past-year labels (``is_pyq``, exam, year, date, shift,
   paper code, source) and the syllabus labels whose names the Master's catalogue already has;
-- notes (``src.*``) and note-only flags (``flag.pyq_*``) carry the rest; nothing blocks, nothing is
-  published, the catalogue gets no new syllabus items or concepts;
+- notes (``src.*``) and flags (``flag.pyq_*``) carry the rest; flags are note-only unless the
+  bundle names them in ``blocking`` (a coaching copy's answer that the check disputes, M16-D5);
+  nothing is published, the catalogue gets no new syllabus items or concepts;
 - each question is remembered in ``dataset_ids`` under its bundle key, so a second run skips it.
 
 ``paper.json``::
@@ -25,7 +26,7 @@ the same services as the editor, as the Master's Owner:
                              "topic": "...", "concepts": ["..."], "difficulty": 5,
                              "bloom": "APPLY"},
                     "notes": {"src.name": "...", "src.pyq.question_no": 1, ...},
-                    "flags": {"pyq_suspect": "one line"}}]}
+                    "flags": {"pyq_suspect": "one line"}, "blocking": []}]}
 """
 
 import datetime as dt
@@ -90,6 +91,7 @@ class BundleQuestion(BaseModel):
     tags: dict[str, Any] = {}
     notes: dict[str, Any] = {}
     flags: dict[str, str] = {}
+    blocking: list[str] = []  # names in ``flags`` stored as blocking: publish waits for review
 
 
 class Bundle(BaseModel):
@@ -275,7 +277,7 @@ def _one(
         for key, value in notes.items():
             put_extra(session, actor, target, key, value, source="LOADER", batch_id=batch)
         for name, note in flags.items():
-            value = {"blocking": False, "note": note[:200]}
+            value = {"blocking": name in question.blocking, "note": note[:200]}
             put_extra(
                 session, actor, target, f"flag.{name}", value, source="LOADER", batch_id=batch
             )

@@ -271,7 +271,8 @@ each question as a **draft** with `is_pyq`, exam, year, date, shift, paper code,
 names the catalogue already has (it never adds syllabus items or concepts); notes `src.name` (the paper, which the
 test paper creator offers as a source), `src.pyq.*` (number in the paper, section, official ids, marks, where the
 text and answer came from, the second check) and, when labels were not found, `src.pyq.tags` with the proposed
-names. Flags are note-only: they never block publishing. It is safe to run again; nothing is published.
+names. Flags are note-only, except those a question lists under `blocking` (a coaching copy's answer that the
+check disputes): those keep it a draft until reviewed. It is safe to run again; nothing is published.
 
 A few JEE answers are above the default numerical limits (0 to 999): they load with `ANSWER_OUT_OF_RANGE` and
 flag `pyq_answer_out_of_range`. To publish them, raise the exam's answer rules first (Settings, answer rules, or
