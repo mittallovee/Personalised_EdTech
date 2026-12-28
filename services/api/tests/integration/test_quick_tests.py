@@ -156,3 +156,98 @@ def test_a_question_that_cannot_be_printed_is_passed_over_not_a_reason_to_fail(
     two = client.post(f"{TESTS}/draw", json=ask(2), headers=admin)
     assert two.status_code == 422
     assert two.json()["error"]["details"]["short"] == {"SCQ": 1}
+
+
+def child_of_a_passage(
+    client: TestClient,
+    team: dict[str, Member],
+    catalogue: Catalogue,
+    passage: str,
+    stem: str,
+    *,
+    picture: str | None = None,
+) -> dict[str, object]:
+    """Publish a question that depends on a new passage whose only paragraph is ``passage``."""
+    author = as_(client, team, "author")
+    body: list[dict[str, str]] = [{"kind": "paragraph", "text": passage}]
+    if picture:
+        body.append({"kind": "image", "asset_id": picture, "alt_text": "A tower"})
+    started = ok(
+        client.post(
+            "/api/v1/passages",
+            json={"content": {"schema_version": 1, "title": "Tower", "body": body}},
+            headers=author,
+        )
+    )
+    saved = ok(
+        client.post(
+            f"/api/v1/passages/{started['id']}/checkpoints",
+            headers={**author, "If-Match": f'"rev-{started["revision"]}"'},
+        )
+    )
+    content = ready_for(catalogue)
+    content["stem"] = [{"kind": "paragraph", "text": stem}]
+    content["context"] = {"passage_revision_id": saved["latest_checkpoint"]["id"], "ordinal": 1}
+    made = ok(client.post(QUESTIONS, json={"content": content}, headers=author))
+    return publish_through(client, team, made)
+
+
+def test_a_question_on_a_passage_is_printed_under_that_passage(
+    client: TestClient, team: dict[str, Member], catalogue: Catalogue
+) -> None:
+    child_of_a_passage(
+        client, team, catalogue, "A stone falls from an <invented> tower.", "How long does it take?"
+    )
+    admin = as_(client, team, "admin")
+    saved = ok(client.post(TESTS, json=ask(1), headers=admin))
+
+    paper = client.get(f"{TESTS}/{saved['id']}/print", headers=admin).text
+
+    assert "A stone falls from an &lt;invented&gt; tower." in paper
+    assert paper.index("A stone falls") < paper.index("How long does it take?")
+
+
+def test_a_question_whose_passage_cannot_be_printed_is_not_drawn(
+    client: TestClient, team: dict[str, Member], catalogue: Catalogue
+) -> None:
+    child_of_a_passage(client, team, catalogue, r"Cancel \(\cancel{x}\) first.", "What is left?")
+
+    short = client.post(f"{TESTS}/draw", json=ask(1), headers=as_(client, team, "admin"))
+
+    assert short.status_code == 422
+    assert short.json()["error"]["code"] == "BANK_TOO_SMALL"
+
+
+def test_a_passage_whose_picture_is_missing_is_not_drawn(
+    client: TestClient, team: dict[str, Member], catalogue: Catalogue
+) -> None:
+    gone = "00000000-0000-7000-8000-000000000001"
+    child_of_a_passage(client, team, catalogue, "Look at the picture.", "What falls?", picture=gone)
+
+    short = client.post(f"{TESTS}/draw", json=ask(1), headers=as_(client, team, "admin"))
+
+    assert short.status_code == 422
+    assert short.json()["error"]["code"] == "BANK_TOO_SMALL"
+
+
+def test_a_test_saved_with_an_unprintable_passage_still_prints(
+    client: TestClient,
+    team: dict[str, Member],
+    catalogue: Catalogue,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Tests saved before passages were printed never had their passage checked."""
+    child_of_a_passage(client, team, catalogue, r"Cancel \(\cancel{x}\) first.", "What is left?")
+    admin = as_(client, team, "admin")
+    with monkeypatch.context() as before_the_check:
+        before_the_check.setattr(
+            "qbank.modules.quicktests.service.printable", lambda _s, _p, ids: set(ids)
+        )
+        saved = ok(client.post(TESTS, json=ask(1), headers=admin))
+
+    page = client.get(f"{TESTS}/{saved['id']}/print", headers=admin)
+    booklet = client.get(f"{TESTS}/{saved['id']}/print?solutions_only=true", headers=admin)
+
+    assert page.status_code == 200, page.text
+    assert "This passage could not be printed" in page.text and "What is left?" in page.text
+    assert booklet.status_code == 200

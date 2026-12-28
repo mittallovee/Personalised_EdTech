@@ -116,12 +116,18 @@ def answer_text(answer: object) -> str:
     return str(answer.get("value", ""))
 
 
-def question_html(number: int, code: str, content: dict[str, Any], picture: PictureLoader) -> str:
-    """One question and, directly after it, its solution."""
-    parts = [
-        f'<h2 id="q{number}">Question {number}</h2><p>{escape(code)}</p>',
-        blocks_html(content.get("stem"), picture),
-    ]
+def question_html(
+    number: int,
+    code: str,
+    content: dict[str, Any],
+    picture: PictureLoader,
+    passage: object = None,
+) -> str:
+    """One question (under its passage, if it has one) and, directly after it, its solution."""
+    parts = [f'<h2 id="q{number}">Question {number}</h2><p>{escape(code)}</p>']
+    if passage:
+        parts.append(f"<p><b>Passage</b></p>{blocks_html(passage, picture)}")
+    parts.append(blocks_html(content.get("stem"), picture))
     for field, heading in (("assertion", "Assertion"), ("reason", "Reason")):
         if content.get(field):
             parts.append(f"<p><b>{heading}</b></p>{blocks_html(content[field], picture)}")

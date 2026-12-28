@@ -147,9 +147,15 @@ column is the code). It prints a count per outcome:
 | --- | --- |
 | `corrected`, `draft_updated` | new text published, or saved on the draft |
 | `unchanged` | the text is already right |
-| `edited` | a person changed it, or it has a later version: left alone |
+| `edited` | a person changed the text, or has a correction open: left alone |
 | `archived`, `shape_differs`, `pictures_differ` | archived; the answer, type or parts would change; a picture would change: left alone |
 | `not_ready` (or another error code) | the new text fails a publication check: nothing changed |
+
+A question this command corrected before is corrected again when the converter has changed once
+more: its text is still exactly what the converter before this one wrote, so it is not a person's
+edit. Only the one version before is recognised. So run `correct-loaded` after each converter
+change, before the next one is deployed. One thing it cannot tell apart: a draft that a person
+typed back to exactly what the earlier converter wrote, which is corrected again.
 
 Passages (the shared text above a set of questions) are not converted again. It is safe to run
 again. On the server it is run like `dataset-source-names` below.

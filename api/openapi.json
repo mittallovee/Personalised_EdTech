@@ -36039,6 +36039,20 @@
             "minimum": -20.0,
             "title": "Marks Wrong",
             "default": -1
+          },
+          "attempt": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 200.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempt",
+            "description": "How many of them a student answers, at most ``count``. None: all."
           }
         },
         "additionalProperties": false,

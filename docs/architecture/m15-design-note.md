@@ -72,6 +72,9 @@ subject's section boxes; Mathematics, Physics and Chemistry have the same patter
 | NEET 2025-26 | 45 Physics, 45 Chemistry, 90 Biology, all single | +4/-1 |
 | NEET 2021-24 | per subject 35 single, then 15 of which the student answers 10 | +4/-1 |
 
+A section with a choice (JEE Main 2021-24, NEET 2021-24) has an **Answer any** number. The paper prints the choice and
+counts only the answered questions in its maximum marks (fixed 2026-12-28).
+
 ## 5. What limits the first version
 
 - **Biology:** the dataset has none, so a NEET paper has only Physics and Chemistry until Biology questions arrive.
