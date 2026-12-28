@@ -96,6 +96,7 @@ def _bundle(folder: Path) -> None:
                 },
                 "tags": {"class": "11", "subject": "Physics", "chapter": "Kinematics"},
                 "notes": {"src.name": "JEE Main 2031 (02 Apr Shift 1)"},
+                "flags": {"pyq_suspect": "A square is not defined."},
             },
             {  # its picture is not in the bundle: refused, the others still load
                 "key": "pyq:jee-main:2031-04-02:s1:103",
@@ -174,6 +175,7 @@ def test_a_paper_loads_as_labelled_drafts_once(
         first = run()
         assert first["QUESTION"] == {"created": 2, "refused": 1}
         assert first["labels"] == {"unmatched": 1, "matched": 1}  # no topic or concept in Q1
+        assert first["flags"] == {"pyq_suspect": 2, "pyq_tags_unmatched": 1}
         again = run()
         assert again["QUESTION"] == {"already_there": 2, "refused": 1}
 
