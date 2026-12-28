@@ -154,6 +154,44 @@ column is the code). It prints a count per outcome:
 Passages (the shared text above a set of questions) are not converted again. It is safe to run
 again. On the server it is run like `dataset-source-names` below.
 
+## Corrections made in the chat: work packets (14m, M14-D11)
+
+The Master's checking and solving can be done by Claude in a chat, with no API key: the app writes
+a **work packet**, Claude writes a **corrections file**, the app applies it through the same steps as
+the screens.
+
+```bash
+# 1. Up to 50 questions that match (repeat --flag, --no-flag, --has-extra, --chapter <id>):
+qbank export-packet --flag no_answer --out packet-1.json
+#    packet-1.json ends with "next_after": pass it as --after for the next 50.
+qbank export-packet --flag no_answer --after <next_after> --out packet-2.json
+# 2. Give the packet to Claude in the chat; it writes corrections-1.json.
+# 3. Check, then apply:
+qbank apply-corrections corrections-1.json --dry-run   # counts only, writes nothing
+qbank apply-corrections corrections-1.json
+```
+
+A corrections item names its question by the dataset's own id (or by its code), so the same file
+works on your PC and on the server. It may change the text parts (`stem`, `options`, `answer`,
+`solution`, `video_solution_url`, statements, assertion and reason, matching lists), the syllabus
+labels and difficulty and Bloom level in `metadata`, set registered labels, resolve flags, and say
+`unsure` (which adds the note-only flag `unsure` instead of a guess). It can never change the type
+or the language, and it **never publishes**: a published question gets a new draft version (the
+published one stays what everyone reads), a draft is edited in place, a question under review is
+left alone. Every changed question gets `qc.by = claude-chat`, a `qc.reason` note, and if the answer
+was set, `answer.basis = AI_SOLVED` (never `HUMAN_CHECKED`). A file with a part it may not change is
+refused whole before anything is written. It prints a count per outcome:
+
+| Outcome | Meaning |
+| --- | --- |
+| `correction_started`, `draft_updated` | a new draft version of a published question, or the draft saved |
+| `labels_only` | only labels, flags and notes changed |
+| `in_review`, `archived`, `pictures_differ` | left alone: under review, archived, or a picture would change |
+| `not_found` | no question with that dataset id or code |
+| another code | the services refused it (for example an unknown label): nothing changed for that item |
+
+The format of the corrections file is at the top of `services/api/src/qbank/modules/master_dataset/packets.py`.
+
 ## Load the dataset on your AWS server: morning checklist (14k)
 
 **Not yet tried on the real server** (no AWS access from the build machine): the commands follow the

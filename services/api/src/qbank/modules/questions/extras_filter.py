@@ -57,14 +57,19 @@ def parse(
 
 
 def _has_key(
-    key: str, more: Callable[[Any], ColumnElement[bool]] | None = None
+    key: str,
+    more: Callable[[Any], ColumnElement[bool]] | None = None,
+    *,
+    org: Any = QuestionMaster.organization_id,
+    master: Any = QuestionMaster.id,
 ) -> ColumnElement[bool]:
     """The question has an extra with this key (and ``more`` holds of it). The extras table is
-    aliased so the check still works when the outer query also reads ``question_extras``."""
+    aliased so the check still works when the outer query also reads ``question_extras``.
+    ``org`` and ``master`` are the outer query's columns for the coaching and the question."""
     x = aliased(QuestionExtra)
     conditions_ = [
-        x.organization_id == QuestionMaster.organization_id,
-        x.master_id == QuestionMaster.id,
+        x.organization_id == org,
+        x.master_id == master,
         x.key == key,
     ]
     if more is not None:
@@ -82,10 +87,22 @@ def _equals(value: str) -> Callable[[Any], ColumnElement[bool]]:
     return check
 
 
-def conditions(filter_: ExtraFilter) -> list[ColumnElement[bool]]:
-    """The ``WHERE`` parts on ``question_masters`` that say a question matches the filter."""
-    parts: list[ColumnElement[bool]] = [_has_key(k, _equals(v)) for k, v in filter_.equals]
-    parts.extend(_has_key(key) for key in filter_.has)
-    parts.extend(_has_key(FLAG_PREFIX + name) for name in filter_.flags)
-    parts.extend(not_(_has_key(FLAG_PREFIX + name)) for name in filter_.no_flags)
+def conditions(
+    filter_: ExtraFilter,
+    *,
+    org: Any = QuestionMaster.organization_id,
+    master: Any = QuestionMaster.id,
+) -> list[ColumnElement[bool]]:
+    """The ``WHERE`` parts that say a question matches the filter, on ``question_masters`` or, with
+    ``org`` and ``master``, on any query with those two columns (the bank's index)."""
+    on = {"org": org, "master": master}
+    parts: list[ColumnElement[bool]] = [_has_key(k, _equals(v), **on) for k, v in filter_.equals]
+    parts.extend(_has_key(key, **on) for key in filter_.has)
+    parts.extend(_has_key(FLAG_PREFIX + name, **on) for name in filter_.flags)
+    parts.extend(not_(_has_key(FLAG_PREFIX + name, **on)) for name in filter_.no_flags)
     return parts
+
+
+# The names other modules use (through ``questions.public``).
+extras_conditions = conditions
+parse_extras_filter = parse

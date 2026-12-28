@@ -2537,6 +2537,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bank/flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The flags in the live bank, with how many questions carry each (M14 14j, L-02)
+         * @description Admins and the Owner only. Counts the questions you see in the live bank; the most used flag first. Filter the bank by one with `flag=name`.
+         */
+        get: operations["list_bank_flags_api_v1_bank_flags_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/review/queue": {
         parameters: {
             query?: never;
@@ -4671,6 +4691,36 @@ export interface components {
              */
             started: boolean;
         };
+        /** BankFlag */
+        BankFlag: {
+            /** Name */
+            name: string;
+            /**
+             * Blocking
+             * @description An open blocking flag stops the question being published.
+             */
+            blocking: boolean;
+        };
+        /** BankFlagCount */
+        BankFlagCount: {
+            /** Name */
+            name: string;
+            /**
+             * Questions
+             * @description Questions in the live bank you see with this flag.
+             */
+            questions: number;
+            /**
+             * Blocking
+             * @description Of those, how many it blocks.
+             */
+            blocking: number;
+        };
+        /** BankFlags */
+        BankFlags: {
+            /** Data */
+            data: components["schemas"]["BankFlagCount"][];
+        };
         /**
          * BankItem
          * @description One question as the bank shows it: the version everyone reads (the published one if there is
@@ -4811,6 +4861,11 @@ export interface components {
              * @description Published family languages.
              */
             languages?: string[];
+            /**
+             * Flags
+             * @description The question's flags, by name (M14 14j). Shown to admins and the Owner only; empty for everyone else.
+             */
+            flags?: components["schemas"]["BankFlag"][];
             /**
              * Preview
              * @description The beginning of the question's text (about 200 characters, plain text, with equations as their LaTeX). Empty until `qbank reindex-bank` has run once after 4f.
@@ -20362,6 +20417,14 @@ export interface operations {
                 has_translation?: string | null;
                 family_size_min?: number | null;
                 origin?: ("ORIGINAL" | "MODIFIED" | "VARIANT" | "TRANSLATION")[] | null;
+                /** @description `key:value` of a label or note (admins only). */
+                extra?: string[] | null;
+                /** @description The question has this extra (admins only). */
+                has_extra?: string[] | null;
+                /** @description The flag is set, open or not (admins only). */
+                flag?: string[] | null;
+                /** @description The flag is not set (admins only). */
+                no_flag?: string[] | null;
                 /** @description List the archive instead. */
                 archived?: boolean;
                 /** @description Words to search for in the stem, options and solution. Quotes match a phrase, `-word` leaves a word out. Results are ranked, exact words first, then close words (typos); there is no next page, so give `limit` up to 100 and narrow with filters. Cannot be combined with `cursor`. */
@@ -20751,6 +20814,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description You may not use the bank (`PERMISSION_DENIED`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_bank_flags_api_v1_bank_flags_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankFlags"];
                 };
             };
             /** @description Not signed in (`UNAUTHENTICATED`) */

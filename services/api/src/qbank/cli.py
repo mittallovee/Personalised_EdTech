@@ -697,6 +697,91 @@ def _dataset_source_names(args: argparse.Namespace) -> int:
     return 0
 
 
+def _export_packet(args: argparse.Namespace) -> int:
+    """M14 14m: write a work packet of the Master's questions for the chat to correct."""
+    import json
+
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from qbank.core.config import Settings
+    from qbank.core.errors import AppError
+    from qbank.modules.master_dataset.public import MasterRequired, export_packet
+
+    database = Database(Settings().database_url)
+    try:
+        packet = export_packet(
+            database,
+            flags=args.flag,
+            no_flags=args.no_flag,
+            has=args.has_extra,
+            chapter_ids=args.chapter,
+            after=args.after,
+            limit=args.limit,
+        )
+    except MasterRequired:
+        print("Master or active Owner missing. Run qbank ensure-master.", file=sys.stderr)
+        return 1
+    except AppError as exc:  # an unknown flag or label name
+        print(exc.code, file=sys.stderr)
+        return 2
+    except SQLAlchemyError:
+        print("DATASET_DATABASE_FAILED", file=sys.stderr)
+        return 1
+    finally:
+        database.dispose()
+    text = json.dumps(packet, ensure_ascii=False, indent=1)
+    if args.out is None:
+        print(text)
+    else:
+        args.out.write_text(text + "\n", encoding="utf-8")
+        print(f"{len(packet['questions'])} questions written", file=sys.stderr)
+    return 0
+
+
+def _apply_corrections(args: argparse.Namespace) -> int:
+    """M14 14m: put a corrections file from the chat back, through the normal steps."""
+    import json
+
+    from pydantic import ValidationError
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from qbank.core.config import Settings
+    from qbank.modules.master_dataset.public import (
+        CorrectionsFile,
+        MasterRequired,
+        apply_corrections,
+    )
+
+    try:
+        corrections = CorrectionsFile.model_validate_json(args.file.read_bytes())
+    except OSError:
+        print("CORRECTIONS_READ_FAILED", file=sys.stderr)
+        return 1
+    except ValidationError as exc:  # where and why, never the text of the file
+        for error in exc.errors()[:20]:
+            where = ".".join(str(part) for part in error["loc"])
+            print(f"CORRECTIONS_INVALID {where}: {error['msg']}", file=sys.stderr)
+        return 2
+    database = Database(Settings().database_url)
+    try:
+        result = apply_corrections(
+            database,
+            corrections,
+            preview=args.dry_run,
+            progress=lambda line: print(line, file=sys.stderr, flush=True),
+        )
+    except MasterRequired:
+        print("Master or active Owner missing. Run qbank ensure-master.", file=sys.stderr)
+        return 1
+    except SQLAlchemyError:
+        print("DATASET_DATABASE_FAILED", file=sys.stderr)
+        return 1
+    finally:
+        database.dispose()
+    print(json.dumps(dict(result)))
+    return 0
+
+
 def _export_openapi(args: argparse.Namespace) -> int:
     # Builds the whole app, so it is imported only when this command runs.
     from qbank.contract import OPENAPI_FILE, render_openapi
@@ -751,6 +836,25 @@ def main(argv: list[str] | None = None) -> int:
     names.add_argument("--source", type=Path, required=True, help="The dataset file")
     names.add_argument("--dry-run", action="store_true", help="Count only; write nothing")
     names.set_defaults(handler=_dataset_source_names)
+    packet = commands.add_parser(
+        "export-packet",
+        help="Write up to 50 of the Master's questions as a work packet for the chat (M14 14m)",
+    )
+    packet.add_argument("--flag", action="append", help="Has this flag (repeat for all of them)")
+    packet.add_argument("--no-flag", action="append", help="Has not this flag")
+    packet.add_argument("--has-extra", action="append", help="Has this label or note")
+    packet.add_argument("--chapter", action="append", type=UUID, help="In this chapter (an id)")
+    packet.add_argument("--after", type=UUID, help="Start after this question (next_after)")
+    packet.add_argument("--limit", type=int, default=50, help="At most this many (50 at most)")
+    packet.add_argument("--out", type=Path, help="Write here instead of printing")
+    packet.set_defaults(handler=_export_packet)
+    apply_cmd = commands.add_parser(
+        "apply-corrections",
+        help="Apply a corrections file from the chat; never publishes (M14 14m)",
+    )
+    apply_cmd.add_argument("file", type=Path, help="The corrections file (qbank-corrections-1)")
+    apply_cmd.add_argument("--dry-run", action="store_true", help="Count only; write nothing")
+    apply_cmd.set_defaults(handler=_apply_corrections)
 
     admin = commands.add_parser("create-platform-admin", help="Create a platform admin account")
     admin.add_argument("--email", required=True)

@@ -12,9 +12,12 @@ import {
   BLOOM_LEVELS,
   MAX_WORDS,
   NO_FILTERS,
+  ORIGINS,
   bankQuery,
   conceptFromSearch,
   countLine,
+  familyText,
+  flagText,
   isFiltered,
   type BankFilters,
 } from "@/lib/bank";
@@ -25,6 +28,7 @@ import { NETWORK } from "@/lib/use-catalogue";
 import { STATE_LABEL, type State } from "@/lib/workflow";
 
 type Item = components["schemas"]["BankItem"];
+type FlagCount = components["schemas"]["BankFlagCount"];
 type Node = components["schemas"]["NodeOut"];
 type Kind = "SUBJECT" | "CHAPTER" | "TOPIC";
 
@@ -127,6 +131,8 @@ export function BankList({ myId }: { myId: string }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [denied, setDenied] = useState(false);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
+  // The flags in use, for admins and the Owner: anyone else gets a 403 and sees no chips.
+  const [flagCounts, setFlagCounts] = useState<FlagCount[]>([]);
   // Each load takes a ticket; a late answer to an older one (other filters, older words, a "Show
   // more" for the list that was there before) is dropped, so it never replaces the newer list.
   const ticket = useRef(0);
@@ -204,6 +210,19 @@ export function BankList({ myId }: { myId: string }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load(null);
   }, [load]);
+
+  useEffect(() => {
+    let live = true;
+    api()
+      .GET("/api/v1/bank/flags")
+      .then(({ data }) => {
+        if (live && data) setFlagCounts(data.data);
+      })
+      .catch(() => undefined); // the chips are a help; the list works without them
+    return () => {
+      live = false;
+    };
+  }, []);
 
   if (denied) {
     return (
@@ -336,6 +355,33 @@ export function BankList({ myId }: { myId: string }) {
           onChange={(solution) => set({ solution })}
         />
         <Check label="Has a video" checked={filters.video} onChange={(video) => set({ video })} />
+        <Check
+          label="Has a picture"
+          checked={filters.picture}
+          onChange={(picture) => set({ picture })}
+        />
+        <Check
+          label="Has variants"
+          checked={filters.variants}
+          onChange={(variants) => set({ variants })}
+        />
+        <Select
+          label="Translated into"
+          value={filters.translatedTo}
+          onChange={(translatedTo) => set({ translatedTo })}
+          any="Any"
+          choices={[
+            { value: "en", label: "English" },
+            { value: "hi", label: "Hindi" },
+          ]}
+        />
+        <Select
+          label="Origin"
+          value={filters.origin}
+          onChange={(origin) => set({ origin })}
+          any="Any origin"
+          choices={[...ORIGINS]}
+        />
         <Check label="Only mine" checked={filters.mine} onChange={(mine) => set({ mine })} />
         <Check
           label="Archived"
@@ -354,6 +400,26 @@ export function BankList({ myId }: { myId: string }) {
           Clear
         </button>
       </fieldset>
+      {flagCounts.length > 0 && (
+        <div role="group" aria-label="Flags" className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-zinc-600 dark:text-zinc-400">Flags:</span>
+          {flagCounts.map((f) => (
+            <button
+              key={f.name}
+              type="button"
+              aria-pressed={filters.flag === f.name}
+              onClick={() => set({ flag: filters.flag === f.name ? "" : f.name })}
+              className={`rounded-full border px-3 py-0.5 ${
+                filters.flag === f.name
+                  ? "border-amber-700 bg-amber-100 text-amber-950 dark:bg-amber-900 dark:text-amber-100"
+                  : "border-zinc-300 dark:border-zinc-700"
+              }`}
+            >
+              {flagText(f.name)} ({f.questions})
+            </button>
+          ))}
+        </div>
+      )}
       {(subjects.failed || chapters.failed || topics.failed) && (
         <p className="text-sm text-amber-800 dark:text-amber-300">
           The syllabus could not be read, so some filters are empty.
@@ -427,6 +493,19 @@ export function BankList({ myId }: { myId: string }) {
                 <span className="text-zinc-600 dark:text-zinc-400">
                   {formatLabel(item.question_type ?? undefined)}
                 </span>
+                {(item.flags ?? []).map((f) => (
+                  <span
+                    key={f.name}
+                    className={`rounded-full px-2 text-xs ${
+                      f.blocking
+                        ? "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200"
+                        : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+                    }`}
+                  >
+                    {flagText(f.name)}
+                    {f.blocking ? " (blocks publishing)" : ""}
+                  </span>
+                ))}
                 {item.has_open_correction && (
                   <span className="text-xs text-zinc-600 dark:text-zinc-400">
                     correction in progress
@@ -440,6 +519,7 @@ export function BankList({ myId }: { myId: string }) {
                   item.chapter_id && names.get(item.chapter_id),
                   item.difficulty !== null && `difficulty ${item.difficulty}`,
                   item.is_pyq && `past-year${item.exam_year ? ` ${item.exam_year}` : ""}`,
+                  familyText(item),
                   `changed ${new Date(item.updated_at).toLocaleDateString()}`,
                 ]
                   .filter(Boolean)
