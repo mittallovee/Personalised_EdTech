@@ -1,6 +1,7 @@
 # M16 Design Note: past-year papers of JEE Main and JEE Advanced
 
-> Status: **Proposed, 2026-12-28. Waiting for the owner's decisions M16-D1 to D7.**
+> Status: **Accepted, 2026-12-28.** The owner chose D1 (coaching copies, tagged) and asked Claude to settle the rest;
+> D2 to D7 are the recommendations below, for the owner to review. Scope widened the same night to NEET past papers.
 > Requirements: **C-13** (source catalogue, "PYQ paper"), **D-15** (PYQ exam, year, date, shift, paper code),
 > **F-01** (bank filter "PYQ"), **L-03/L-04** (extras and flags), **L-07** (loader pattern) · ADRs 0005 (tenant
 > isolation), 0016 (content format), 0035 (extras and labels).
@@ -49,7 +50,7 @@ The bundles and the papers stay out of this repository (AGENTS.md §3: no real c
 
 | ID | Question | Proposal |
 |---|---|---|
-| **M16-D1** | Some years have only coaching or memory-based copies (Main 2022-2024, Jan 2025, Jan 2026) | Search trusted sites for NTA's own copy first; leave out any shift that has none and list it (asked in the chat) |
+| **M16-D1** | Some years have only coaching or memory-based copies (Main 2022-2024, Jan 2025, Jan 2026) | **Decided by the owner:** use NTA's own copy wherever one exists; otherwise load the coaching copy, name it in `src.pyq.text_source` and add the note-only flag `pyq_coaching_copy` ("wording may differ from NTA's paper"). The same rule holds for NEET |
 | **M16-D2** | Hindi too? | English only for now; NTA's Hindi copy can be added later as a translation (L-06 families) |
 | **M16-D3** | Solutions? | Answers only, from the official final keys. No coaching solutions (they are not the paper, and are someone else's work) |
 | **M16-D4** | Syllabus labels | The typist proposes class, subject, chapter, topic, concepts, difficulty and Bloom; the loader matches them by name in the Master catalogue and leaves anything unmatched blank with `flag.pyq_tags_unmatched` and the proposed names in a note |
