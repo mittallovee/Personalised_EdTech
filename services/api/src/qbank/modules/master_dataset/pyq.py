@@ -288,7 +288,8 @@ def _one(
                 batch_id=BATCH,
             )
         )
-    report["findings"].update(f.code for f in findings if f.level.value == "error")
+    # Errors and gaps (such as a dropped question's missing answer): both stop publish-loaded.
+    report["findings"].update(f.code for f in findings if f.level.value in ("error", "incomplete"))
 
 
 def load_pyq(

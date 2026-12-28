@@ -92,8 +92,7 @@ def _bundle(folder: Path) -> None:
                     "question_type": "INTEGER",
                     "language": "en",
                     "stem": _para("How many sides has a square?"),
-                    "answer": {"value": 4},
-                },
+                },  # the official key dropped it: no answer, so it cannot be published yet
                 "tags": {"class": "11", "subject": "Physics", "chapter": "Kinematics"},
                 "notes": {"src.name": "JEE Main 2031 (02 Apr Shift 1)"},
                 "flags": {"pyq_suspect": "A square is not defined."},
@@ -168,6 +167,7 @@ def test_a_paper_loads_as_labelled_drafts_once(
         preview = run("--dry-run")
         assert preview["QUESTION"] == {"would_create": 2, "refused": 1}
         assert preview["refused"] == {"PICTURE_MISSING": 1}
+        assert preview["findings"]["ANSWER_MISSING"] == 1  # the dry run warns before loading
         with db.transaction(tenant) as session:
             assert session.execute(text("SELECT count(*) FROM question_masters")).scalar() == 0
             assert session.execute(text("SELECT count(*) FROM exams")).scalar() == 0

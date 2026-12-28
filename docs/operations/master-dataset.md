@@ -264,7 +264,7 @@ It runs in the Master as its Owner and prints counts as JSON:
 | `refused` | why, for example `PICTURE_MISSING` (a picture is not in the folder) or `PICTURE_REFUSED` |
 | `labels` | `matched`: every proposed syllabus label was found in the catalogue; `unmatched`: some were not |
 | `flags` | how many questions got each note-only flag (`pyq_suspect`, `pyq_answer_doubt`, `pyq_tags_unmatched`, ...) |
-| `findings` | error findings of the validator (should be empty) |
+| `findings` | error and gap findings of the validator, such as `ANSWER_MISSING` for a dropped question; these questions load but `publish-loaded` leaves them as drafts |
 
 What it writes: the exam ("JEE Main", "JEE Advanced") and one source of kind "PYQ paper" per paper, added once;
 each question as a **draft** with `is_pyq`, exam, year, date, shift, paper code, source and the syllabus labels whose
@@ -272,6 +272,10 @@ names the catalogue already has (it never adds syllabus items or concepts); note
 test paper creator offers as a source), `src.pyq.*` (number in the paper, section, official ids, marks, where the
 text and answer came from, the second check) and, when labels were not found, `src.pyq.tags` with the proposed
 names. Flags are note-only: they never block publishing. It is safe to run again; nothing is published.
+
+A few JEE answers are above the default numerical limits (0 to 999): they load with `ANSWER_OUT_OF_RANGE` and
+flag `pyq_answer_out_of_range`. To publish them, raise the exam's answer rules first (Settings, answer rules, or
+`PUT /api/v1/settings/answer-rules` for the Master and that exam), then run `qbank publish-loaded`.
 
 On the AWS server, with the bundle copied to `/opt/qbank/pyq/<paper>`:
 
