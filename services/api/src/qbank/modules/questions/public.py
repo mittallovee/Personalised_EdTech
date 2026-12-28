@@ -109,7 +109,16 @@ __all__ = [
 ]
 
 
-# M13 13e (A-08, ADR-0034): the questions part of a one-time copy to another coaching.
+# Added after the list above, for M13 13e (copy to another coaching, A-08), M14 14j (flags in the
+# bank, L-02) and M14 14m (corrections made in the chat, M14-D11).
+from qbank.modules.questions.chat_corrections import (
+    CORRECTABLE_METADATA as CORRECTABLE_METADATA,
+)
+from qbank.modules.questions.chat_corrections import CORRECTABLE_PARTS as CORRECTABLE_PARTS
+from qbank.modules.questions.chat_corrections import Correction as Correction
+from qbank.modules.questions.chat_corrections import apply_correction as apply_correction
+from qbank.modules.questions.chat_corrections import find_for_packet as find_for_packet
+from qbank.modules.questions.chat_corrections import packet_item as packet_item
 from qbank.modules.questions.copy import EVERYTHING as EVERYTHING
 from qbank.modules.questions.copy import CopyScope as CopyScope
 from qbank.modules.questions.copy import DraftRun as DraftRun
@@ -118,8 +127,6 @@ from qbank.modules.questions.copy import archive_batch as archive_batch
 from qbank.modules.questions.copy import count_published as count_published
 from qbank.modules.questions.copy import read_published as read_published
 from qbank.modules.questions.copy import write_drafts as write_drafts
-
-# M14 14j (L-02): flags and extras in the bank's own list.
 from qbank.modules.questions.extras_filter import ExtraFilter as ExtraFilter
 from qbank.modules.questions.extras_filter import (
     extras_conditions as extras_conditions,
