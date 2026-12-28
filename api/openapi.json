@@ -15300,6 +15300,94 @@
             }
           },
           {
+            "name": "extra",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`key:value` of a label or note (admins only).",
+              "title": "Extra"
+            },
+            "description": "`key:value` of a label or note (admins only)."
+          },
+          {
+            "name": "has_extra",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The question has this extra (admins only).",
+              "title": "Has Extra"
+            },
+            "description": "The question has this extra (admins only)."
+          },
+          {
+            "name": "flag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The flag is set, open or not (admins only).",
+              "title": "Flag"
+            },
+            "description": "The flag is set, open or not (admins only)."
+          },
+          {
+            "name": "no_flag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The flag is not set (admins only).",
+              "title": "No Flag"
+            },
+            "description": "The flag is not set (admins only)."
+          },
+          {
             "name": "archived",
             "in": "query",
             "required": false,
@@ -15954,6 +16042,63 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/bank/flags": {
+      "get": {
+        "tags": [
+          "bank"
+        ],
+        "summary": "The flags in the live bank, with how many questions carry each (M14 14j, L-02)",
+        "description": "Admins and the Owner only. Counts the questions you see in the live bank; the most used flag first. Filter the bank by one with `flag=name`.",
+        "operationId": "list_bank_flags_api_v1_bank_flags_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankFlags"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You may not use the bank (`PERMISSION_DENIED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/api/v1/review/queue": {
@@ -26591,6 +26736,68 @@
         ],
         "title": "BackfillOut"
       },
+      "BankFlag": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "blocking": {
+            "type": "boolean",
+            "title": "Blocking",
+            "description": "An open blocking flag stops the question being published."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "blocking"
+        ],
+        "title": "BankFlag"
+      },
+      "BankFlagCount": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "questions": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Questions",
+            "description": "Questions in the live bank you see with this flag."
+          },
+          "blocking": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Blocking",
+            "description": "Of those, how many it blocks."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "questions",
+          "blocking"
+        ],
+        "title": "BankFlagCount"
+      },
+      "BankFlags": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/BankFlagCount"
+            },
+            "type": "array",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "BankFlags"
+      },
       "BankItem": {
         "properties": {
           "question_id": {
@@ -26878,6 +27085,14 @@
             "type": "array",
             "title": "Languages",
             "description": "Published family languages."
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/BankFlag"
+            },
+            "type": "array",
+            "title": "Flags",
+            "description": "The question's flags, by name (M14 14j). Shown to admins and the Owner only; empty for everyone else."
           },
           "preview": {
             "type": "string",

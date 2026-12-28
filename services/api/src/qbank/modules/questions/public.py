@@ -118,3 +118,15 @@ from qbank.modules.questions.copy import archive_batch as archive_batch
 from qbank.modules.questions.copy import count_published as count_published
 from qbank.modules.questions.copy import read_published as read_published
 from qbank.modules.questions.copy import write_drafts as write_drafts
+
+# M14 14j (L-02): flags and extras in the bank's own list.
+from qbank.modules.questions.extras_filter import ExtraFilter as ExtraFilter
+from qbank.modules.questions.extras_filter import (
+    extras_conditions as extras_conditions,
+)
+from qbank.modules.questions.extras_filter import (
+    parse_extras_filter as parse_extras_filter,
+)
+from qbank.modules.questions.extras_flags import FlagMark as FlagMark
+from qbank.modules.questions.extras_flags import flag_counts as flag_counts
+from qbank.modules.questions.extras_flags import flag_marks as flag_marks

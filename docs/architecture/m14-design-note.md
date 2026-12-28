@@ -168,7 +168,7 @@ More you may want later, not built now: time-sensitive facts (constants or curre
 | **14m** | **Work from the chat:** `export-packet`, `apply-corrections` (dry run, services only, source recorded, never publishes), the corrections format, tests, a short guide | 14f |
 | **14h** | Sharing scope and the label copy rules (built: the scope is kept with the copy in `dataset_copies.scope`, the counts the Owners see follow it, a scoped copy brings only the chosen branch of the syllabus with what is above and below it, and registered labels travel while flags and `src.`/`qc.`/`tmp.` notes stay) | 13e to 13g |
 | **14i** | Quick test builder: tables, API, screen, print view, flag `test_builder` | 14d |
-| **14j** | Web: flag chips and filters in the bank, family counts and links | 14c, 14d |
+| **14j** | Web: flag chips and filters in the bank, family counts and links (14j-1 built: the bank list takes `extra`, `has_extra`, `flag` and `no_flag` like the question list, each row carries its flags, and `GET /api/v1/bank/flags` counts the flags in use; all for admins and the Owner only) | 14c, 14d |
 | **14k** | Runbook `master-dataset.md`, `dataset-staging.tf`, the AWS rehearsal notes | 14f |
 | **14l** | Browser journey: load sample, filter, publish, build a test, print | 14i, 14j |
 
