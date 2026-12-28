@@ -782,6 +782,52 @@ def _apply_corrections(args: argparse.Namespace) -> int:
     return 0
 
 
+def _load_pyq(args: argparse.Namespace) -> int:
+    """M16 16b: load one past-year paper bundle into the Master as drafts; never publishes."""
+    import json
+    from contextlib import redirect_stdout
+
+    from pydantic import ValidationError
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from qbank.core.config import Settings
+    from qbank.core.storage import StorageError
+    from qbank.modules.master_dataset.public import MasterRequired, load_pyq
+
+    settings = Settings()
+    database = Database(settings.database_url)
+    try:
+        with open(os.devnull, "w") as sink, redirect_stdout(sink):
+            report = load_pyq(
+                database,
+                args.bundle,
+                storage=None if args.dry_run else settings.storage(),
+                preview=args.dry_run,
+                progress=lambda line: print(line, file=sys.stderr, flush=True),
+            )
+    except MasterRequired:
+        print("Master or active Owner missing. Run qbank ensure-master.", file=sys.stderr)
+        return 1
+    except OSError:
+        print("PYQ_BUNDLE_READ_FAILED", file=sys.stderr)
+        return 1
+    except ValidationError as exc:  # where and why, never the text of the paper
+        for error in exc.errors()[:20]:
+            where = ".".join(str(part) for part in error["loc"])
+            print(f"PYQ_BUNDLE_INVALID {where}: {error['msg']}", file=sys.stderr)
+        return 2
+    except SQLAlchemyError:
+        print("DATASET_DATABASE_FAILED", file=sys.stderr)
+        return 1
+    except StorageError:
+        print("DATASET_STORAGE_FAILED", file=sys.stderr)
+        return 1
+    finally:
+        database.dispose()
+    print(json.dumps(report))
+    return 0
+
+
 def _export_openapi(args: argparse.Namespace) -> int:
     # Builds the whole app, so it is imported only when this command runs.
     from qbank.contract import OPENAPI_FILE, render_openapi
@@ -855,6 +901,14 @@ def main(argv: list[str] | None = None) -> int:
     apply_cmd.add_argument("file", type=Path, help="The corrections file (qbank-corrections-1)")
     apply_cmd.add_argument("--dry-run", action="store_true", help="Count only; write nothing")
     apply_cmd.set_defaults(handler=_apply_corrections)
+
+    pyq = commands.add_parser(
+        "load-pyq",
+        help="Load one past-year paper bundle into the Master as drafts (M16 16b)",
+    )
+    pyq.add_argument("--bundle", type=Path, required=True, help="Folder with paper.json")
+    pyq.add_argument("--dry-run", action="store_true", help="Check and count only; write nothing")
+    pyq.set_defaults(handler=_load_pyq)
 
     admin = commands.add_parser("create-platform-admin", help="Create a platform admin account")
     admin.add_argument("--email", required=True)
