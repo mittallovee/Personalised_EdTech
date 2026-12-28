@@ -173,6 +173,7 @@ def paper_html(
     coaching: str | None = None,
     instructions: list[str] | None = None,
     only_solutions: bool = False,
+    total_marks: int | None = None,
 ) -> str:
     """The paper, then the answer key (and the solutions when asked), as one page to print.
     ``only_solutions`` gives the solutions booklet instead. Every text is escaped."""
@@ -202,7 +203,8 @@ def paper_html(
         if revision is None:
             raise NotFound("A question of this test is no longer there.")
         contents.append(revision.content)
-    total = sum(i.marks_correct for i in items)
+    # Less than the sum of the questions' marks when a section gives a choice of questions.
+    total = sum(i.marks_correct for i in items) if total_marks is None else total_marks
     head = (
         (f'<p class="org">{escape(coaching)}</p>' if coaching else "")
         + f"<h1>{escape(name)}</h1><p>{len(items)} questions &middot; {total} marks &middot; "

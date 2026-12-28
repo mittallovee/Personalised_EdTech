@@ -178,7 +178,7 @@ def print_page(
     solutions_only: bool = False,
 ) -> str:
     test, items = get(session, principal, test_id)
-    sections, instructions = _layout(session, test, items)
+    sections, instructions, total_marks = _layout(session, test, items)
     organization = get_organization(session, test.organization_id)
     return paper_html(
         session,
@@ -192,6 +192,7 @@ def print_page(
         coaching=organization.display_name if organization else None,
         instructions=instructions,
         only_solutions=solutions_only,
+        total_marks=total_marks,
     )
 
 
@@ -217,15 +218,17 @@ def _marks(right: int, wrong: int) -> str:
 
 def _layout(
     session: Session, test: QuickTest, items: list[QuickTestItem]
-) -> tuple[list[PaperSection], list[str]]:
-    """M15 15d. A pattern paper's subject and section headings, and its marking instructions,
-    from the saved layout. A quick test (M14) has neither."""
+) -> tuple[list[PaperSection], list[str], int | None]:
+    """M15 15d. A pattern paper's subject and section headings, its marking instructions and its
+    maximum marks, from the saved layout. A quick test (M14) has none of these."""
     spec = test.spec or {}
     layout = spec.get("layout")
     recipe = spec.get("recipe") or {}
     if spec.get("kind") != "PATTERN" or not isinstance(layout, list) or len(layout) != len(items):
-        return [], []
+        return [], [], None
     groups = recipe.get("groups") or []
+    rows = recipe.get("rows") or []
+    total = 0
     first_subjects = [UUID(g["subject_ids"][0]) for g in groups if g.get("subject_ids")]
     names = names_of(session, first_subjects)
     sections: list[PaperSection] = []
@@ -242,15 +245,18 @@ def _layout(
             item = items[index]
             label = TYPE_LABELS.get(item.question_type, item.question_type.title())
             marks = _marks(item.marks_correct, item.marks_wrong)
-            sections.append(
-                PaperSection(
-                    index,
-                    f"Section {row + 1}: {label}",
-                    f"{count} question{'s' if count != 1 else ''}; {marks}.",
-                    level=3,
+            attempt = rows[row].get("attempt") if row < len(rows) else None
+            answered = min(attempt or count, count)
+            total += answered * item.marks_correct
+            note = f"{count} question{'s' if count != 1 else ''}; {marks}."
+            line = f"Section {row + 1}, {label}: {marks}, 0 if left blank."
+            if answered < count:  # JEE Main and NEET 2021-24: a choice of questions
+                note = f"Answer any {answered} of these {count} questions; {marks}."
+                line = (
+                    f"Section {row + 1}, {label}: answer any {answered} of its {count} "
+                    f"questions; {marks}, 0 if left blank."
                 )
-            )
-            line = f"{label}: {marks}, 0 if left blank."
+            sections.append(PaperSection(index, f"Section {row + 1}: {label}", note, level=3))
             if line not in lines:
                 lines.append(line)
         last = (group, row)
@@ -260,7 +266,7 @@ def _layout(
         f"The paper has {len(items)} questions in {subjects} subject"
         f"{'s' if subjects != 1 else ''}, numbered in one series.",
     )
-    return sections, lines
+    return sections, lines, total
 
 
 def save_pattern(
@@ -349,6 +355,7 @@ def recipe_json(recipe: Recipe) -> dict[str, object]:
                 "count": r.count,
                 "marks_correct": r.marks_correct,
                 "marks_wrong": r.marks_wrong,
+                "attempt": r.attempt,
             }
             for r in recipe.rows
         ],

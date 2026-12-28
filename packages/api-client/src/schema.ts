@@ -8908,6 +8908,11 @@ export interface components {
              * @default -1
              */
             marks_wrong: number;
+            /**
+             * Attempt
+             * @description How many of them a student answers, at most ``count``. None: all.
+             */
+            attempt?: number | null;
         };
         /** RunAttemptOut */
         RunAttemptOut: {

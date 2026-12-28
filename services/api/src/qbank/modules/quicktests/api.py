@@ -187,6 +187,12 @@ class RowIn(BaseModel):
     count: int = Field(ge=0, le=MOST_QUESTIONS, description="How many in each subject group.")
     marks_correct: int = Field(default=4, ge=0, le=20)
     marks_wrong: int = Field(default=-1, ge=-20, le=0)
+    attempt: int | None = Field(
+        default=None,
+        ge=1,
+        le=MOST_QUESTIONS,
+        description="How many of them a student answers, at most ``count``. None: all.",
+    )
 
 
 class GroupIn(BaseModel):
@@ -313,9 +319,15 @@ def _recipe(body: PatternIn) -> Recipe:
         raise ValidationFailed(
             "The difficulty mix must add up to 100.", code="TEST_PATTERN_INVALID"
         )
+    if any(r.attempt is not None and r.attempt > r.count for r in body.rows):
+        raise ValidationFailed(
+            "A section cannot ask students to answer more questions than it has.",
+            code="TEST_PATTERN_INVALID",
+        )
     return Recipe(
         rows=tuple(
-            Row(r.question_type, r.count, r.marks_correct, r.marks_wrong) for r in body.rows
+            Row(r.question_type, r.count, r.marks_correct, r.marks_wrong, r.attempt)
+            for r in body.rows
         ),
         groups=tuple(
             Group(tuple(g.subject_ids), tuple(g.chapter_ids), dict(g.chapter_counts))

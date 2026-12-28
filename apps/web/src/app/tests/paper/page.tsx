@@ -327,6 +327,7 @@ function Creator() {
               <th className="pr-2 font-normal">How many</th>
               <th className="pr-2 font-normal">Right</th>
               <th className="pr-2 font-normal">Wrong</th>
+              <th className="pr-2 font-normal">Answer any</th>
               <th />
             </tr>
           </thead>
@@ -365,6 +366,20 @@ function Creator() {
                     />
                   </td>
                 ))}
+                <td className="pr-2">
+                  <input
+                    aria-label={`Section ${i + 1} answer any`}
+                    className={`${FIELD} w-16`}
+                    inputMode="numeric"
+                    placeholder="all"
+                    value={r.attempt}
+                    onChange={(e) =>
+                      changeRows(
+                        rows.map((x, j) => (j === i ? { ...x, attempt: e.target.value } : x)),
+                      )
+                    }
+                  />
+                </td>
                 <td>
                   <button
                     type="button"
@@ -384,7 +399,10 @@ function Creator() {
             className={BUTTON}
             disabled={rows.length >= 12}
             onClick={() =>
-              changeRows([...rows, { type: "SCQ", count: "5", right: "4", wrong: "-1" }])
+              changeRows([
+                ...rows,
+                { type: "SCQ", count: "5", right: "4", wrong: "-1", attempt: "" },
+              ])
             }
           >
             Add a section
