@@ -243,3 +243,39 @@ and the server has a 30 GB disk, so the copy there is removed at the end.
 
 Tags made by the AI (`--tags`) are produced on the PC; copy the `.jsonl` file to the bucket next to the
 other files and pass `--tags /dataset/tags.jsonl`.
+
+## Past-year papers: one bundle at a time (M16 16b)
+
+A **bundle** is one past paper (for example JEE Main 2 April 2026 Shift 1) made ready outside the app: a folder
+with `paper.json` (format at the top of `services/api/src/qbank/modules/master_dataset/pyq.py`) and the
+figure pictures it names. How bundles are typed and checked is in the
+[M16 design note](../architecture/m16-design-note.md). Bundles are never committed to this repository.
+
+```bash
+qbank load-pyq --bundle /path/to/main2026_apr2_s1/bundle --dry-run   # counts only, writes nothing
+qbank load-pyq --bundle /path/to/main2026_apr2_s1/bundle
+```
+
+It runs in the Master as its Owner and prints counts as JSON:
+
+| Part | Meaning |
+| --- | --- |
+| `QUESTION` | `created` (or `would_create`), `already_there` (loaded before: skipped), `refused` |
+| `refused` | why, for example `PICTURE_MISSING` (a picture is not in the folder) or `PICTURE_REFUSED` |
+| `labels` | `matched`: every proposed syllabus label was found in the catalogue; `unmatched`: some were not |
+| `flags` | how many questions got each note-only flag (`pyq_suspect`, `pyq_answer_doubt`, `pyq_tags_unmatched`, ...) |
+| `findings` | error findings of the validator (should be empty) |
+
+What it writes: the exam ("JEE Main", "JEE Advanced") and one source of kind "PYQ paper" per paper, added once;
+each question as a **draft** with `is_pyq`, exam, year, date, shift, paper code, source and the syllabus labels whose
+names the catalogue already has (it never adds syllabus items or concepts); notes `src.name` (the paper, which the
+test paper creator offers as a source), `src.pyq.*` (number in the paper, section, official ids, marks, where the
+text and answer came from, the second check) and, when labels were not found, `src.pyq.tags` with the proposed
+names. Flags are note-only: they never block publishing. It is safe to run again; nothing is published.
+
+On the AWS server, with the bundle copied to `/opt/qbank/pyq/<paper>`:
+
+```bash
+cd /opt/qbank/app
+sudo docker compose -f compose.yaml -f compose.aws.yaml run --rm -v /opt/qbank/pyq:/pyq:ro api qbank load-pyq --bundle /pyq/<paper>/bundle --dry-run
+```

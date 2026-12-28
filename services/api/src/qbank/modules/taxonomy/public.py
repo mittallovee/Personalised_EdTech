@@ -11,12 +11,15 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from qbank.core.auth import Principal
 from qbank.core.errors import Conflict
+from qbank.modules.taxonomy import catalogue_service
 from qbank.modules.taxonomy.catalogues import BLOOM_LEVELS, LANGUAGES
 from qbank.modules.taxonomy.catalogues import name_key as name_key
 from qbank.modules.taxonomy.concepts import create_concept as create_concept
 from qbank.modules.taxonomy.models import Concept, ConceptAlias, Exam, Source, TaxonomyNode
 from qbank.modules.taxonomy.schemas import CreateConcept as CreateConcept
+from qbank.modules.taxonomy.schemas import CreateExam, CreateSource
 from qbank.modules.taxonomy.schemas import CreateNode as CreateNode
 from qbank.modules.taxonomy.service import create_node as create_node
 
@@ -224,3 +227,52 @@ from qbank.modules.taxonomy.copy import SyllabusMap as SyllabusMap  # noqa: E402
 from qbank.modules.taxonomy.copy import SyllabusSnapshot as SyllabusSnapshot  # noqa: E402
 from qbank.modules.taxonomy.copy import read_syllabus as read_syllabus  # noqa: E402
 from qbank.modules.taxonomy.copy import write_syllabus as write_syllabus  # noqa: E402
+
+
+def find_or_add_exam(
+    session: Session, principal: Principal, name: str, short_code: str | None = None
+) -> UUID:
+    """M16 16b. The coaching's exam of this name (compared like the screen does), or a new one.
+    A retired exam is used as it is: retiring hides it from new choices, not from old questions."""
+    body = CreateExam.model_validate({"name": name, "short_code": short_code})
+    found = session.scalar(
+        select(Exam.id).where(
+            Exam.organization_id == principal.organization_id, Exam.name_key == name_key(body.name)
+        )
+    )
+    if found is not None:
+        return found
+    exam = catalogue_service.create_item(
+        session,
+        principal,
+        catalogue_service.EXAMS,
+        body.model_dump(),
+        idempotency_key=None,
+        request_id=None,
+    )
+    exam_id: UUID = exam.id
+    return exam_id
+
+
+def find_or_add_source(session: Session, principal: Principal, kind: str, name: str) -> UUID:
+    """M16 16b. The coaching's source of this kind and name, or a new one (C-13)."""
+    body = CreateSource.model_validate({"kind": kind, "name": name})
+    found = session.scalar(
+        select(Source.id).where(
+            Source.organization_id == principal.organization_id,
+            Source.kind == body.kind,
+            Source.name_key == name_key(body.name),
+        )
+    )
+    if found is not None:
+        return found
+    source = catalogue_service.create_item(
+        session,
+        principal,
+        catalogue_service.SOURCES,
+        body.model_dump(),
+        idempotency_key=None,
+        request_id=None,
+    )
+    source_id: UUID = source.id
+    return source_id
