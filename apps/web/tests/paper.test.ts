@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   PRESETS,
   borrowedText,
+  missingTexts,
   paperProblem,
   patternBody,
   perSubject,
@@ -10,8 +11,24 @@ import {
   recipeKey,
   shortageText,
   stillToPlace,
+  withTexts,
   type PaperForm,
+  type PaperText,
 } from "../src/lib/paper";
+
+describe("previewed question text", () => {
+  const first: PaperText = { master_id: "a", code: "AAAAAA", content: {}, passage: null };
+
+  it("reads only what it has not got, and tries a failed one again", () => {
+    const texts = withTexts({}, ["a", "b"], [first]);
+    expect(texts).toEqual({ a: first, b: "failed" });
+    expect(missingTexts(texts, ["a", "b", "c"])).toEqual(["b", "c"]);
+  });
+
+  it("shows a question being read again as loading, not as failed", () => {
+    expect(withTexts({ a: first, b: "failed" }, ["b"], undefined)).toEqual({ a: first });
+  });
+});
 
 const main = PRESETS.find((p) => p.key === "MAIN-2025")!;
 

@@ -27,8 +27,10 @@ from qbank.modules.questions.findings import Finding, Level
 from qbank.modules.questions.paper import (
     PaperItem,
     PaperSection,
+    PaperText,
     PublishedRef,
     paper_html,
+    paper_texts,
     printable,
     published_refs,
 )
@@ -63,6 +65,7 @@ __all__ = [
     "Level",
     "PaperItem",
     "PaperSection",
+    "PaperText",
     "PublishedRef",
     "QuestionForAi",
     "QueueCounts",
@@ -92,6 +95,7 @@ __all__ = [
     "masters_from_sources",
     "my_subjects",
     "paper_html",
+    "paper_texts",
     "printable",
     "publish_ready_draft",
     "published_refs",

@@ -108,10 +108,20 @@ test("a paper is drawn from published questions, a question is swapped, and it d
   const spare = codes.find((c) => !before.includes(c))!;
   await expectNoSeriousA11yViolations(page);
 
-  // Swap gives the one question the paper does not have yet.
+  // Each question can be read on this screen before it is kept or swapped.
+  const textOf = (code: string) => preview.getByText(stems[codes.indexOf(code)]!);
+  await preview.getByRole("button", { name: "Show all questions" }).click();
+  for (const code of before) await expect(textOf(code)).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+
+  // Swap gives the one question the paper does not have yet, open as the old one was.
   await preview.getByRole("button", { name: "Swap" }).first().click();
   await expect(preview.getByRole("link", { name: spare })).toBeVisible();
   await expect(preview.getByRole("link", { name: before[0]! })).toHaveCount(0);
+  await expect(textOf(spare)).toBeVisible();
+  await expect(textOf(before[0]!)).toHaveCount(0);
+  await preview.getByRole("button", { name: "Hide all questions" }).click();
+  await expect(textOf(spare)).toHaveCount(0);
 
   await preview.getByLabel("Paper name").fill("Kinematics practice");
   await preview.getByRole("button", { name: "Save paper (3 questions)" }).click();

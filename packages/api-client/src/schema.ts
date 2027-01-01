@@ -3787,6 +3787,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quick-tests/pattern/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The text of previewed questions, as the paper would print them
+         * @description A read, as POST because the list can be long. Questions that are not published in this coaching are left out.
+         */
+        post: operations["pattern_questions_api_v1_quick_tests_pattern_questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quick-tests/pattern/draw": {
         parameters: {
             query?: never;
@@ -7727,6 +7747,35 @@ export interface components {
              * @description Key or solution lines no question was matched to (at most 100): never dropped.
              */
             unmatched_key_lines: components["schemas"]["KeyLineOut"][];
+        };
+        /** PaperQuestionOut */
+        PaperQuestionOut: {
+            /**
+             * Master Id
+             * Format: uuid
+             */
+            master_id: string;
+            /** Code */
+            code: string;
+            /**
+             * Content
+             * @description The question's blocks and answer, no solution.
+             */
+            content: {
+                [key: string]: unknown;
+            };
+            /**
+             * Passage
+             * @description The passage it sits under, if any.
+             */
+            passage: {
+                [key: string]: unknown;
+            }[] | null;
+        };
+        /** PaperQuestionsIn */
+        PaperQuestionsIn: {
+            /** Master Ids */
+            master_ids: string[];
         };
         /** PassageCheckpointOut */
         PassageCheckpointOut: {
@@ -25647,6 +25696,75 @@ export interface operations {
             };
             /** @description Not signed in (`UNAUTHENTICATED`) */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected server error (`INTERNAL_ERROR`); quote the request_id */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    pattern_questions_api_v1_quick_tests_pattern_questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaperQuestionsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperQuestionOut"][];
+                };
+            };
+            /** @description Not signed in (`UNAUTHENTICATED`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such test, or the feature is off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `BANK_TOO_SMALL`: `details.short` says which type and by how many */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

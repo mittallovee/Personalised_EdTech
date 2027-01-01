@@ -23,7 +23,8 @@ drawn questions and swap any; download the paper, the answer key and the solutio
    remove a row or add one. A changed preset is labelled "Custom".
 5. **Difficulty and sources.** Easy, Medium or Hard, with the percentages shown and editable. Sources: **any** by
    default, or tick some.
-6. **Preview.** Every question, with **Swap** (same chapter, type and difficulty) and **Remove**. Then **Save**.
+6. **Preview.** Every question, with **Swap** (same chapter, type and difficulty) and **Remove**. Then **Save**. **Show** opens a question (or **Show all questions**) with its passage and its right answer marked, as
+   the paper will print it (2027-01-01).
 7. **Download.** Paper with answer key (PDF), solutions booklet (PDF), and an editable Word file.
 
 ## 3. Decisions for you

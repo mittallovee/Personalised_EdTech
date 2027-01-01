@@ -13,6 +13,30 @@ export type SwapBody = components["schemas"]["SwapIn"];
 export type PatternDraw = components["schemas"]["PatternDrawOut"];
 export type PatternPick = components["schemas"]["PatternPickOut"];
 export type Shortage = components["schemas"]["ShortageOut"];
+export type PaperText = components["schemas"]["PaperQuestionOut"];
+
+/** The previewed questions read so far, by question; "failed": asked for and not got. */
+export type PaperTexts = Partial<Record<string, PaperText | "failed">>;
+
+/** Which of ``ids`` still have to be read. */
+export function missingTexts(texts: PaperTexts, ids: string[]): string[] {
+  return ids.filter((id) => texts[id] === undefined || texts[id] === "failed");
+}
+
+/** ``texts`` with the answer for ``asked``: those ``found`` does not name have failed, and with
+ * no answer yet they are forgotten, so that they show as loading. */
+export function withTexts(
+  texts: PaperTexts,
+  asked: string[],
+  found: PaperText[] | undefined,
+): PaperTexts {
+  const next = { ...texts };
+  for (const id of asked) {
+    if (found === undefined) delete next[id];
+    else next[id] = found.find((q) => q.master_id === id) ?? "failed";
+  }
+  return next;
+}
 
 /** ``attempt``: how many of the section's questions a student answers; empty means all. */
 export type RowForm = {
