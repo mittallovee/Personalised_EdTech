@@ -1,6 +1,8 @@
 """M15 15a (design note M15-D2, D3): how many questions go where. Pure: no database."""
 
 from collections import Counter
+from collections.abc import Callable
+from itertools import permutations
 from uuid import UUID, uuid4
 
 import pytest
@@ -10,7 +12,9 @@ from hypothesis import strategies as st
 from qbank.modules.quicktests.blueprint import (
     LEVELS,
     Band,
+    Place,
     band_counts,
+    fit_to_bank,
     largest_remainder,
     places,
     split_chapters,
@@ -88,3 +92,56 @@ def test_each_chapter_gets_a_spread_of_rows_not_a_block() -> None:
 def test_rows_and_chapters_that_disagree_are_refused() -> None:
     with pytest.raises(ValueError, match="same number"):
         places([5], {A: 4}, None, seed=1)
+
+
+def _shelf(stock: dict[tuple[str, UUID], int]) -> Callable[[str, Band, UUID], int]:
+    return lambda question_type, _band, chapter: stock.get((question_type, chapter), 0)
+
+
+def _filled(laid: list[Place], types: list[str], stock: dict[tuple[str, UUID], int]) -> int:
+    asked = Counter((types[p.row], p.chapter_id) for p in laid)
+    return sum(min(n, stock.get(at, 0)) for at, n in asked.items())
+
+
+def test_chapters_trade_places_so_that_each_is_asked_for_what_it_has() -> None:
+    # A has only single-correct questions and B only integer ones.
+    types = ["SCQ", "INTEGER"]
+    stock = {("SCQ", A): 2, ("INTEGER", B): 2}
+    laid = [Place(0, A, Band.ANY), Place(0, B, Band.ANY), Place(1, A, Band.ANY)]
+    laid.append(Place(1, B, Band.ANY))
+    fitted = fit_to_bank(laid, types, _shelf(stock))
+    assert [(p.row, p.chapter_id) for p in fitted] == [(0, A), (0, A), (1, B), (1, B)]
+
+
+def test_a_layout_the_bank_can_fill_is_left_alone() -> None:
+    quota = {A: 4, B: 4, C: 4}
+    laid = places([8, 4], quota, LEVELS["EASY"], seed=11)
+    assert fit_to_bank(laid, ["SCQ", "INTEGER"], lambda *_: 100) == laid
+
+
+def test_what_nothing_can_fill_stays_counted_against_its_chapter() -> None:
+    laid = [Place(0, A, Band.ANY), Place(0, B, Band.ANY)]
+    assert fit_to_bank(laid, ["SCQ"], _shelf({("SCQ", A): 5})) == laid
+
+
+@given(
+    stock=st.lists(st.integers(min_value=0, max_value=3), min_size=9, max_size=9),
+    rows=st.lists(st.integers(min_value=0, max_value=3), min_size=3, max_size=3),
+    seed=st.integers(min_value=0, max_value=50),
+)
+def test_as_many_places_are_filled_as_any_trade_could(
+    stock: list[int], rows: list[int], seed: int
+) -> None:
+    types = ["SCQ", "INTEGER", "MATCHING"]
+    rows = rows if sum(rows) <= 7 else [2, 2, 2]  # few enough to try every arrangement
+    held = {(t, c): stock[i * 3 + j] for i, t in enumerate(types) for j, c in enumerate([A, B, C])}
+    quota = split_chapters(sum(rows), [A, B, C], {})
+    laid = places(rows, quota, None, seed)
+    fitted = fit_to_bank(laid, types, _shelf(held))
+    assert [(p.row, p.band) for p in fitted] == [(p.row, p.band) for p in laid]
+    assert Counter(p.chapter_id for p in fitted) == Counter(p.chapter_id for p in laid)
+    best = max(
+        _filled([Place(p.row, c, p.band) for p, c in zip(laid, order, strict=True)], types, held)
+        for order in set(permutations(p.chapter_id for p in laid))
+    )
+    assert _filled(fitted, types, held) == best

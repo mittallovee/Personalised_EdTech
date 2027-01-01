@@ -144,6 +144,28 @@ def test_chapters_share_the_total_and_bands_follow_the_mix(
     assert [p["code"] for p in again["picks"]] == [p["code"] for p in drawn["picks"]]
 
 
+def test_no_shortage_is_reported_when_the_chapters_can_trade_places(
+    client: TestClient, team: dict[str, Member], catalogue: Catalogue, owner_db: Database
+) -> None:
+    """Kinematics has only easy questions, Laws of motion only middle ones. 2 easy and 2 middle
+    over two chapters of 2 each can be made in one way only, and it is not a shortage."""
+    laws = second_chapter(owner_db, team["owner"].org_id, catalogue)
+    for n in range(2):
+        publish(client, team, catalogue, f"Invented easy question {n}.", 2)
+        publish(client, team, catalogue, f"Invented middle question {n}.", 5, laws)
+    admin = as_(client, team, "admin")
+    for seed in range(5):
+        body = pattern(catalogue, 4, mix={"easy": 50, "middle": 50, "hard": 0}, seed=seed)
+        drawn = ok(client.post(DRAW, json=body, headers=admin))
+        assert drawn["shortages"] == [], f"seed {seed}"
+        assert sorted((p["chapter_id"] == str(laws[0]), p["band"]) for p in drawn["picks"]) == [
+            (False, "EASY"),
+            (False, "EASY"),
+            (True, "MIDDLE"),
+            (True, "MIDDLE"),
+        ]
+
+
 def test_a_short_bank_is_said_and_borrowing_only_when_allowed(
     client: TestClient, team: dict[str, Member], catalogue: Catalogue, bank: dict[str, Any]
 ) -> None:

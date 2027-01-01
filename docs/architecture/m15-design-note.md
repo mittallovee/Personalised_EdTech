@@ -38,6 +38,10 @@ drawn questions and swap any; download the paper, the answer key and the solutio
 | **M15-D6** | Difficulty and concept tags are AI-made and unreviewed. Use them? | Yes, and the preview shows each question's difficulty so you can swap a wrong one |
 | **M15-D7** | How are the Word and PDF files made? | PDF: the existing print page, laid out like the exam, saved from the browser. Word: a converter (pandoc) on the server, so equations stay editable in Word |
 
+**How the places are laid out (2027-01-01):** each chapter keeps its number of questions (M15-D2), but which types
+and difficulties it is asked for follows what it holds, so that chapters trade places before anything is called short.
+A shortage is therefore reported only when no such trade could fill the paper.
+
 ## 4. Presets (per subject)
 
 **JEE Advanced**, read from the official question papers on jeeadv.ac.in. Marks are right / wrong. "Multi" means one or

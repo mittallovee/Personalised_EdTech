@@ -6,7 +6,8 @@ chapter gets its share and every row its count. The same seed always gives the s
 """
 
 import hashlib
-from collections.abc import Mapping, Sequence
+from collections import Counter
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from uuid import UUID
@@ -143,3 +144,90 @@ def places(
         if left[chapter] == 0:
             del left[chapter]
     return out
+
+
+type Key = tuple[str, Band]  # what a place asks for: a question type in a band
+
+
+def fit_to_bank(
+    laid: Sequence[Place],
+    types: Sequence[str],
+    available: Callable[[str, Band, UUID], int],
+) -> list[Place]:
+    """``laid`` with chapters traded between places so that the bank can fill as many as possible.
+
+    ``places`` does not know what each chapter holds, so it can ask a chapter for a type or band
+    it has none of, while another chapter has both kinds. ``types`` is each row's question type and
+    ``available`` says how many questions a chapter offers of a type in a band. Every place keeps
+    its row and band and every chapter its number of places; a layout the bank can already fill
+    comes back unchanged."""
+    keys: list[Key] = [(types[p.row], p.band) for p in laid]
+    quota = Counter(p.chapter_id for p in laid)
+    room = {(key, c): available(*key, c) for key in dict.fromkeys(keys) for c in quota}
+    asked = Counter(zip(keys, (p.chapter_id for p in laid), strict=True))
+    # How many places of each key each chapter fills: first as laid, cut to what it has.
+    filled = Counter({at: min(n, room[at]) for at, n in asked.items()})
+    used: Counter[UUID] = Counter()
+    for (_, chapter), n in filled.items():
+        used[chapter] += n
+    for key, wanted in Counter(keys).items():
+        for _ in range(wanted - sum(filled[key, c] for c in quota)):
+            if not _fill_one_more(key, filled, used, quota, room):
+                break
+    return _relaid(laid, keys, filled, quota)
+
+
+def _fill_one_more(
+    start: Key,
+    filled: Counter[tuple[Key, UUID]],
+    used: Counter[UUID],
+    quota: Mapping[UUID, int],
+    room: Mapping[tuple[Key, UUID], int],
+) -> bool:
+    """Fill one more place asking for ``start``, moving other places to other chapters when that
+    is what makes room (an augmenting path of the maximum-flow method). False when none can."""
+    came: dict[UUID, tuple[Key, UUID | None]] = {}  # chapter: (who moves in, from where)
+    waiting: list[tuple[Key, UUID | None]] = [(start, None)]
+    for key, leaving in waiting:  # grows as it is read: a breadth-first search
+        for chapter in quota:
+            if chapter in came or filled[key, chapter] >= room[key, chapter]:
+                continue
+            came[chapter] = (key, leaving)
+            if used[chapter] < quota[chapter]:
+                used[chapter] += 1
+                at: UUID | None = chapter
+                while at is not None:
+                    mover, previous = came[at]
+                    filled[mover, at] += 1
+                    if previous is not None:
+                        filled[mover, previous] -= 1
+                    at = previous
+                return True
+            waiting += [(k, chapter) for (k, c), n in filled.items() if c == chapter and n > 0]
+    return False
+
+
+def _relaid(
+    laid: Sequence[Place],
+    keys: Sequence[Key],
+    filled: Counter[tuple[Key, UUID]],
+    quota: Mapping[UUID, int],
+) -> list[Place]:
+    """The places in their order with the chapters of ``filled``: each stays where it can, the
+    rest move, and those nothing can fill take the chapters that still lack places."""
+    left = Counter(filled)
+    chosen: dict[int, UUID] = {}
+    for i, (key, place) in enumerate(zip(keys, laid, strict=True)):
+        if left[key, place.chapter_id]:
+            left[key, place.chapter_id] -= 1
+            chosen[i] = place.chapter_id
+    for i, key in enumerate(keys):
+        if i not in chosen and (chapter := next((c for c in quota if left[key, c]), None)):
+            left[key, chapter] -= 1
+            chosen[i] = chapter
+    spare = Counter(quota) - Counter(chosen.values())
+    for i, place in enumerate(laid):
+        if i not in chosen:
+            chosen[i] = place.chapter_id if spare[place.chapter_id] else next(iter(+spare))
+            spare[chosen[i]] -= 1
+    return [Place(p.row, chosen[i], p.band) for i, p in enumerate(laid)]
