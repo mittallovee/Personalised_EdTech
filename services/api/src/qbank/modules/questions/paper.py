@@ -37,6 +37,14 @@ class PublishedRef:
 
 
 @dataclass(frozen=True, slots=True)
+class PaperText:
+    master_id: UUID
+    code: str
+    content: dict[str, Any]
+    passage: list[dict[str, Any]] | None
+
+
+@dataclass(frozen=True, slots=True)
 class PaperItem:
     revision_id: UUID
     marks_correct: int
@@ -54,6 +62,48 @@ def published_refs(
         .where(QuestionMaster.id.in_(master_ids), QuestionMaster.archived_at.is_(None))
     ).all()
     return {row[0]: PublishedRef(row[1], row[2]) for row in rows}
+
+
+# What a screen needs to show a question: no solution, no labels, nothing about its history.
+_SHOWN = (
+    "question_type",
+    "stem",
+    "options",
+    "statements",
+    "left",
+    "right",
+    "assertion",
+    "reason",
+    "answer",
+)
+
+
+def paper_texts(session: Session, principal: Principal, master_ids: list[UUID]) -> list[PaperText]:
+    """J-01. What a paper would print of these questions, in the order asked: the published,
+    frozen revision and its passage checkpoint (D-14). Anything not published is left out."""
+    require(principal, Action.CREATE_QUESTIONS)
+    refs = published_refs(session, principal, master_ids)
+    rows = session.execute(
+        select(QuestionMaster.id, QuestionMaster.code).where(QuestionMaster.id.in_(list(refs)))
+    ).all()
+    codes = {row[0]: row[1] for row in rows}
+    found: list[tuple[UUID, dict[str, Any]]] = []
+    for master_id in master_ids:
+        ref = refs.get(master_id)
+        revision = session.get(QuestionRevision, ref.revision_id) if ref else None
+        if revision is not None:
+            found.append((master_id, revision.content))
+    pins = {master_id: pinned_passage(content) for master_id, content in found}
+    bodies = checkpoint_bodies(session, {pin for pin in pins.values() if pin})
+    return [
+        PaperText(
+            master_id=master_id,
+            code=codes[master_id],
+            content={k: content[k] for k in _SHOWN if k in content},
+            passage=bodies.get(pin) if (pin := pins[master_id]) else None,
+        )
+        for master_id, content in found
+    ]
 
 
 def printable(session: Session, principal: Principal, revision_ids: list[UUID]) -> set[UUID]:

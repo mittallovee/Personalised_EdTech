@@ -1,9 +1,12 @@
 """M14 14i: draw, save and print a quick test. Invented questions only."""
 
+from typing import Any
+
 import pytest
 from fastapi.testclient import TestClient
 
 from qbank.core.config import AppEnv, Settings
+from qbank.core.db import Database
 from tests.integration.conftest import Member, MigratedDatabase, make_member, sign_in
 from tests.integration.question_support import Catalogue
 from tests.integration.test_bank_index import (
@@ -156,6 +159,58 @@ def test_a_question_that_cannot_be_printed_is_passed_over_not_a_reason_to_fail(
     two = client.post(f"{TESTS}/draw", json=ask(2), headers=admin)
     assert two.status_code == 422
     assert two.json()["error"]["details"]["short"] == {"SCQ": 1}
+
+
+def questions_of(
+    client: TestClient, headers: dict[str, str], *master_ids: str
+) -> list[dict[str, Any]]:
+    response = client.post(
+        f"{TESTS}/pattern/questions", json={"master_ids": list(master_ids)}, headers=headers
+    )
+    assert response.status_code == 200, response.text
+    return list(response.json())
+
+
+def test_the_preview_shows_only_published_questions_of_this_coaching(
+    client: TestClient, team: dict[str, Member], catalogue: Catalogue, owner_db: Database
+) -> None:
+    author = as_(client, team, "author")
+    content = ready_for(catalogue)
+    draft = ok(client.post(QUESTIONS, json={"content": content}, headers=author))
+    assert questions_of(client, as_(client, team, "admin"), draft["id"]) == []
+
+    published = publish_through(client, team, draft)
+    (shown,) = questions_of(client, as_(client, team, "admin"), draft["id"])
+    assert (shown["master_id"], shown["code"]) == (draft["id"], published["code"])
+    assert shown["content"]["stem"] == content["stem"]
+    assert shown["content"]["options"] == content["options"]
+    assert shown["content"]["answer"] == content["answer"]
+    assert "solution" not in shown["content"] and "metadata" not in shown["content"]
+    assert shown["passage"] is None
+
+    stranger = make_member(owner_db, "OWNER")
+    assert questions_of(client, sign_in(client, stranger.email), draft["id"]) == []
+
+
+def test_the_preview_keeps_the_order_asked_and_brings_the_passage(
+    client: TestClient, team: dict[str, Member], catalogue: Catalogue
+) -> None:
+    child = child_of_a_passage(client, team, catalogue, "A tower has four floors.", "How many?")
+    plain = publish_through(
+        client,
+        team,
+        ok(
+            client.post(
+                QUESTIONS,
+                json={"content": ready_for(catalogue)},
+                headers=as_(client, team, "author"),
+            )
+        ),
+    )
+    first, second = questions_of(client, as_(client, team, "admin"), plain["id"], child["id"])
+    assert (first["master_id"], first["passage"]) == (plain["id"], None)
+    assert second["passage"] == [{"kind": "paragraph", "text": "A tower has four floors."}]
+    assert second["content"]["stem"] == [{"kind": "paragraph", "text": "How many?"}]
 
 
 def child_of_a_passage(

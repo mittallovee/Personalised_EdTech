@@ -22856,6 +22856,98 @@
         ]
       }
     },
+    "/api/v1/quick-tests/pattern/questions": {
+      "post": {
+        "tags": [
+          "quick-tests"
+        ],
+        "summary": "The text of previewed questions, as the paper would print them",
+        "description": "A read, as POST because the list can be long. Questions that are not published in this coaching are left out.",
+        "operationId": "pattern_questions_api_v1_quick_tests_pattern_questions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaperQuestionsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PaperQuestionOut"
+                  },
+                  "type": "array",
+                  "title": "Response Pattern Questions Api V1 Quick Tests Pattern Questions Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refused: `ORIGIN_NOT_ALLOWED` (sent from another website), `CSRF_TOKEN_INVALID` (missing or wrong X-CSRF-Token)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such test, or the feature is off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`BANK_TOO_SMALL`: `details.short` says which type and by how many",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (`INTERNAL_ERROR`); quote the request_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ]
+      }
+    },
     "/api/v1/quick-tests/pattern/draw": {
       "post": {
         "tags": [
@@ -33666,6 +33758,68 @@
           "unmatched_key_lines"
         ],
         "title": "PairingSummaryOut"
+      },
+      "PaperQuestionOut": {
+        "properties": {
+          "master_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Master Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "content": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Content",
+            "description": "The question's blocks and answer, no solution."
+          },
+          "passage": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passage",
+            "description": "The passage it sits under, if any."
+          }
+        },
+        "type": "object",
+        "required": [
+          "master_id",
+          "code",
+          "content",
+          "passage"
+        ],
+        "title": "PaperQuestionOut"
+      },
+      "PaperQuestionsIn": {
+        "properties": {
+          "master_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Master Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "master_ids"
+        ],
+        "title": "PaperQuestionsIn"
       },
       "PassageCheckpointOut": {
         "properties": {

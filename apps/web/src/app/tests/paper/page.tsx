@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { AppShell } from "@/components/app-shell";
+import { PaperQuestion } from "@/components/paper-question";
 import { api, errorMessage } from "@/lib/api";
 import {
   CUSTOM,
@@ -33,6 +34,7 @@ import {
 } from "@/lib/paper-syllabus";
 import { NETWORK } from "@/lib/use-catalogue";
 import { useMe } from "@/lib/use-me";
+import { usePaperTexts } from "@/lib/use-paper-texts";
 
 const ALERT =
   "rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300";
@@ -107,6 +109,7 @@ function Creator() {
   const [draw, setDraw] = useState<PatternDraw | null>(null);
   const [paper, setPaper] = useState<PatternPick[]>([]);
   const [avoid, setAvoid] = useState<string[]>([]);
+  const texts = usePaperTexts();
   const [previewKey, setPreviewKey] = useState("");
   const [savedId, setSavedId] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -175,6 +178,7 @@ function Creator() {
   };
 
   const stale = draw !== null && previewKey !== recipeKey(form);
+  const allShown = paper.length > 0 && paper.every((p) => texts.shown.has(p.master_id));
 
   function changeRows(next: RowForm[]) {
     setRows(next);
@@ -221,6 +225,7 @@ function Creator() {
       }
       setDraw(data);
       setPaper(data.picks);
+      texts.reset();
       setAvoid([]);
       setSeed(String(data.seed));
       setPreviewKey(recipeKey({ ...form, seed: String(data.seed) }));
@@ -260,6 +265,8 @@ function Creator() {
       setPaper(
         paper.map((p) => (p.master_id === pick.master_id ? { ...data, position: p.position } : p)),
       );
+      // An open question stays open when it is swapped, showing the new one.
+      if (texts.shown.has(pick.master_id)) void texts.show([data.master_id]);
     } catch {
       setProblem(NETWORK);
     } finally {
@@ -676,6 +683,20 @@ function Creator() {
               You changed the choices after this preview. Press Preview again to swap or save.
             </p>
           )}
+          {paper.length > 0 && (
+            <button
+              type="button"
+              className={`${BUTTON} justify-self-start`}
+              aria-expanded={allShown}
+              onClick={() => {
+                const ids = paper.map((p) => p.master_id);
+                if (allShown) texts.hide(ids);
+                else void texts.show(ids);
+              }}
+            >
+              {allShown ? "Hide all questions" : "Show all questions"}
+            </button>
+          )}
           <ol className="grid gap-1 text-sm">
             {paper.map((p, i) => {
               const startsSection =
@@ -705,6 +726,18 @@ function Creator() {
                     <button
                       type="button"
                       className={BUTTON}
+                      aria-expanded={texts.shown.has(p.master_id)}
+                      aria-label={`${texts.shown.has(p.master_id) ? "Hide" : "Show"} question ${i + 1}`}
+                      onClick={() => {
+                        if (texts.shown.has(p.master_id)) texts.hide([p.master_id]);
+                        else void texts.show([p.master_id]);
+                      }}
+                    >
+                      {texts.shown.has(p.master_id) ? "Hide" : "Show"}
+                    </button>
+                    <button
+                      type="button"
+                      className={BUTTON}
                       disabled={busy || stale}
                       onClick={() => void swap(p)}
                     >
@@ -722,6 +755,9 @@ function Creator() {
                       Remove
                     </button>
                   </div>
+                  {texts.shown.has(p.master_id) && (
+                    <PaperQuestion text={texts.texts[p.master_id]} />
+                  )}
                 </li>
               );
             })}

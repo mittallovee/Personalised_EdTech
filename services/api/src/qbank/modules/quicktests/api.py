@@ -10,7 +10,7 @@ from qbank.core.auth import CurrentPrincipal
 from qbank.core.db import Database, get_database
 from qbank.core.errors import Conflict, ValidationFailed
 from qbank.core.flags import require_flag
-from qbank.modules.questions.public import source_counts
+from qbank.modules.questions.public import paper_texts, source_counts
 from qbank.modules.quicktests import service, word
 from qbank.modules.quicktests.blueprint import Band
 from qbank.modules.quicktests.models import QuickTest, QuickTestItem
@@ -268,6 +268,17 @@ class SwapIn(PatternIn):
     )
 
 
+class PaperQuestionsIn(BaseModel):
+    master_ids: list[UUID] = Field(min_length=1, max_length=MOST_QUESTIONS)
+
+
+class PaperQuestionOut(BaseModel):
+    master_id: UUID
+    code: str
+    content: dict[str, Any] = Field(description="The question's blocks and answer, no solution.")
+    passage: list[dict[str, Any]] | None = Field(description="The passage it sits under, if any.")
+
+
 class PatternPickOut(BaseModel):
     position: int
     group: int
@@ -353,6 +364,27 @@ def sources(
         return [
             QuestionSourceOut(name=n, questions=c) for n, c in source_counts(session, principal)
         ]
+
+
+@router.post(
+    "/pattern/questions",
+    summary="The text of previewed questions, as the paper would print them",
+    description="A read, as POST because the list can be long. Questions that are not published"
+    " in this coaching are left out.",
+    responses=_ERRORS,
+)
+def pattern_questions(
+    body: PaperQuestionsIn,
+    principal: CurrentPrincipal,
+    _flag: BuilderOn,
+    database: Annotated[Database, Depends(get_database)],
+) -> list[PaperQuestionOut]:
+    with database.transaction(principal.tenant_context) as session:
+        found = paper_texts(session, principal, body.master_ids)
+    return [
+        PaperQuestionOut(master_id=q.master_id, code=q.code, content=q.content, passage=q.passage)
+        for q in found
+    ]
 
 
 @router.post(
