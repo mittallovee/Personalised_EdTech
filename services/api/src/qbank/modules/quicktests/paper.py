@@ -27,6 +27,7 @@ from qbank.modules.quicktests.blueprint import (
     NEAR,
     Band,
     Place,
+    fit_to_bank,
     places,
     split_chapters,
 )
@@ -156,13 +157,21 @@ class _Pool:
         self._lists: dict[tuple[str, Band], dict[UUID, list[ChapterDrawn]]] = {}
         self.families: set[UUID] = set()
 
-    def take(
-        self, question_type: str, band: Band, chapter: UUID
-    ) -> tuple[ChapterDrawn, UUID, UUID] | None:
+    def _fetched(self, question_type: str, band: Band) -> dict[UUID, list[ChapterDrawn]]:
         key = (question_type, band)
         if key not in self._lists:
             self._lists[key] = self._fetch(question_type, band)
-        waiting = self._lists[key].get(chapter, [])
+        return self._lists[key]
+
+    def available(self, question_type: str, band: Band, chapter: UUID) -> int:
+        """Candidates the chapter still offers whose family is not on the paper yet."""
+        waiting = self._fetched(question_type, band).get(chapter, [])
+        return sum(found.family_id not in self.families for found in waiting)
+
+    def take(
+        self, question_type: str, band: Band, chapter: UUID
+    ) -> tuple[ChapterDrawn, UUID, UUID] | None:
+        waiting = self._fetched(question_type, band).get(chapter, [])
         while waiting:
             found = waiting.pop(0)
             if found.family_id in self.families:
@@ -176,10 +185,7 @@ class _Pool:
 
     def richest(self, question_type: str, band: Band, chapters: list[UUID]) -> list[UUID]:
         """Chapters with candidates left, most first (then syllabus order)."""
-        key = (question_type, band)
-        if key not in self._lists:
-            self._lists[key] = self._fetch(question_type, band)
-        lists = self._lists[key]
+        lists = self._fetched(question_type, band)
         return sorted(
             (c for c in chapters if lists.get(c)), key=lambda c: (-len(lists[c]), chapters.index(c))
         )
@@ -228,7 +234,11 @@ def draw_paper(session: Session, principal: Principal, recipe: Recipe) -> PaperD
         fetch = _fetcher(session, principal, recipe, chapters, total, leave_out, only)
         pool = _Pool(fetch, usable)
         pool.families = families
-        group_places = places([r.count for r in recipe.rows], share, recipe.mix, recipe.seed)
+        group_places = fit_to_bank(
+            places([r.count for r in recipe.rows], share, recipe.mix, recipe.seed),
+            [r.question_type for r in recipe.rows],
+            pool.available,
+        )
         _fill(result, pool, recipe, g, chapters, group_places)
     result.picks.sort(key=lambda p: (p.group, p.row))
     return result
